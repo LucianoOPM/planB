@@ -20,7 +20,19 @@ No registrar cuentas, generar claves ni activar servicios de pago sin autorizaci
 
 Objetivos de la aplicación en [PROYECTO.md §11](PROYECTO.md#11-desarrollo-y-despliegue); documentar aquí solo comandos reales y probados.
 
-Normalización de fase 0 (desde la raíz; requiere los crudos de `data/raw/` y DuckDB CLI con la extensión `spatial`, probado con v2.0.1 y no versionado):
+Base de datos (desde la raíz, en PowerShell o Git Bash; requiere Docker y un `.env` copiado de `.env.example`, por ejemplo `Copy-Item .env.example .env` y cambiar la contraseña). Bun carga `.env` automáticamente:
+
+- `bun install` — instala las dependencias fijadas en `bun.lock`.
+- `bun run db:up` / `bun run db:down` — levanta (espera al healthcheck) o detiene PostgreSQL; los datos persisten en el volumen `pgdata`.
+- `bun run db:generate` — genera una migración en `drizzle/` a partir de `src/db/schema.ts` (no editar migraciones aplicadas).
+- `bun run db:migrate` — aplica las migraciones pendientes (registro en `drizzle.__drizzle_migrations`).
+- `bun run db:seed` — datos de referencia: fuentes y licencias, municipios y categorías. Idempotente.
+- `bun run db:import` — recarga el catálogo desde `data/consolidated/` en una transacción. Idempotente; requiere `db:seed`.
+- `bun run test` — todas las pruebas; las de base de datos se omiten sin `DATABASE_URL`.
+- `bun run typecheck` — comprobación estática con `tsc`.
+- `bunx drizzle-kit push --explain` — compara la base con el esquema sin aplicar cambios.
+
+Preparación de datos de fase 0 (desde la raíz; requiere los crudos de `data/raw/` y DuckDB CLI con la extensión `spatial`, probado con v2.0.1 y no versionado):
 
 - `DUCKDB_BIN=<ruta a duckdb.exe> bun scripts/normalizar/main.ts` (Git Bash; en PowerShell, `$env:DUCKDB_BIN` antes) — regenera `data/normalized/<fuente>/` (NDJSON, CSV, resumen) y `data/normalized/REPORTE.md`. Idempotente; no modifica `data/raw/`. Sin `DUCKDB_BIN` usa `duckdb` del PATH.
 - `bun scripts/deduplicar/main.ts` — detecta coincidencias a partir de `data/normalized/` y escribe `data/deduplication/` (pares y grupos en NDJSON y CSV, `resumen.json`, `REPORTE.md`). No fusiona ni modifica la entrada; idempotente.

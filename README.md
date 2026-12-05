@@ -6,7 +6,7 @@ No es un directorio, un chatbot, una red social, un sistema de reservas ni un ma
 
 ## Estado
 
-**Fase 0 — Viabilidad de datos (en preparación).** No hay aplicación ni dependencias; solo los scripts de normalización de datos de `scripts/normalizar/` (ver comandos en [AGENTS.md](AGENTS.md#comandos)). Ver [docs/ROADMAP.md](docs/ROADMAP.md).
+**Base de datos.** Catálogo consolidado (DENUE, Overture, SIC; OSM aparte) importado en PostgreSQL con Drizzle. Aún no hay interfaz web, endpoints ni motor de recomendaciones. Ver [docs/ROADMAP.md](docs/ROADMAP.md).
 
 ## Alcance
 
@@ -30,4 +30,4 @@ Monolito modular: Astro (modo servidor) + islas React, TypeScript estricto, Bun 
 
 ## Arranque local
 
-Aún no aplica. Se documentará al cerrar la fase 1 (base técnica).
+PostgreSQL en Docker y scripts con Bun: copiar `.env.example` a `.env` y cambiar la contraseña; luego `bun install`, `bun run db:up`, `bun run db:migrate`, `bun run db:seed` y `bun run db:import` (requiere `data/consolidated/`, no versionado). Detalle en [AGENTS.md](AGENTS.md#comandos); licencias de los datos en [docs/LICENCIAS.md](docs/LICENCIAS.md).
