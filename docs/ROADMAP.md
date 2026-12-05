@@ -39,7 +39,7 @@ Base: [PROYECTO.md §13](../PROYECTO.md#13-roadmap-por-fases). Se trabaja una fa
 
 - **Depende de:** fase 1; fuentes aprobadas en fase 0.
 - **Entregable:** esquema de catálogo, importadores por fuente aprobada, normalización, deduplicación, precios y eventos; datos de prueba separados.
-- **Estado (2026-12-05):** completados esquema, normalización, deduplicación, consolidación e importación del catálogo de lugares (14,405 principales + 361 OSM). Pendientes: precios, eventos, script de revisión de coincidencias y registro de cambios por importador.
+- **Estado (2026-12-05):** completados esquema, normalización, deduplicación, consolidación e importación del catálogo de lugares (14,405 principales + 361 OSM). Pendientes: precios, horarios y eventos (estrategia por definir). Pospuestos por decisión del usuario hasta que haya una necesidad concreta del MVP: script de revisión de coincidencias, registro de cambios por importador y sincronización incremental de proveedores.
 - **Criterios de salida:**
   - [x] AC-12: ejecutar dos veces un importador no duplica registros ni borra el catálogo si la fuente falla.
   - [ ] Cada importador registra altas, cambios, errores y descartes.
