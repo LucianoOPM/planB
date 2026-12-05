@@ -1,0 +1,131 @@
+# Producto
+
+Resumen operativo de [PROYECTO.md](../PROYECTO.md). Ante cualquier diferencia manda `PROYECTO.md`; este archivo añade aclaraciones e identificadores de criterios de aceptación para poder referenciarlos desde el roadmap.
+
+Leyenda de estado: **[C]** decisión confirmada · **[P]** propuesta técnica, revisable · **[?]** pendiente de validación.
+
+## 1. Alcance del MVP
+
+Incluido y excluido: ver [PROYECTO.md §4](../PROYECTO.md#4-alcance-del-mvp) **[C]**.
+
+Recordatorio de exclusiones que más tientan a colarse: cuentas, favoritos o historial persistente, portal de establecimientos u organizadores, panel administrativo, reservas/pagos, notificaciones, clima, navegación GPS, reseñas propias. No crear tablas, permisos ni endpoints para ellas ([§3](../PROYECTO.md#3-decisiones-consolidadas)).
+
+## 2. Flujos
+
+### 2.1 Generar planes (flujo principal) [C]
+
+1. Ubicación: permiso explícito de geolocalización; si falla o se rechaza, selección de municipio o punto de referencia.
+2. Presupuesto (MXN, total o por persona, admite $0), número de personas. Fecha = hoy por defecto.
+3. Opciones avanzadas plegadas: duración, hora de inicio/franja, compañía, menores, intereses ([§2.4](#24-intereses-del-usuario-c)), radio, transporte.
+4. Resultados: alternativas con costo estimado, duración, actividades, supuestos y procedencia de datos.
+5. Acciones: ver detalle, regenerar («generar más»), sustituir, bloquear, compartir.
+
+Solo ubicación, presupuesto y personas son obligatorios para obtener resultados.
+
+### 2.2 Agenda de eventos [C]
+
+Exploración sin presupuesto; filtros por fecha, municipio y categoría. Cada evento muestra fecha, recinto, municipio, precio si existe, enlace oficial, estado conocido y última actualización. «Planear alrededor de este evento» lo fija como actividad obligatoria; si no cabe, explicar el motivo y ofrecer ajustar parámetros, nunca cambiar el presupuesto en silencio.
+
+### 2.3 Plan compartido [C]
+
+Enlace público con identificador aleatorio no secuencial. Muestra el plan como snapshot con fecha de generación y aviso de posible desactualización. No incluye el origen del usuario.
+
+### 2.4 Intereses del usuario [C]
+
+El usuario puede indicar opcionalmente qué le apetece hacer. Selección múltiple sobre una lista fija:
+
+Comer algo · Conocer la ciudad · Hacer deporte · Divertirse · Relajarse · Arte y cultura · Salir de noche · Actividades al aire libre · Asistir a eventos · Ir de compras.
+
+- Por defecto: **«Sorpréndeme»** (ningún interés seleccionado).
+- Los intereses **priorizan, no restringen**: aumentan la puntuación de los candidatos afines, pero no excluyen al resto. Un plan de «Conocer la ciudad» puede incluir una comida complementaria.
+- Las restricciones duras siguen siendo presupuesto, fecha y horario, ubicación y radio, compañía y menores. Los intereses nunca las relajan.
+- Sin perfiles de gustos, historial, embeddings ni aprendizaje del comportamiento: la afinidad se calcula solo con los intereses de la solicitud y la clasificación del catálogo ([§3.2](#32-clasificación-del-catálogo-y-criterios-de-selección)).
+- **[P]** Si ningún plan cubre un interés elegido, indicarlo en los resultados en lugar de ocultarlo.
+
+## 3. Reglas de negocio
+
+Las reglas completas están en [PROYECTO.md §6](../PROYECTO.md#6-reglas-de-negocio). Resumen de las que condicionan el diseño del motor:
+
+| Tema | Regla | Estado |
+|---|---|---|
+| Límite de presupuesto | Por persona × participantes = límite grupal | [C] |
+| Aritmética | Centavos enteros (`amountMinor`); nunca punto flotante | [C] |
+| Plan ajustado | Suma de **máximos** estimados ≤ presupuesto | [P] regla conservadora |
+| Solo cabe el mínimo | Se muestra aparte como «puede exceder el presupuesto», no como plan validado | [P] |
+| Sin estimación defendible | Excluida del generador presupuestado; visible en agenda con «precio desconocido» | [C] |
+| Presupuesto $0 | Solo actividades conocidas como gratuitas; advertir que el traslado puede costar | [C] |
+| Transporte | Fuera del presupuesto en el MVP, con aviso explícito | [C] |
+| Zona horaria | `America/Monterrey` para interpretar fecha/hora; instantes con zona; eventos de día completo con fecha local | [C] |
+| Hoy | No recomendar actividades cuyo inicio ya pasó salvo acceso posterior confirmado | [C] |
+| Duración omitida | Planes razonables dentro del mismo día, duración visible | [C] |
+| Distancias | Haversine solo para prefiltrar; rutas solo para candidatos relevantes; sin transporte público fiable → decirlo | [C] |
+| Diversidad | Objetivo 3–6 planes, no cuota; actividades repetidas permitidas, duplicados exactos y reordenamientos no | [C] |
+| Eventos | Nunca recomendar cancelados, finalizados o agotados conocidos; disponibilidad desconocida → aviso + enlace oficial | [C] |
+| IA | Incluida desde el MVP como complemento, sujeta a validación técnica y económica en fase 0. Solo propone secuencias de IDs existentes y textos; nunca precios, horarios ni disponibilidad | [C] |
+| Datos recopilados (incl. por IA) | Toda información lleva fuente identificable y fecha de consulta | [C] |
+
+### 3.1 Aclaraciones de redacción
+
+- **[C]** «Conservar actividades favoritas dentro del plan» ([§5](../PROYECTO.md#flujo-principal)) se llama **«bloquear actividad»**: fijarla durante la sesión. No es la función «favoritos» excluida.
+- **[C]** Tampico, Ciudad Madero y Altamira se tratan como **una sola zona metropolitana**. Un plan puede combinar actividades de distintos municipios; no hay mínimos por municipio.
+- **[C]** Transporte: parámetro opcional. Sin fuente fiable de transporte público, mostrar solo lo calculable (por ejemplo, distancia) y señalar la limitación. Nunca inventar tiempos de traslado.
+- «Agotado» y «cancelado» solo se conocen si la fuente lo publica; la ausencia de dato se trata como disponibilidad desconocida, no como disponible.
+- Límites de entrada (máximo de personas, monto máximo, horizonte de fechas) **[?]**: se fijan en la fase 3. Propuesta inicial para discutir: 1–20 personas, presupuesto ≤ $50,000 MXN, fechas hasta 60 días.
+
+### 3.2 Clasificación del catálogo y criterios de selección
+
+**Cuatro niveles de clasificación [C].** Un lugar puede relacionarse con varios intereses y varias actividades.
+
+| Nivel | Qué es | Cardinalidad | Ejemplo |
+|---|---|---|---|
+| Categoría original | Clasificación tal como la publica la fuente (clase SCIAN del DENUE, `taxonomy` de Overture, etiquetas OSM, tabla del SIC). Se conserva sin alterar | Una por registro de fuente | DENUE 722512 «Restaurantes con servicio de preparación de pescados y mariscos» |
+| Categoría normalizada | Vocabulario propio del proyecto que unifica las fuentes | Una por lugar | Restaurante de mariscos |
+| Intereses | Intereses de [§2.4](#24-intereses-del-usuario-c) que el lugar puede satisfacer | Varios | Comer algo, Salir de noche |
+| Actividades | Lo que realmente se puede hacer ahí | Varias | Comer; ver el atardecer en terraza |
+
+El vocabulario de categorías normalizadas y la correspondencia con intereses y actividades se definen en la tarea de categorías y campos **[?]**.
+
+**Selección: catálogo amplio [C].**
+
+- Conservar todo establecimiento potencialmente útil aunque no interese a todos los usuarios: gimnasios, panaderías, dulcerías, librerías, instalaciones deportivas, etc.
+- Excluir únicamente lo que claramente no aporta valor al producto o no es una actividad accesible al público.
+- Conservar no implica recomendar: un lugar puede quedar en el catálogo sin recomendarse por defecto o hasta completar información.
+- Los archivos crudos se conservan completos, sin importar los filtros posteriores.
+
+**Estado de uso de un lugar conservado [P]:**
+
+| Estado | Uso | Ejemplos orientativos |
+|---|---|---|
+| Recomendable | Puede aparecer en cualquier plan, incluido «Sorpréndeme» | Restaurante, parque, museo, cine |
+| Solo con interés afín | Aparece solo si el usuario elige un interés que lo cubre | Gimnasio (Hacer deporte), librería (Ir de compras, Arte y cultura) |
+| Requiere datos | Conservado, pero no se usa hasta tener los datos mínimos (nombre real, acceso público confirmado, precio u horario según el caso) | Puesto semifijo con nombre genérico, club deportivo de acceso no verificado |
+
+**Exclusión orientativa [P]:** registros sin relación con el ocio, como oficinas, industria o servicios profesionales. También quedan fuera las actividades no accesibles al público, como comedores para empresas (SCIAN 722310) o equipos deportivos profesionales como organización, y las que no aportan valor al producto, como la venta de lotería (713291). Casos dudosos que se deciden en la tarea de categorías **[?]**: salones de fiestas (531113), hospedaje (721xxx) y puestos semifijos. Los puestos semifijos se evalúan por nombre, características y utilidad, nunca solo por tamaño. Tampoco se descarta un establecimiento solo por su número de empleados, ni un registro de Overture solo por su puntuación de confianza.
+
+## 4. Criterios de aceptación del producto
+
+Derivados de [PROYECTO.md §12](../PROYECTO.md#12-pruebas-y-criterios-de-aceptación). Los identificadores se usan en [ROADMAP.md](ROADMAP.md).
+
+| ID | Caso | Resultado esperado | Verificación |
+|---|---|---|---|
+| AC-01 | Presupuesto por persona, 4 asistentes | Límite grupal = monto × 4 | Unitaria |
+| AC-02 | Precio por grupo y por hora | No se multiplica por personas; sí por horas | Unitaria |
+| AC-03 | Presupuesto $0 | Solo actividades conocidas como gratuitas | Unitaria |
+| AC-04 | Rango cuyo máximo supera el presupuesto | No se clasifica como plan ajustado | Unitaria |
+| AC-05 | Evento fuera de fecha o cancelado | No se recomienda | Unitaria |
+| AC-06 | Actividades solapadas o traslado imposible | Combinación rechazada | Unitaria |
+| AC-07 | Duración omitida | Planes razonables dentro del mismo día | Unitaria |
+| AC-08 | Menores presentes | Excluye restricciones de edad incompatibles conocidas; señala incertidumbre | Unitaria |
+| AC-09 | Actividad repetida entre planes | Permitida; duplicado exacto rechazado | Unitaria |
+| AC-10 | Evento bloqueado al regenerar | Se conserva o se informa imposibilidad | Unitaria |
+| AC-11 | Fallo de IA, rutas o fuente | Degradación clara sin fabricar datos | Unitaria / integración |
+| AC-12 | Importación repetida | No duplica registros | Integración |
+| AC-13 | Sin permiso de ubicación | Selección manual funcional | Manual en móvil |
+| AC-14 | Plan compartido | No revela origen ni promete vigencia | Unitaria + manual |
+| AC-15 | Hoy, actividad ya iniciada | No se recomienda salvo acceso posterior confirmado | Unitaria |
+| AC-16 | Precios enviados por el cliente | Se ignoran; el servidor recalcula | Unitaria |
+| AC-17 | «Sorpréndeme» (sin intereses) | Planes variados; ningún interés actúa como filtro | Unitaria |
+| AC-18 | Intereses seleccionados | Los candidatos afines puntúan más; los no afines siguen siendo elegibles como complemento | Unitaria |
+| AC-19 | Lugar «solo con interés afín» o «requiere datos» | No aparece en «Sorpréndeme»; el primero aparece si se elige su interés | Unitaria |
+
+AC-15 y AC-16 se añaden porque son reglas explícitas de §6.1 y §8.4 sin caso en §12. AC-17 a AC-19 derivan de la decisión de intereses del 2026-12-05 ([§2.4](#24-intereses-del-usuario-c), [§3.2](#32-clasificación-del-catálogo-y-criterios-de-selección)).
