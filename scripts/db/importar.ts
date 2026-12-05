@@ -53,6 +53,16 @@ export function mapear(lugares: Lugar[], osm: Lugar[]) {
   return { filasLugares, filasOrigen, filasOsm };
 }
 
+type Resumen = { catalogo_principal: { lugares: number; registros_por_fuente_en_lugares: Record<string, number> }; catalogo_osm: { lugares: number } };
+
+/** Rechaza archivos vacíos o incompletos: las filas deben coincidir con los conteos que escribió la consolidación. */
+export function comprobarCompleto(filas: ReturnType<typeof mapear>, resumen: Resumen) {
+  const esperado = [resumen.catalogo_principal.lugares, Object.values(resumen.catalogo_principal.registros_por_fuente_en_lugares).reduce((a, b) => a + b, 0), resumen.catalogo_osm.lugares];
+  const leido = [filas.filasLugares.length, filas.filasOrigen.length, filas.filasOsm.length];
+  if (!esperado.every((n) => n > 0) || leido.join() !== esperado.join())
+    throw new Error(`Entrada vacía o incompleta: leídos ${leido.join("/")}, resumen.json indica ${esperado.join("/")} (lugares/registros/OSM)`);
+}
+
 /** Edición y fecha de consulta de cada fuente: primer registro de los archivos normalizados que usó la consolidación. */
 export function ediciones(): Edicion[] {
   const { entrada } = JSON.parse(readFileSync(`${DIR}/resumen.json`, "utf8")) as { entrada: { ruta: string }[] };
@@ -83,6 +93,7 @@ export async function importar(db: typeof Db, filas: ReturnType<typeof mapear>, 
 if (import.meta.main) {
   const { db } = await import("../../src/db/client");
   const filas = mapear(leer(`${DIR}/lugares.ndjson`), leer(`${DIR}/osm/lugares_osm.ndjson`));
+  comprobarCompleto(filas, JSON.parse(readFileSync(`${DIR}/resumen.json`, "utf8")));
   const existentes = (await db.select({ n: count() }).from(places))[0]!.n + (await db.select({ n: count() }).from(osmPlaces))[0]!.n;
   if (existentes > 0 && !process.argv.includes("--reconstruir")) {
     console.error(`El catálogo ya tiene ${existentes} lugares. Esta herramienta lo borra y lo reconstruye; si es lo que quieres: bun run db:import -- --reconstruir`);

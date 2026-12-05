@@ -10,7 +10,7 @@
 
 ## Estado actual
 
-Preparación de datos cerrada (adquisición, normalización, deduplicación y consolidación aprobadas). En curso: base de datos (PostgreSQL + Drizzle, migraciones e importación del catálogo consolidado). Todavía no hay interfaz web, endpoints ni motor de recomendaciones; no empezarlos sin indicación del usuario. Los scripts de `research/` deben ser pequeños, independientes y justificados.
+Etapas completadas y aprobadas: preparación de datos (adquisición, normalización, deduplicación y consolidación) y base de datos (PostgreSQL, Drizzle ORM y Kit, esquema, migraciones con datos de referencia, importación del catálogo y validación). No modificar el esquema ni los scripts existentes salvo necesidad real de una etapa posterior. Todavía no hay interfaz web, endpoints ni motor de recomendaciones; no empezar la siguiente etapa sin indicación del usuario. Los scripts de `research/` deben ser pequeños, independientes y justificados.
 
 Nombre técnico: `hangout-app`. Nombre provisional del producto: «¿Qué hacer?».
 
@@ -26,7 +26,7 @@ Base de datos (desde la raíz, en PowerShell o Git Bash; requiere Docker y un `.
 - `bun run db:up` / `bun run db:down` — levanta (espera al healthcheck) o detiene PostgreSQL; los datos persisten en el volumen `pgdata`.
 - `bun run db:generate` — genera una migración en `drizzle/` a partir de `src/db/schema.ts` (no editar migraciones aplicadas).
 - `bun run db:migrate` — aplica las migraciones pendientes (registro en `drizzle.__drizzle_migrations`), incluidos los datos de referencia.
-- `bun run db:import` — carga inicial del catálogo desde `data/consolidated/` en una transacción. No es una sincronización: si el catálogo ya tiene datos, se niega salvo con `bun run db:import -- --reconstruir`, que lo borra y lo reconstruye.
+- `bun run db:import` — carga inicial del catálogo desde `data/consolidated/` en una transacción; rechaza archivos vacíos o incompletos (conteos de `resumen.json`). No es una sincronización: si el catálogo ya tiene datos, se niega salvo con `bun run db:import -- --reconstruir`, que lo borra y lo reconstruye.
 - `bun run db:test:create` — crea una vez la base `hangout_test` (misma instancia) para las pruebas de integración.
 - `bun run test` — todas las pruebas; las de PostgreSQL usan `TEST_DATABASE_URL` (nunca la base de desarrollo) y se omiten si no está definida.
 - `bun run typecheck` — comprobación estática con `tsc`.

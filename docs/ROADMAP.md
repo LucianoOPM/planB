@@ -26,11 +26,12 @@ Base: [PROYECTO.md §13](../PROYECTO.md#13-roadmap-por-fases). Se trabaja una fa
 
 - **Depende de:** fase 0 viable o viable reducida.
 - **Entregable:** Astro (modo servidor, adaptador verificado), React, Tailwind, TypeScript estricto, Drizzle + PostgreSQL en Docker Compose, Vitest, `.env.example`.
+- **Estado (2026-12-05):** completada la parte de datos: PostgreSQL 19 en Docker Compose, Drizzle 1.0 RC, migraciones, `bun:test` y `tsc`. Pendiente: Astro, React, Tailwind, `dev` y `build`.
 - **Criterios de salida:**
   - [ ] `bun install`, `bun run db:up`, `bun run db:migrate`, `bun run dev`, `bun run test` y `bun run build` funcionan desde un clon limpio siguiendo solo el README.
-  - [ ] Versiones de dependencias verificadas como compatibles entre sí y registradas en `package.json`.
-  - [ ] Una migración inicial mínima aplicada (solo lo que use la fase 2; nada especulativo).
-  - [ ] `.env.example` sin secretos; ninguna clave privada con prefijo público.
+  - [x] Versiones de dependencias verificadas como compatibles entre sí y registradas en `package.json`.
+  - [x] Una migración inicial mínima aplicada (solo lo que use la fase 2; nada especulativo).
+  - [x] `.env.example` sin secretos; ninguna clave privada con prefijo público.
   - [ ] Página de inicio placeholder servida; prueba Vitest de ejemplo pasando.
   - [ ] README y AGENTS.md actualizados con comandos reales.
 
@@ -38,14 +39,15 @@ Base: [PROYECTO.md §13](../PROYECTO.md#13-roadmap-por-fases). Se trabaja una fa
 
 - **Depende de:** fase 1; fuentes aprobadas en fase 0.
 - **Entregable:** esquema de catálogo, importadores por fuente aprobada, normalización, deduplicación, precios y eventos; datos de prueba separados.
+- **Estado (2026-12-05):** completados esquema, normalización, deduplicación, consolidación e importación del catálogo de lugares (14,405 principales + 361 OSM). Pendientes: precios, eventos, script de revisión de coincidencias y registro de cambios por importador.
 - **Criterios de salida:**
-  - [ ] AC-12: ejecutar dos veces un importador no duplica registros ni borra el catálogo si la fuente falla.
+  - [x] AC-12: ejecutar dos veces un importador no duplica registros ni borra el catálogo si la fuente falla.
   - [ ] Cada importador registra altas, cambios, errores y descartes.
   - [ ] Solo municipios soportados y categorías conservadas según [PRODUCTO.md §3.2](PRODUCTO.md#32-clasificación-del-catálogo-y-criterios-de-selección); categoría original, categoría normalizada, intereses y estado de uso en cada lugar; procedencia y fecha de comprobación en cada registro.
   - [ ] Coincidencias ambiguas no se fusionan automáticamente; existe un script para revisarlas.
   - [ ] Precios con unidad, mínimo/máximo, fuente, fecha y confianza; sin precios ficticios en el catálogo productivo.
-  - [ ] Fixtures sintéticos solo en `tests/`, identificados como tales.
-  - [ ] Atribuciones requeridas registradas en `data_sources`.
+  - [x] Fixtures sintéticos solo en `tests/`, identificados como tales.
+  - [x] Atribuciones requeridas registradas en `data_sources`.
 
 ### Fase 3 — Motor
 

@@ -6,7 +6,7 @@ No es un directorio, un chatbot, una red social, un sistema de reservas ni un ma
 
 ## Estado
 
-**Base de datos.** Catálogo consolidado (DENUE, Overture, SIC; OSM aparte) importado en PostgreSQL con Drizzle. Aún no hay interfaz web, endpoints ni motor de recomendaciones. Ver [docs/ROADMAP.md](docs/ROADMAP.md).
+**Datos y base de datos completados.** Catálogo consolidado (DENUE, Overture y SIC; OSM aparte) importado en PostgreSQL con Drizzle, con migraciones y datos de referencia versionados. Aún no hay interfaz web, endpoints ni motor de recomendaciones. Ver [docs/ROADMAP.md](docs/ROADMAP.md).
 
 ## Alcance
 

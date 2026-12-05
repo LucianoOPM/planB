@@ -5,7 +5,7 @@ import { beforeAll, describe, expect, test } from "bun:test";
 import { count, eq } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/bun-sql";
 import { migrate } from "drizzle-orm/bun-sql/migrator";
-import { importar, mapear } from "../scripts/db/importar";
+import { comprobarCompleto, importar, mapear } from "../scripts/db/importar";
 import { categories, dataSources, municipalities, osmPlaces, places, placeSources } from "../src/db/schema";
 
 const origen = (id: string, o: Record<string, unknown> = {}) => ({
@@ -32,6 +32,13 @@ describe("Mapeo de archivos consolidados", () => {
   });
   test("un lugar OSM no puede mezclar fuentes", () => {
     expect(() => mapear([], [lugar("osm-sint", [origen("osm:node/1"), origen("denue:2")])])).toThrow(/un solo registro OSM/);
+  });
+  test("archivos vacíos o incompletos no reconstruyen el catálogo", () => {
+    const resumen = { catalogo_principal: { lugares: 1, registros_por_fuente_en_lugares: { denue: 1 } }, catalogo_osm: { lugares: 1 } };
+    const completo = mapear([lugar("lugar-sint3", [origen("denue:3")])], [lugar("osm-sint3", [origen("osm:node/3")])]);
+    expect(() => comprobarCompleto(completo, resumen)).not.toThrow();
+    expect(() => comprobarCompleto(mapear([], []), resumen)).toThrow(/vacía o incompleta/);
+    expect(() => comprobarCompleto(mapear([], []), { ...resumen, catalogo_principal: { lugares: 0, registros_por_fuente_en_lugares: {} }, catalogo_osm: { lugares: 0 } })).toThrow(/vacía o incompleta/);
   });
 });
 
