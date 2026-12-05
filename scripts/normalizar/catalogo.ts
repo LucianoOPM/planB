@@ -3,9 +3,9 @@
 
 export type Estado = "recomendable" | "contextual" | "pendiente" | "excluido";
 export type Actividad = { clave: string; tipo: "inferida" | "explicita"; evidencia: string };
-/** Resultado de mapear una categoría original. `destino` es "categoria/subcategoria". */
+/** Resultado de mapear una categoría original. `destino` es "categoria/subcategoria", o null si la categoría no es fiable. */
 export type Mapeo =
-  | { destino: string; pendiente?: string }
+  | { destino: string | null; pendiente?: string }
   | { excluido: string };
 
 type Sub = { intereses: string[]; actividad: string | null; estado: Estado; motivoPendiente?: string };
@@ -119,10 +119,12 @@ const en = (v: string, ...lista: string[]) => lista.includes(v);
 
 export function mapearOverture(t: string, jerarquia: string[]): Mapeo | null {
   const l1 = jerarquia[0], l2 = jerarquia[1];
-  if (en(t, "casino", "betting_center", "lottery_vendor")) return { excluido: "apuestas" };
-  if (t === "adult_entertainment_venue") return { excluido: "entretenimiento_adultos" };
+  if (en(t, "betting_center", "lottery_vendor")) return { excluido: "apuestas" };
   if (l1 === "lodging") return { excluido: "hospedaje" };
-  if (en(l2, "sport_league", "sport_team")) return { excluido: "organizacion_deportiva" };
+  // Categorías que no establecen con claridad el tipo de lugar; en la zona incluyen academias, estudios,
+  // oficinas públicas y clubes sociales («casino» también nombra clubes en México). Pendiente, no excluido.
+  if (en(t, "casino", "adult_entertainment_venue") || en(l2, "sport_league", "sport_team"))
+    return { destino: null, pendiente: "clasificacion_dudosa_overture" };
   if (t === "seafood_restaurant") return { destino: "comida/mariscos" };
   if (t === "taco_restaurant") return { destino: "comida/tacos_antojitos" };
   if (en(t, "fast_food_restaurant", "burger_restaurant", "pizza_restaurant", "chicken_restaurant",
@@ -226,9 +228,21 @@ export function mapearSic(tabla: string): Mapeo | null {
   return destino ? { destino } : null;
 }
 
+/** Subcategorías costeras a las que se aplica la tolerancia geográfica (playas, malecones, marinas y muelles). */
+export const COSTERAS = ["aire_libre/playa", "aire_libre/malecon", "aire_libre/marina_muelle"];
+export const esCostero = (m: Mapeo | null) => !!m && "destino" in m && !!m.destino && COSTERAS.includes(m.destino);
+
+const MUNICIPIOS_TEXTO: Record<string, string> = {
+  TAMPICO: "038", "CIUDAD MADERO": "009", MADERO: "009", "CD MADERO": "009", "CD. MADERO": "009", ALTAMIRA: "003",
+};
+/** CVE_MUN de la zona según el texto de municipio o localidad de la fuente (coincidencia exacta; «Tampico Alto» no cuenta). */
+export const municipioPorTexto = (t: string | null) => MUNICIPIOS_TEXTO[sinAcentos(t ?? "")] ?? null;
+
 // ---------- Nombre ----------
 
-const sinAcentos = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toUpperCase().trim();
+function sinAcentos(s: string) {
+  return s.normalize("NFD").replace(/[̀-ͯ]/g, "").toUpperCase().trim();
+}
 
 /** Nombre vacío, «SIN NOMBRE» o igual a la etiqueta de la categoría original. */
 export function motivoNombre(nombre: string | null, etiquetaCategoria?: string | null): string | null {
@@ -247,34 +261,45 @@ export const pareceNoPublico = (nombre: string | null) => PALABRAS_NO_PUBLICO.te
 
 export type EntradaEstado = {
   mapeo: Mapeo;
-  /** "ok", "sin_coordenadas" o "fuera_de_zona". */
   ubicacion: "ok" | "sin_coordenadas" | "fuera_de_zona";
   motivoNombre: string | null;
   nombre: string | null;
-  /** Motivo de pendiente propio de la fuente (confianza baja, acceso restringido…). */
-  pendienteFuente?: string | null;
+  /** Motivos de pendiente propios de la fuente (confianza baja, acceso restringido…). */
+  pendientesFuente?: string[];
   /** Respaldo patrimonial explícito (SIC catedral). */
   respaldo?: string | null;
 };
 
-/** Precedencia: excluido > ubicación > nombre > palabras > regla de la fuente > subcategoría. */
-export function decidirEstado(e: EntradaEstado): { estado: Estado; motivo: string } {
-  if ("excluido" in e.mapeo) return { estado: "excluido", motivo: e.mapeo.excluido };
-  if (e.ubicacion !== "ok") return { estado: "pendiente", motivo: e.ubicacion };
-  if (e.motivoNombre) return { estado: "pendiente", motivo: e.motivoNombre };
-  if (pareceNoPublico(e.nombre)) return { estado: "pendiente", motivo: "posible_no_publico" };
-  if (e.mapeo.pendiente) return { estado: "pendiente", motivo: e.mapeo.pendiente };
-  if (e.pendienteFuente) return { estado: "pendiente", motivo: e.pendienteFuente };
-  const s = SUBCATEGORIAS[e.mapeo.destino];
-  if (!s) throw new Error(`Subcategoría sin definir: ${e.mapeo.destino}`);
-  if (s.estado === "pendiente" && e.respaldo) return { estado: "recomendable", motivo: e.respaldo };
-  if (s.estado === "pendiente") return { estado: "pendiente", motivo: s.motivoPendiente ?? "subcategoria" };
-  return { estado: s.estado, motivo: "subcategoria" };
+/**
+ * Reúne todos los motivos aplicables, en orden fijo: exclusión, ubicación, nombre, palabras, categoría, fuente, subcategoría.
+ * Estado final determinista: excluido si hay exclusión; si no, pendiente si hay algún motivo de pendiente;
+ * si no, el estado por defecto de la subcategoría (o recomendable con respaldo).
+ */
+export function decidirEstado(e: EntradaEstado): { estado: Estado; motivos: string[] } {
+  const exclusion = "excluido" in e.mapeo ? e.mapeo.excluido : null;
+  const pendientes: string[] = [];
+  if (e.ubicacion !== "ok") pendientes.push(e.ubicacion);
+  if (e.motivoNombre) pendientes.push(e.motivoNombre);
+  if (pareceNoPublico(e.nombre)) pendientes.push("posible_no_publico");
+  if (!("excluido" in e.mapeo) && e.mapeo.pendiente) pendientes.push(e.mapeo.pendiente);
+  pendientes.push(...(e.pendientesFuente ?? []));
+  let base: { estado: Estado; motivo: string } | null = null;
+  if (!("excluido" in e.mapeo) && e.mapeo.destino) {
+    const s = SUBCATEGORIAS[e.mapeo.destino];
+    if (!s) throw new Error(`Subcategoría sin definir: ${e.mapeo.destino}`);
+    if (s.estado !== "pendiente") base = { estado: s.estado, motivo: "subcategoria" };
+    else if (e.respaldo) base = { estado: "recomendable", motivo: e.respaldo };
+    else pendientes.push(s.motivoPendiente ?? "subcategoria");
+  }
+  if (exclusion) return { estado: "excluido", motivos: [exclusion, ...pendientes] };
+  if (pendientes.length) return { estado: "pendiente", motivos: pendientes };
+  if (!base) throw new Error("Registro sin categoría ni motivo de pendiente");
+  return { estado: base.estado, motivos: [base.motivo] };
 }
 
 /** Categoría, intereses y actividad inferida a partir del destino. */
 export function clasificar(mapeo: Mapeo, evidencia: string) {
-  if ("excluido" in mapeo) return { categoria: null, subcategoria: null, intereses: [], actividades: [] as Actividad[] };
+  if ("excluido" in mapeo || !mapeo.destino) return { categoria: null, subcategoria: null, intereses: [] as string[], actividades: [] as Actividad[] };
   const [categoria, subcategoria] = mapeo.destino.split("/");
   const s = SUBCATEGORIAS[mapeo.destino];
   if (!s) throw new Error(`Subcategoría sin definir: ${mapeo.destino}`);

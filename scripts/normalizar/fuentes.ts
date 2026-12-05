@@ -1,7 +1,7 @@
 // Normalizadores por fuente. Cada uno lee su crudo sin modificarlo y devuelve registros y conteos; no se cruzan fuentes.
 import { readdirSync, readFileSync } from "node:fs";
 import {
-  actividadesOsm, clasificar, decidirEstado, mapearDenue, mapearOsm, mapearOverture, mapearSic,
+  actividadesOsm, clasificar, decidirEstado, esCostero, mapearDenue, mapearOsm, mapearOverture, mapearSic,
   motivoNombre, SIC_EVENTOS, type Mapeo,
 } from "./catalogo";
 import {
@@ -10,6 +10,8 @@ import {
 } from "./comun";
 
 export const CVES_ZONA = ["003", "009", "038"];
+/** Polígonos de la zona y del resto de municipios de Tamaulipas (para la tolerancia costera). */
+export type Geo = { zona: Municipio[]; vecinos: Municipio[] };
 
 export type Resultado = {
   fuente: string;
@@ -34,15 +36,16 @@ const lista = (...valores: unknown[]) => [...new Set(valores.map(texto).filter((
 
 /** Campos de estado y clasificación comunes a todas las fuentes. */
 function estadoYClase(mapeo: Mapeo, evidencia: string, ubicacion: "ok" | "sin_coordenadas" | "fuera_de_zona",
-  nombre: string | null, etiqueta: string | null, pendienteFuente?: string | null, respaldo?: string | null) {
+  nombre: string | null, etiqueta: string | null, pendientesFuente: string[] = [], respaldo?: string | null) {
   const mn = motivoNombre(nombre, etiqueta);
-  const { estado, motivo } = decidirEstado({ mapeo, ubicacion, motivoNombre: mn, nombre, pendienteFuente, respaldo });
-  return { nombre_generico: mn !== null, ...clasificar(mapeo, evidencia), estado_uso: estado, motivo_estado: motivo };
+  const { estado, motivos } = decidirEstado({ mapeo, ubicacion, motivoNombre: mn, nombre, pendientesFuente, respaldo });
+  return { nombre_generico: mn !== null, ...clasificar(mapeo, evidencia), estado_uso: estado, motivos_estado: motivos };
 }
 
 // ---------- DENUE ----------
 
-export function normalizarDenue(municipios: Municipio[], ejemplos: string[]): Resultado {
+export function normalizarDenue(geo: Geo, ejemplos: string[]): Resultado {
+  const municipios = geo.zona;
   const ruta = "data/raw/denue/denue_28_csv/conjunto_de_datos/denue_inegi_28_.csv";
   const [enc, ...filas] = parsearCsv(decodificarLatin1(readFileSync(ruta)));
   const i = Object.fromEntries(enc.map((c, k) => [c, k]));
@@ -64,10 +67,11 @@ export function normalizarDenue(municipios: Municipio[], ejemplos: string[]): Re
       continue;
     }
     contar(entrada, "en_zona_por_CVE_MUN");
-    const u = ubicar(g("LATITUD"), g("LONGITUD"), municipios);
-    contar(concordancia, `${cveFuente}->${u.municipio_cve ?? u.ubicacion}`);
     const codigo = g("CODIGO_ACT")!, etiqueta = g("NOMBRE_ACT");
     const mapeo = mapearDenue(codigo);
+    const u = ubicar(g("LATITUD"), g("LONGITUD"), municipios,
+      esCostero(mapeo) ? { vecinos: geo.vecinos, municipioFuente: g("MUNICIPIO") } : null);
+    contar(concordancia, `${cveFuente}->${u.municipio_cve ?? u.ubicacion}${u.municipio_metodo === "tolerancia_costera" ? " (tolerancia costera)" : ""}`);
     if (!mapeo) { contar(no_emitidos, "sin_mapear"); contar(sin_mapear, `${codigo} ${etiqueta}`); continue; }
     const id = g("ID")!, nombre = g("NOM_ESTAB");
     if (ejemplos.includes(id)) antes[`denue:${id}`] = Object.fromEntries(enc.filter((c) => c !== "CORREOELEC").map((c) => [c, f[i[c]]]));
@@ -77,7 +81,7 @@ export function normalizarDenue(municipios: Municipio[], ejemplos: string[]): Re
       nombre,
       categoria_original: { codigo, etiqueta },
       ...estadoYClase(mapeo, `SCIAN ${codigo}`, u.ubicacion, nombre, etiqueta),
-      lat: u.lat, lon: u.lon, municipio_cve: u.municipio_cve, municipio_fuente: g("MUNICIPIO"),
+      lat: u.lat, lon: u.lon, municipio_cve: u.municipio_cve, municipio_metodo: u.municipio_metodo, municipio_distancia_m: u.municipio_distancia_m, municipio_fuente: g("MUNICIPIO"),
       direccion: direccion([g("TIPO_VIAL"), g("NOM_VIAL")].filter(Boolean).join(" ") || null, numero,
         [g("TIPO_ASENT"), g("NOMB_ASENT")].filter(Boolean).join(" ") || null, g("COD_POSTAL")),
       telefonos: lista(g("TELEFONO")), sitio_web: g("WWW"), redes: [], horario_fuente: null,
@@ -96,22 +100,25 @@ export function normalizarDenue(municipios: Municipio[], ejemplos: string[]): Re
 
 // ---------- Overture ----------
 
-export function normalizarOverture(municipios: Municipio[], ejemplos: string[]): Resultado {
+export function normalizarOverture(geo: Geo, ejemplos: string[]): Resultado {
+  const municipios = geo.zona;
   const edicion = "2026-11-18.0";
   const filas = leerNdjson(`${INTERMEDIO}/overture_${edicion}.ndjson`);
   const entrada: Record<string, number> = {};
   const no_emitidos: Record<string, number> = {}, sin_mapear: Record<string, number> = {};
   const registros: Registro[] = [], antes: Record<string, unknown> = {};
-  const porLicencia: Record<string, number> = {};
+  const porLicencia: Record<string, number> = {}, costeros: Record<string, number> = {};
 
   for (const r of filas) {
     contar(entrada, `archivo_${r.archivo}`);
-    const u = ubicar(r.lat, r.lon, municipios);
-    if (u.ubicacion !== "ok") { contar(no_emitidos, u.ubicacion); continue; }
     const t: string | undefined = r.taxonomy?.primary;
+    const jerarquia: string[] = r.taxonomy?.hierarchy ?? [];
+    const mapeo = t ? mapearOverture(t, jerarquia) : null;
+    const costero = esCostero(mapeo);
+    const u = ubicar(r.lat, r.lon, municipios, costero ? { vecinos: geo.vecinos, municipioFuente: texto(r.addresses?.[0]?.locality) } : null);
+    if (u.ubicacion !== "ok") { contar(no_emitidos, u.ubicacion); if (costero) contar(costeros, "fuera_sin_tolerancia"); continue; }
+    if (costero && u.municipio_metodo === "tolerancia_costera") contar(costeros, "asignados_por_tolerancia");
     if (!t) { contar(no_emitidos, "sin_taxonomia"); continue; }
-    const jerarquia: string[] = r.taxonomy.hierarchy ?? [];
-    const mapeo = mapearOverture(t, jerarquia);
     if (!mapeo) { contar(no_emitidos, "sin_mapear"); contar(sin_mapear, t); continue; }
     if (ejemplos.includes(r.id)) antes[`overture:${r.id}`] = r;
     const fuentes: any[] = r.sources ?? [];
@@ -125,9 +132,9 @@ export function normalizarOverture(municipios: Municipio[], ejemplos: string[]):
       id: `overture:${r.id}`, fuente: "overture", fuente_edicion: edicion, fecha_consulta: FECHA_CONSULTA,
       fecha_fuente: fechas.at(-1) ?? null, nombre,
       categoria_original: { codigo: t, etiqueta: jerarquia.join(" > ") || t },
-      ...estadoYClase(mapeo, `taxonomy.primary=${t}`, u.ubicacion, nombre, null,
-        conf !== null && conf < 0.5 ? "confianza_baja" : null),
-      lat: u.lat, lon: u.lon, municipio_cve: u.municipio_cve, municipio_fuente: texto(a?.locality),
+      ...estadoYClase(mapeo!, `taxonomy.primary=${t}`, u.ubicacion, nombre, null,
+        conf !== null && conf < 0.5 ? ["confianza_baja"] : []),
+      lat: u.lat, lon: u.lon, municipio_cve: u.municipio_cve, municipio_metodo: u.municipio_metodo, municipio_distancia_m: u.municipio_distancia_m, municipio_fuente: texto(a?.locality),
       direccion: direccion(null, null, null, texto(a?.postcode), texto(a?.freeform)),
       telefonos: lista(...(r.phones ?? [])), sitio_web: texto(r.websites?.[0]), redes: lista(...(r.socials ?? [])),
       horario_fuente: null,
@@ -144,7 +151,7 @@ export function normalizarOverture(municipios: Municipio[], ejemplos: string[]):
   entrada.total = filas.length;
   const crudos = ["zona", "franja_este"].map((p) => huella(`data/raw/overture/overture_places_${edicion}_${p}.parquet`));
   return { fuente: "overture", edicion, registros, entrada, no_emitidos, sin_mapear,
-    diagnostico: { registros_emitidos_por_licencia: porLicencia }, crudos, antes };
+    diagnostico: { registros_emitidos_por_licencia: porLicencia, costeros_fuera_de_poligono: costeros }, crudos, antes };
 }
 
 // ---------- OSM ----------
@@ -152,7 +159,8 @@ export function normalizarOverture(municipios: Municipio[], ejemplos: string[]):
 const ETIQUETAS_CLAVE = ["leisure", "place", "natural", "water", "boundary", "historic", "tourism", "amenity", "shop", "sport"];
 const OSM_EXTRA = ["opening_hours", "fee", "charge", "access", "sport", "cuisine", "surface", "lit", "wheelchair", "wikidata"];
 
-export function normalizarOsm(municipios: Municipio[], ejemplos: string[]): Resultado {
+export function normalizarOsm(geo: Geo, ejemplos: string[]): Resultado {
+  const municipios = geo.zona;
   const ruta = "data/raw/osm/osm_zona_amplia_2026-12-05.json";
   const datos = JSON.parse(readFileSync(ruta, "utf8"));
   const edicion = String(datos.osm3s.timestamp_osm_base).slice(0, 10);
@@ -173,16 +181,17 @@ export function normalizarOsm(municipios: Municipio[], ejemplos: string[]): Resu
     const mapeo = mapearOsm(tags);
     if (!mapeo) { contar(no_emitidos, "capa_horizontal_no_normalizada"); contar(sin_mapear, relevantes ?? "(sin etiquetas clave)"); continue; }
     if (ejemplos.includes(clave)) antes[`osm:${clave}`] = { ...e, nodes: e.nodes ? `(${e.nodes.length} nodos)` : undefined, user: undefined, uid: undefined };
-    const u = ubicar(e.lat ?? e.center?.lat, e.lon ?? e.center?.lon, municipios);
+    const u = ubicar(e.lat ?? e.center?.lat, e.lon ?? e.center?.lon, municipios,
+      esCostero(mapeo) ? { vecinos: geo.vecinos, municipioFuente: municipioBloque } : null);
     const nombre = texto(tags.name);
-    const acceso = ["private", "no"].includes(tags.access) ? "acceso_restringido" : null;
+    const acceso = ["private", "no"].includes(tags.access) ? ["acceso_restringido"] : [];
     const clase = estadoYClase(mapeo, `OSM ${relevantes}`, u.ubicacion, nombre, null, acceso);
     registros.push({
       id: `osm:${clave}`, fuente: "osm", fuente_edicion: edicion, fecha_consulta: FECHA_CONSULTA, fecha_fuente: texto(e.timestamp),
       nombre,
       categoria_original: { codigo: relevantes, etiqueta: relevantes },
       ...clase, actividades: [...clase.actividades, ...actividadesOsm(tags)],
-      lat: u.lat, lon: u.lon, municipio_cve: u.municipio_cve, municipio_fuente: municipioBloque,
+      lat: u.lat, lon: u.lon, municipio_cve: u.municipio_cve, municipio_metodo: u.municipio_metodo, municipio_distancia_m: u.municipio_distancia_m, municipio_fuente: municipioBloque,
       direccion: direccion(texto(tags["addr:street"]), texto(tags["addr:housenumber"]),
         texto(tags["addr:suburb"] ?? tags["addr:neighbourhood"]), texto(tags["addr:postcode"])),
       telefonos: lista(...[tags.phone, tags["contact:phone"]].flatMap((v) => (v ?? "").split(";"))),
@@ -199,7 +208,8 @@ export function normalizarOsm(municipios: Municipio[], ejemplos: string[]): Resu
 
 // ---------- SIC ----------
 
-export function normalizarSic(municipios: Municipio[], ejemplos: string[]): Resultado {
+export function normalizarSic(geo: Geo, ejemplos: string[]): Resultado {
+  const municipios = geo.zona;
   const dir = "data/raw/sic";
   const archivos = readdirSync(dir).filter((f) => /^28_.+_directorio\.json$/.test(f)).sort();
   const entrada: Record<string, number> = {};
@@ -220,14 +230,15 @@ export function normalizarSic(municipios: Municipio[], ejemplos: string[]): Resu
       const p = (c: string) => texto(r[`${tabla}_${c}`]);
       const nombre = p("nombre");
       if (ejemplos.includes(nombre ?? "")) antes[id] = { ...r, email: r.email ? "(omitido)" : r.email };
-      const u = ubicar(r.gmaps_latitud, r.gmaps_longitud, municipios);
+      const u = ubicar(r.gmaps_latitud, r.gmaps_longitud, municipios,
+        esCostero(mapeo) ? { vecinos: geo.vecinos, municipioFuente: texto(r.nom_mun) } : null);
       registros.push({
         id, fuente: "sic", fuente_edicion: FECHA_CONSULTA, fecha_consulta: FECHA_CONSULTA, fecha_fuente: texto(r.fecha_mod),
         nombre,
         categoria_original: { codigo: tabla, etiqueta: `SIC ${tabla}` },
-        ...estadoYClase(mapeo, `tabla SIC ${tabla}`, u.ubicacion, nombre, null, null,
+        ...estadoYClase(mapeo, `tabla SIC ${tabla}`, u.ubicacion, nombre, null, [],
           tabla === "catedral" ? "respaldo_patrimonial_sic" : null),
-        lat: u.lat, lon: u.lon, municipio_cve: u.municipio_cve, municipio_fuente: texto(r.nom_mun),
+        lat: u.lat, lon: u.lon, municipio_cve: u.municipio_cve, municipio_metodo: u.municipio_metodo, municipio_distancia_m: u.municipio_distancia_m, municipio_fuente: texto(r.nom_mun),
         direccion: direccion(p("calle_numero"), null, p("colonia"), p("cp")),
         telefonos: lista(...[p("telefono1"), p("telefono2")].flatMap((v) => (v ?? "").split(","))),
         sitio_web: texto(r.pagina_web) ?? texto(r.pagina_web2) ?? texto(r.pagina_web3),

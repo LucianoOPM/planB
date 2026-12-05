@@ -17,6 +17,16 @@ COPY (
   ORDER BY CVE_MUN
 ) TO 'data/normalized/_intermedio/municipios_4326.ndjson' (FORMAT json);
 
+-- Resto de municipios de Tamaulipas: la tolerancia costera no puede asignar puntos que caen en ellos.
+COPY (
+  SELECT CVE_MUN AS cve_mun, NOMGEO AS nombre,
+         ST_AsGeoJSON(ST_Transform(geom, 'EPSG:6372', 'EPSG:4326')) AS geojson
+  FROM ST_Read('data/raw/geo/mg_2026_ei2025/28_tamaulipas/conjunto_de_datos/28mun.shp',
+               open_options = ['ENCODING=ISO-8859-1'])
+  WHERE CVE_MUN NOT IN ('003', '009', '038')
+  ORDER BY CVE_MUN
+) TO 'data/normalized/_intermedio/municipios_vecinos_4326.ndjson' (FORMAT json);
+
 -- Overture Places 2026-11-18.0: bbox de la zona + franja este, sin correos.
 COPY (
   SELECT archivo, id, ST_X(geometry) AS lon, ST_Y(geometry) AS lat, confidence,

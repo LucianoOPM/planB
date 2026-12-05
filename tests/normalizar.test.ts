@@ -1,10 +1,12 @@
 // Reglas críticas de la normalización con datos sintéticos (no del catálogo real).
 import { describe, expect, test } from "bun:test";
 import {
-  actividadesOsm, clasificar, decidirEstado, mapearDenue, mapearOsm, mapearOverture, mapearSic, motivoNombre,
+  actividadesOsm, clasificar, decidirEstado, mapearDenue, mapearOsm, mapearOverture, mapearSic, motivoNombre, municipioPorTexto,
   type EntradaEstado,
 } from "../scripts/normalizar/catalogo";
-import { asignarMunicipio, coordenadas, crearMunicipio, decodificarLatin1, enPoligono, parsearCsv, ubicar } from "../scripts/normalizar/comun";
+import {
+  asignarMunicipio, coordenadas, crearMunicipio, decodificarLatin1, enPoligono, parsearCsv, toleranciaCostera, ubicar,
+} from "../scripts/normalizar/comun";
 
 describe("CSV y codificación", () => {
   test("parsea comillas, comillas escapadas, saltos de línea internos, CRLF y campos vacíos", () => {
@@ -47,6 +49,32 @@ describe("Validación geográfica", () => {
   });
 });
 
+describe("Tolerancia costera", () => {
+  // Zona: franja de tierra al oeste de -97.79 (la costa); vecino al norte; mar al este.
+  const zona = [crearMunicipio("009", "Madero", { type: "Polygon", coordinates: [[[-97.80, 22.25], [-97.79, 22.25], [-97.79, 22.26], [-97.80, 22.26], [-97.80, 22.25]]] })];
+  const vecinos = [crearMunicipio("012", "Vecino", { type: "Polygon", coordinates: [[[-97.80, 22.26], [-97.78, 22.26], [-97.78, 22.27], [-97.80, 22.27], [-97.80, 22.26]]] })];
+  // 0.002° de longitud a 22.255° ≈ 206 m; 0.004° ≈ 412 m.
+  test("solo en el lado del mar y a ≤ 300 m", () => {
+    expect(toleranciaCostera(-97.788, 22.255, zona, vecinos)).toEqual({ cve: "009", distancia_m: 206 });
+    expect(toleranciaCostera(-97.786, 22.255, zona, vecinos)).toBeNull(); // más de 300 m
+    expect(toleranciaCostera(-97.802, 22.255, zona, vecinos)).toBeNull(); // hay zona al este: no es mar
+    expect(toleranciaCostera(-97.795, 22.2485, zona, vecinos)).toBeNull(); // al sur, sin borde al oeste
+    const vecinoEnLaCosta = crearMunicipio("012", "Vecino", { type: "Polygon", coordinates: [[[-97.789, 22.252], [-97.785, 22.252], [-97.785, 22.258], [-97.789, 22.258], [-97.789, 22.252]]] });
+    expect(toleranciaCostera(-97.788, 22.255, zona, [vecinoEnLaCosta])).toBeNull(); // dentro de otro municipio
+  });
+  test("exige categoría costera y municipio de la fuente coincidente; conserva coordenadas", () => {
+    expect(ubicar(22.255, -97.788, zona, { vecinos, municipioFuente: "Ciudad Madero" }))
+      .toEqual({ lat: 22.255, lon: -97.788, municipio_cve: "009", municipio_metodo: "tolerancia_costera", municipio_distancia_m: 206, ubicacion: "ok" });
+    expect(ubicar(22.255, -97.788, zona, { vecinos, municipioFuente: "Pueblo Viejo" }).ubicacion).toBe("fuera_de_zona");
+    expect(ubicar(22.255, -97.788, zona, null).ubicacion).toBe("fuera_de_zona"); // categoría no costera
+    expect(ubicar(22.255, -97.795, zona).municipio_metodo).toBe("poligono");
+  });
+  test("municipio por texto exacto", () => {
+    expect(municipioPorTexto("Cd. Madero")).toBe("009");
+    expect(municipioPorTexto("Tampico Alto")).toBeNull();
+  });
+});
+
 describe("Correspondencias", () => {
   test("DENUE por clase SCIAN", () => {
     expect(mapearDenue("722511")).toEqual({ destino: "comida/restaurante" });
@@ -60,7 +88,10 @@ describe("Correspondencias", () => {
     expect(mapearOverture("mexican_restaurant", ["food_and_drink", "restaurant", "latin_american_restaurant"])).toEqual({ destino: "comida/restaurante" });
     expect(mapearOverture("taco_restaurant", ["food_and_drink", "restaurant"])).toEqual({ destino: "comida/tacos_antojitos" });
     expect(mapearOverture("hotel", ["lodging", "hotel"])).toEqual({ excluido: "hospedaje" });
-    expect(mapearOverture("casino", ["arts_and_entertainment", "gaming_venue", "casino"])).toEqual({ excluido: "apuestas" });
+    expect(mapearOverture("lottery_vendor", ["arts_and_entertainment", "gaming_venue", "lottery_vendor"])).toEqual({ excluido: "apuestas" });
+    // Categorías que no establecen el tipo de lugar: pendiente sin categoría, no excluido.
+    expect(mapearOverture("casino", ["arts_and_entertainment", "gaming_venue", "casino"])).toEqual({ destino: null, pendiente: "clasificacion_dudosa_overture" });
+    expect(mapearOverture("amateur_sport_team", ["sports_and_recreation", "sport_team", "amateur_sport_team"])).toEqual({ destino: null, pendiente: "clasificacion_dudosa_overture" });
     expect(mapearOverture("beach", ["attractions_and_activities", "beach"])).toEqual({ destino: "aire_libre/playa", pendiente: "categoria_ruidosa_overture" });
     expect(mapearOverture("florist", ["retail", "florist"])).toBeNull();
   });
@@ -96,28 +127,34 @@ describe("Estado de uso", () => {
   const estado = (e: Partial<EntradaEstado>) => decidirEstado({ ...base, ...e });
 
   test("estado por defecto de la subcategoría", () => {
-    expect(estado({})).toEqual({ estado: "recomendable", motivo: "subcategoria" });
+    expect(estado({})).toEqual({ estado: "recomendable", motivos: ["subcategoria"] });
     expect(estado({ mapeo: { destino: "cafe_postres/panaderia" } }).estado).toBe("contextual");
   });
   test("excluido gana a cualquier motivo de pendiente", () => {
     expect(estado({ mapeo: { excluido: "hospedaje" }, ubicacion: "sin_coordenadas", motivoNombre: "sin_nombre" }))
-      .toEqual({ estado: "excluido", motivo: "hospedaje" });
+      .toEqual({ estado: "excluido", motivos: ["hospedaje", "sin_coordenadas", "sin_nombre"] });
   });
   test("nombre genérico y ubicación inválida mandan a pendiente", () => {
     expect(motivoNombre("TACOS Y TORTAS SIN NOMBRE")).toBe("nombre_generico");
     expect(motivoNombre("RESTAURANTES CON SERVICIO DE PREPARACION DE TACOS", "Restaurantes con servicio de preparación de tacos")).toBe("nombre_generico");
     expect(motivoNombre("  ")).toBe("sin_nombre");
-    expect(estado({ motivoNombre: "nombre_generico" })).toEqual({ estado: "pendiente", motivo: "nombre_generico" });
-    expect(estado({ ubicacion: "fuera_de_zona" })).toEqual({ estado: "pendiente", motivo: "fuera_de_zona" });
+    expect(estado({ motivoNombre: "nombre_generico" })).toEqual({ estado: "pendiente", motivos: ["nombre_generico"] });
+    expect(estado({ ubicacion: "fuera_de_zona" })).toEqual({ estado: "pendiente", motivos: ["fuera_de_zona"] });
   });
   test("palabras como OFICINA mandan a pendiente, no a excluido", () => {
-    expect(estado({ mapeo: { destino: "vida_nocturna/bar" }, nombre: "LA OFICINA BAR" })).toEqual({ estado: "pendiente", motivo: "posible_no_publico" });
+    expect(estado({ mapeo: { destino: "vida_nocturna/bar" }, nombre: "LA OFICINA BAR" })).toEqual({ estado: "pendiente", motivos: ["posible_no_publico"] });
   });
   test("templo pendiente salvo respaldo del SIC", () => {
-    expect(estado({ mapeo: { destino: "patrimonio/templo" } })).toEqual({ estado: "pendiente", motivo: "templo_sin_respaldo_patrimonial" });
-    expect(estado({ mapeo: { destino: "patrimonio/templo" }, respaldo: "respaldo_patrimonial_sic" })).toEqual({ estado: "recomendable", motivo: "respaldo_patrimonial_sic" });
+    expect(estado({ mapeo: { destino: "patrimonio/templo" } })).toEqual({ estado: "pendiente", motivos: ["templo_sin_respaldo_patrimonial"] });
+    expect(estado({ mapeo: { destino: "patrimonio/templo" }, respaldo: "respaldo_patrimonial_sic" })).toEqual({ estado: "recomendable", motivos: ["respaldo_patrimonial_sic"] });
   });
   test("confianza baja de Overture: pendiente, nunca excluido", () => {
-    expect(estado({ pendienteFuente: "confianza_baja" })).toEqual({ estado: "pendiente", motivo: "confianza_baja" });
+    expect(estado({ pendientesFuente: ["confianza_baja"] })).toEqual({ estado: "pendiente", motivos: ["confianza_baja"] });
+  });
+  test("conserva todos los motivos en orden de precedencia fijo", () => {
+    expect(estado({ mapeo: { destino: "bienestar/spa" }, ubicacion: "fuera_de_zona", nombre: "SPA BODEGA", pendientesFuente: ["confianza_baja"] }))
+      .toEqual({ estado: "pendiente", motivos: ["fuera_de_zona", "posible_no_publico", "confianza_baja", "categoria_ambigua"] });
+    expect(estado({ mapeo: { destino: null, pendiente: "clasificacion_dudosa_overture" } }))
+      .toEqual({ estado: "pendiente", motivos: ["clasificacion_dudosa_overture"] });
   });
 });

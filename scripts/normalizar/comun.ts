@@ -2,7 +2,7 @@
 import { createHash } from "node:crypto";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname } from "node:path";
-import type { Actividad, Estado } from "./catalogo";
+import { municipioPorTexto, type Actividad, type Estado } from "./catalogo";
 
 export const FECHA_CONSULTA = "2026-12-05"; // fecha de descarga de todos los crudos (VIABILIDAD.md §10)
 export const SALIDA = "data/normalized";
@@ -23,11 +23,16 @@ export type Registro = {
   intereses: string[];
   actividades: Actividad[];
   estado_uso: Estado;
-  motivo_estado: string;
+  /** Todos los motivos aplicables, en el orden de precedencia de decidirEstado. */
+  motivos_estado: string[];
   lat: number | null;
   lon: number | null;
   municipio_cve: string | null;
   municipio_fuente: string | null;
+  /** "poligono" (punto dentro del polígono INEGI) o "tolerancia_costera"; null si no se asignó. */
+  municipio_metodo: "poligono" | "tolerancia_costera" | null;
+  /** Distancia al polígono asignado cuando se usó la tolerancia costera. */
+  municipio_distancia_m: number | null;
   direccion: Direccion;
   telefonos: string[];
   sitio_web: string | null;
@@ -138,6 +143,31 @@ export function asignarMunicipio(lon: number, lat: number, municipios: Municipio
   return null;
 }
 
+/** Margen máximo aprobado para lugares costeros fuera de los polígonos (2026-12-05). */
+export const TOLERANCIA_COSTERA_M = 300;
+
+/**
+ * Tolerancia costera: el punto está en el lado del mar si ningún borde de la zona queda al este
+ * (rayo hacia el este libre) y el primer borde hacia el oeste está a ≤ maxM metros.
+ * Se rechaza si el punto cae en otro municipio de Tamaulipas. Las coordenadas no se modifican.
+ */
+export function toleranciaCostera(lon: number, lat: number, zona: Municipio[], vecinos: Municipio[], maxM = TOLERANCIA_COSTERA_M) {
+  if (asignarMunicipio(lon, lat, vecinos)) return null;
+  let mejor: { cve: string; dx: number } | null = null;
+  for (const m of zona) for (const p of m.poligonos) for (const a of p) {
+    for (let i = 0, j = a.length - 1; i < a.length; j = i++) {
+      const [xi, yi] = a[i], [xj, yj] = a[j];
+      if ((yi > lat) === (yj > lat)) continue;
+      const xc = ((xj - xi) * (lat - yi)) / (yj - yi) + xi;
+      if (xc > lon) return null; // hay territorio de la zona al este: no es el lado del mar
+      if (!mejor || lon - xc < mejor.dx) mejor = { cve: m.cve, dx: lon - xc };
+    }
+  }
+  if (!mejor) return null;
+  const metros = mejor.dx * 111_320 * Math.cos((lat * Math.PI) / 180);
+  return metros <= maxM ? { cve: mejor.cve, distancia_m: Math.round(metros) } : null;
+}
+
 /** Coordenadas válidas (numéricas, distintas de 0, en rango) o null. */
 export function coordenadas(lat: unknown, lon: unknown): { lat: number; lon: number } | null {
   const la = typeof lat === "number" ? lat : Number(texto(lat) ?? NaN);
@@ -147,12 +177,23 @@ export function coordenadas(lat: unknown, lon: unknown): { lat: number; lon: num
   return { lat: la, lon: lo };
 }
 
-/** Coordenadas y municipio, con el estado de ubicación que usa decidirEstado. */
-export function ubicar(lat: unknown, lon: unknown, municipios: Municipio[]) {
+/** Datos para aplicar la tolerancia costera a un registro de categoría costera. */
+export type Costa = { vecinos: Municipio[]; municipioFuente: string | null };
+
+/**
+ * Coordenadas, municipio y método de asignación. Las coordenadas se conservan tal cual.
+ * Fuera de los polígonos, la tolerancia costera solo asigna municipio si el registro es costero, está en el lado
+ * del mar a ≤ 300 m y el municipio declarado por la fuente coincide; si no, queda fuera_de_zona (pendiente).
+ */
+export function ubicar(lat: unknown, lon: unknown, municipios: Municipio[], costa?: Costa | null) {
   const c = coordenadas(lat, lon);
-  if (!c) return { lat: null, lon: null, municipio_cve: null, ubicacion: "sin_coordenadas" as const };
+  if (!c) return { lat: null, lon: null, municipio_cve: null, municipio_metodo: null, municipio_distancia_m: null, ubicacion: "sin_coordenadas" as const };
   const cve = asignarMunicipio(c.lon, c.lat, municipios);
-  return { ...c, municipio_cve: cve, ubicacion: cve ? ("ok" as const) : ("fuera_de_zona" as const) };
+  if (cve) return { ...c, municipio_cve: cve, municipio_metodo: "poligono" as const, municipio_distancia_m: null, ubicacion: "ok" as const };
+  const t = costa ? toleranciaCostera(c.lon, c.lat, municipios, costa.vecinos) : null;
+  if (t && municipioPorTexto(costa!.municipioFuente) === t.cve)
+    return { ...c, municipio_cve: t.cve, municipio_metodo: "tolerancia_costera" as const, municipio_distancia_m: t.distancia_m, ubicacion: "ok" as const };
+  return { ...c, municipio_cve: null, municipio_metodo: null, municipio_distancia_m: null, ubicacion: "fuera_de_zona" as const };
 }
 
 // ---------- Archivos ----------
@@ -174,9 +215,10 @@ const COLUMNAS_CSV: [string, (r: Registro) => unknown][] = [
   ["categoria", (r) => r.categoria], ["subcategoria", (r) => r.subcategoria],
   ["intereses", (r) => r.intereses.join(" | ")],
   ["actividades", (r) => r.actividades.map((a) => `${a.clave} (${a.tipo}: ${a.evidencia})`).join(" | ")],
-  ["estado_uso", (r) => r.estado_uso], ["motivo_estado", (r) => r.motivo_estado],
+  ["estado_uso", (r) => r.estado_uso], ["motivos_estado", (r) => r.motivos_estado.join(" | ")],
   ["lat", (r) => r.lat], ["lon", (r) => r.lon],
   ["municipio_cve", (r) => r.municipio_cve], ["municipio_fuente", (r) => r.municipio_fuente],
+  ["municipio_metodo", (r) => r.municipio_metodo], ["municipio_distancia_m", (r) => r.municipio_distancia_m],
   ["direccion", (r) => r.direccion.texto], ["colonia", (r) => r.direccion.colonia], ["cp", (r) => r.direccion.cp],
   ["telefonos", (r) => r.telefonos.join(" | ")], ["sitio_web", (r) => r.sitio_web], ["redes", (r) => r.redes.join(" | ")],
   ["horario_fuente", (r) => r.horario_fuente], ["licencia", (r) => r.licencia], ["atribucion", (r) => r.atribucion],
@@ -200,12 +242,13 @@ export const contar = (m: Record<string, number>, k: string, n = 1) => { m[k] = 
 
 /** Resumen común por categoría, estado, motivo y municipio de los registros emitidos. */
 export function resumirEmitidos(registros: Registro[]) {
-  const por_estado: Record<string, number> = {}, por_motivo: Record<string, number> = {};
+  const por_estado: Record<string, number> = {}, por_motivo: Record<string, number> = {}, por_metodo_municipio: Record<string, number> = {};
   const por_subcategoria: Record<string, Record<string, number>> = {};
   const por_municipio: Record<string, Record<string, number>> = {};
   for (const r of registros) {
     contar(por_estado, r.estado_uso);
-    contar(por_motivo, `${r.estado_uso}:${r.motivo_estado}`);
+    for (const m of r.motivos_estado) contar(por_motivo, `${r.estado_uso}:${m}`); // un registro puede sumar en varios motivos
+    contar(por_metodo_municipio, r.municipio_metodo ?? "(sin asignar)");
     contar((por_subcategoria[r.categoria ? `${r.categoria}/${r.subcategoria}` : "(excluido)"] ??= {}), r.estado_uso);
     contar((por_municipio[r.municipio_cve ?? "(sin municipio)"] ??= {}), r.estado_uso);
   }
@@ -214,6 +257,7 @@ export function resumirEmitidos(registros: Registro[]) {
     emitidos: registros.length,
     por_estado: ordenar(por_estado),
     por_motivo: ordenar(por_motivo),
+    por_metodo_municipio: ordenar(por_metodo_municipio),
     por_subcategoria: ordenar(por_subcategoria),
     por_municipio: ordenar(por_municipio),
   };

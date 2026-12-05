@@ -120,21 +120,29 @@ Fuera del vocabulario: los conjuntos de eventos (festivales y ferias del SIC) al
 | Regla | Estado | Ejemplos reales |
 |---|---|---|
 | Hospedaje (DENUE 721xxx, Overture `lodging`) | excluido · 190 + 494 | — |
-| Casinos, apuestas y lotería (713291, 713299; `casino`, `betting_center`, `lottery_vendor`), entretenimiento para adultos | excluido · 147 + 34 | «Casino Tropicana» (Overture, 0.92) |
+| Apuestas y lotería (713291, 713299; `betting_center`, `lottery_vendor`) | excluido · 147 + 8 | «Lotería Kastillo» (Overture) |
+| Overture `casino`, `adult_entertainment_venue`, `sport_league` y `sport_team`: la categoría no establece el tipo de lugar («casino» también nombra clubes sociales) | pendiente (`clasificacion_dudosa_overture`), sin categoría · 120 | «Casino Tampiqueño», «Academia de Jazz Sarif», «Instituto De La Mujer Modulo De La Moctezuma» |
 | Salones de fiestas (531113; Overture `music_venue` y `event_venue`, que en la zona son sobre todo salones) | excluido en DENUE · 207; pendiente en Overture · 144, mientras no exista una actividad pública | «ALYER Salón de Eventos», «Bautizos Reyes Altamira» (Overture `music_venue`) |
-| Comedores de empresa y banquetes (722310, 722320); ligas y equipos como organización (`sport_league`, `sport_team`) | excluido · 12 + 96 | — |
+| Comedores de empresa y banquetes (722310, 722320) | excluido · 12 | — |
 | Industria, oficinas, servicios profesionales y demás sectores no mapeados | no se emiten; solo se cuentan en el resumen | — |
 | Nombre genérico («SIN NOMBRE» o igual a la clase SCIAN) | pendiente | «TACOS Y TORTAS SIN NOMBRE» (semifijo, 722514) |
 | Puesto semifijo con nombre identificable | estado de su subcategoría | «TACOS CHANITA», «GORDITAS DOÑA CLAU» (semifijos, Tampico) |
 | Nombre con `CEDIS`, `COBRANZA`, `BODEGA`, `OFICINA` o `ALMACEN` | **pendiente, no excluido**: hay falsos positivos | «COPPEL CEDIS CROSS ALTAMIRA» y «POLLO LOCO OFICINA MATRIZ» frente a «LA OFICINA BAR» (33 casos en la zona) |
 | Parque o instalación sin nombre (OSM) | pendiente | 70 de 192 `leisure=park`; 89 de 97 `leisure=pitch` |
-| Coordenadas ausentes, en 0 o fuera de los polígonos INEGI de los tres municipios | pendiente | SIC «Festival del Huapango» (lat 0); biblioteca URMH en Ciudad Madero (lat 29.337) |
+| Coordenadas ausentes, en 0 o fuera de los polígonos INEGI de los tres municipios | pendiente (Overture fuera de los polígonos no se emite) | SIC «Festival del Huapango» (lat 0); biblioteca URMH en Ciudad Madero (lat 29.337) |
 | Categoría de Overture ruidosa: `historic_site`, `spa`, `beach` y l1 genérico `arts_and_entertainment` (142 registros, no incluidos en la medición) | pendiente. Las playas recomendables vienen de OSM | «Fracc. El Dorado» y «Fraccionamiento Chairel» (`historic_site`); «Estética D'Karla» (`spa`); «Casa de Playa Mar de Caracoles» (`beach`); «Escolleras Del Puerto De Tampico» (l1 genérico, 0.92) |
 | Overture con `confidence` < 0.5 o sin `taxonomy` | pendiente; nunca excluido solo por confianza | «Juan Ramirez Te Informa» (0.08, sin taxonomía) |
 | Templos sin respaldo patrimonial | pendiente | «PARROQUIA SAN AGUSTIN», «IGLESIA VIDA VICTORIOSA» (DENUE 813210) |
 | Número de empleados | nunca es criterio | 86% de los registros de ocio del DENUE tienen de 0 a 5 personas |
 
 Medición previa con estas reglas: el DENUE de la zona daría 3,868 registros recomendables, 1,361 contextuales, 1,040 pendientes y 589 excluidos. Overture daría 9,637 registros mapeados y 624 excluidos.
+
+**Tolerancia costera [C]** (2026-12-05): los límites municipales del INEGI terminan en la línea de costa. Un registro fuera de los polígonos recibe municipio solo si cumple todo lo siguiente; si no, sigue pendiente (`fuera_de_zona`):
+
+- subcategoría `playa`, `malecon` o `marina_muelle`;
+- lado del mar: ningún límite de la zona al este del punto y el primero hacia el oeste a ≤ 300 m;
+- no cae en otro municipio de Tamaulipas;
+- el municipio que declara la fuente coincide con el asignado. Así se descarta la ribera veracruzana del Pánuco, de la que no hay polígonos.
 
 #### Campos
 
@@ -148,10 +156,11 @@ Medición previa con estas reglas: el DENUE de la zona daría 3,868 registros re
 | `categoria_original` | `{codigo, etiqueta}` sin alterar | `CODIGO_ACT`/`NOMBRE_ACT`; `taxonomy.primary` + `hierarchy`; etiqueta OSM; tabla SIC |
 | `categoria`, `subcategoria`, `intereses[]` | Según las tablas anteriores | — |
 | `actividades[]` | `{clave, tipo, evidencia}`; `tipo` es `inferida` o `explicita` | Ej.: OSM `sport=soccer` → `practicar_futbol`, explícita |
-| `estado_uso`, `motivo_estado` | `recomendable` / `contextual` / `pendiente` / `excluido` y su regla | — |
+| `estado_uso`, `motivos_estado[]` | `recomendable` / `contextual` / `pendiente` / `excluido` y todos los motivos aplicables, en orden de precedencia: exclusión, ubicación, nombre, palabras, categoría, fuente, subcategoría. Estado: excluido si hay exclusión; si no, pendiente si hay algún motivo; si no, el de la subcategoría | — |
 | `lat`, `lon` | WGS84 | OSM: nodo o `center` |
 | `municipio_cve` | `CVE_MUN` asignado por polígono INEGI en la normalización | Marco Geoestadístico ed. 2026 |
 | `municipio_fuente` | Texto original | `MUNICIPIO`, `addresses[].locality`, área de la consulta OSM, `nom_mun` |
+| `municipio_metodo`, `municipio_distancia_m` | `poligono` o `tolerancia_costera` (con la distancia al polígono); coordenadas sin modificar | Ver la regla costera abajo |
 | `direccion` | Texto libre y, si existen, calle, número, colonia y CP | — |
 | `telefonos[]`, `sitio_web`, `redes[]` | Contacto comercial tal cual | — |
 | `horario_fuente` | Texto original, sin interpretar | Solo OSM `opening_hours` (2.2%) |
@@ -174,7 +183,7 @@ Los correos no se conservan: no se usan en la interfaz y en el SIC algunos son p
 - Un archivo por fuente y edición, sin fusionar: `data/normalized/<fuente>/<fuente>_<edicion>.ndjson`. Es JSON Lines en UTF-8, con un registro por línea y el esquema común de esta sección. Es el formato principal.
 - Copia complementaria `<fuente>_<edicion>.csv` (UTF-8 con BOM, listas unidas con ` | `) para inspección manual; no se genera JSON convencional.
 - Junto a cada uno, `<fuente>_<edicion>.resumen.json` con conteos por categoría, estado y motivo (incluidos los registros no emitidos) y el hash del archivo crudo de origen.
-- Se emiten los registros mapeados y los excluidos por una regla explícita (con `motivo_estado`), para que la exclusión sea revisable. Los sectores no mapeados solo se cuentan.
+- Se emiten los registros mapeados y los excluidos por una regla explícita (con `motivos_estado`), para que la exclusión sea revisable. Los sectores no mapeados solo se cuentan.
 - `data/normalized/` no se versiona (derivado y regenerable); se añade a `.gitignore` al crear el primer normalizador.
 - La deduplicación entre fuentes y la importación a PostgreSQL quedan fuera de estos archivos.
 
@@ -242,4 +251,5 @@ Formato ligero: fecha, decisión, estado, motivo. Añadir al final; no reescribi
 | 2026-12-05 | Estados de uso: recomendable, contextual, pendiente de validación, excluido del catálogo utilizable; atributo simple, no filtro rígido por interés | [C] | Aprobado por el usuario; PRODUCTO.md §3.2 |
 | 2026-12-05 | Casos de catálogo: semifijos identificables, deporte, panaderías, dulcerías, librerías y templos se conservan; parques sin nombre pendientes; salones solo con actividad pública; sin hospedaje en el MVP; sin casinos ni apuestas | [C] | Aprobado por el usuario; PRODUCTO.md §3.2 |
 | 2026-12-05 | Especificación del catálogo: vocabulario, correspondencias, campos y formato NDJSON por fuente | [C] | Aprobada por el usuario; §3.1. Incluye: templos pendientes salvo respaldo verificable, palabras del nombre → pendiente, playas y spas ambiguos de Overture pendientes, actividades `inferida`/`explicita`, CSV complementario |
-| 2026-12-05 | Normalizador de fase 0: Bun + TypeScript sin dependencias; DuckDB CLI externo solo para leer el shapefile (EPSG:6372 → 4326) y el Parquet de Overture; pruebas con `bun:test` (API compatible con Vitest, sin instalar nada); SIC leído desde JSON (UTF-8) | [P] | Ejecutado el 2026-12-05; ver AGENTS.md «Comandos». Vitest y Zod se adoptan al iniciar la aplicación |
+| 2026-12-05 | Normalizador de fase 0: Bun + TypeScript sin dependencias; DuckDB CLI externo solo para leer el shapefile (EPSG:6372 → 4326) y el Parquet de Overture; pruebas con `bun:test` (API compatible con Vitest, sin instalar nada); SIC leído desde JSON (UTF-8); Overture sin taxonomía no se emite | [C] | Aprobado por el usuario el 2026-12-05; ver AGENTS.md «Comandos». Vitest y Zod se adoptan al iniciar la aplicación |
+| 2026-12-05 | Ajustes de normalización: tolerancia costera de 300 m con evidencia de la fuente, categorías dudosas de Overture a pendiente, `motivos_estado` como lista y `municipio_metodo` | [C] | Aprobado por el usuario; §3.1 |
