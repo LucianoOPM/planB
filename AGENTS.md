@@ -10,7 +10,7 @@
 
 ## Estado actual
 
-Fase 0 (viabilidad), ejecutada paso a paso con aprobación entre pasos. No hay aplicación, dependencias ni comandos. No instalar frameworks ni crear código de aplicación hasta que el usuario apruebe el cierre de la fase 0. Los scripts de `research/` deben ser pequeños, independientes y justificados.
+Preparación de datos cerrada (adquisición, normalización, deduplicación y consolidación aprobadas). En curso: base de datos (PostgreSQL + Drizzle, migraciones e importación del catálogo consolidado). Todavía no hay interfaz web, endpoints ni motor de recomendaciones; no empezarlos sin indicación del usuario. Los scripts de `research/` deben ser pequeños, independientes y justificados.
 
 Nombre técnico: `hangout-app`. Nombre provisional del producto: «¿Qué hacer?».
 
@@ -37,9 +37,41 @@ Entorno del equipo de desarrollo: Windows, Bun, Node, Docker y Git disponibles. 
 - Registrar decisiones técnicas nuevas en [ARQUITECTURA.md §8](docs/ARQUITECTURA.md#8-registro-de-decisiones).
 - Enlazar secciones de `PROYECTO.md` en lugar de copiarlas.
 
+## Requisitos obligatorios de desarrollo
+
+Aplican a todas las etapas, presentes y futuras.
+
+### Versiones y dependencias
+
+- Elegir las versiones oficiales más recientes y suficientemente maduras. Comprobarlas en registros oficiales de paquetes, repositorios oficiales y notas de lanzamiento; la etiqueta `latest` de un registro no equivale necesariamente a la versión oficial más reciente. Si hay varias ramas, seguir la recomendación oficial.
+- Verificar la compatibilidad entre tecnologías antes de instalarlas. No usar versiones antiguas solo por conocerlas o por aparecer en ejemplos desactualizados.
+- Preferir versiones estables. Una Release Candidate (RC) se puede usar sin pedir autorización si: la publicaron oficialmente sus desarrolladores, tiene documentación oficial actualizada, es compatible con el resto del stack, no tiene problemas conocidos que afecten a lo requerido y aporta beneficios concretos o evita una migración importante a corto plazo. Al elegir una RC, explicar beneficios, riesgos y compatibilidad, y fijar su versión exacta.
+- Alpha, beta, canary, nightly y experimentales: solo con autorización expresa.
+- Conservar el lockfile de Bun en Git. Imágenes de Docker con etiqueta de versión explícita, nunca `latest`.
+- No actualizar dependencias ajenas a la tarea ni añadir dependencias sin una necesidad técnica concreta.
+
+### Documentación oficial y Context7
+
+- Antes de implementar algo que dependa de una tecnología externa (framework, biblioteca, SDK, ORM, runtime, herramienta): identificar la biblioteca en Context7, consultar la documentación de la versión elegida, verificar APIs, métodos, configuraciones y mecanismos recomendados, implementar la solución más sencilla y comprobarla con ejecución real.
+- Si Context7 no tiene documentación suficiente o actualizada, o no está disponible, decirlo y usar la documentación oficial, los repositorios, las notas de lanzamiento o las guías de migración. No afirmar haber consultado fuentes a las que no se tuvo acceso.
+- No inventar APIs, parámetros, configuraciones, comandos ni patrones de integración, ni asumir que lo válido en una versión anterior sigue siéndolo. No mezclar documentación de versiones distintas.
+- Ante un problema: identificar la causa, consultar la documentación oficial, buscar la solución nativa o recomendada, evaluar su compatibilidad e implementar la más sencilla; verificarla. Evitar parches, dependencias o configuraciones experimentales cuando haya una solución oficial adecuada. Si un comportamiento relevante no se puede verificar, informar la incertidumbre.
+
+### Simplicidad
+
+- Soluciones sencillas, mantenibles y reproducibles; preferir funcionalidades nativas de las tecnologías usadas.
+- Sin abstracciones prematuras ni patrones de diseño, infraestructura o funcionalidades para escenarios hipotéticos.
+- Solo las pruebas necesarias para los comportamientos críticos; sin documentación redundante.
+- La consulta de documentación sirve para implementar bien, no para alargar la investigación o la planificación.
+
+### Verificación e informe
+
+- Comprobar con ejecución real siempre que el entorno lo permita; no declarar que algo funciona porque el código parece correcto.
+- Al terminar cada tarea relevante, informar brevemente: versiones incorporadas, referencias oficiales consultadas, decisiones que se aparten de lo acordado, pruebas y comprobaciones realmente ejecutadas, limitaciones o incompatibilidades y pendientes.
+
 ## Restricciones técnicas
 
-- Stack: Astro (servidor) + React en islas, TypeScript estricto, Bun, Tailwind, PostgreSQL, Drizzle, Zod, Leaflet, Vitest, Docker Compose.
+- Stack: Astro (servidor) + React en islas, TypeScript estricto, Bun, Tailwind, PostgreSQL, Drizzle, Zod, Leaflet, Docker Compose. Pruebas con `bun:test` (API compatible con Vitest; aprobado en la fase 0); no añadir Vitest sin necesidad concreta.
 - Prohibido en el MVP: Next.js, NestJS, Redis, PostGIS, Better Auth, LangChain, bases vectoriales, colas, Kubernetes, microservicios.
 - Sin cuentas, autenticación, portal comercial ni tablas/endpoints para funciones futuras.
 - Sin abstracciones prematuras: ni repositorios genéricos ni interfaces de proveedor con un solo proveedor.
@@ -54,4 +86,4 @@ Entorno del equipo de desarrollo: Windows, Bun, Node, Docker y Git disponibles. 
 
 - Documentación y textos de UI en español neutro (es-MX para formatos).
 - Commits en formato Conventional Commits (`feat:`, `fix:`, `docs:`, `chore:`…).
-- Pruebas de dominio con Vitest y fixtures sintéticos en `tests/`, nunca mezclados con el catálogo real.
+- Pruebas de dominio con `bun:test` y fixtures sintéticos en `tests/`, nunca mezclados con el catálogo real.
