@@ -166,7 +166,7 @@ function estimar(grupos: ReturnType<typeof agrupar>, fuentes: string[], conserva
   return total + recs.filter((r) => cuenta(r) && !enGrupo.has(r.id)).length;
 }
 const universo = (fuentes: string[], sinExcluidos: boolean) => recs.filter((r) => fuentes.includes(r.fuente) && (!sinExcluidos || r.estado_uso !== "excluido")).length;
-const estimaciones = Object.fromEntries([["denue_overture_sic", ["denue", "overture", "sic"]], ["osm", ["osm"]]].map(([nombre, fs]) => [nombre, {
+const estimaciones = Object.fromEntries(([["denue_overture_sic", ["denue", "overture", "sic"]], ["osm", ["osm"]]] as [string, string[]][]).map(([nombre, fs]) => [nombre, {
   registros: universo(fs as string[], false), registros_sin_excluidos: universo(fs as string[], true),
   lugares_unicos_sin_excluidos: {
     minimo_alta_y_probable: estimar(gruposAP, fs as string[], false, true),
