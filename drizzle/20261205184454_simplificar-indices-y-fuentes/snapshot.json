@@ -1,0 +1,168 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "105dc89a-48d6-4586-991a-5b8d15793ce2",
+  "prevIds": [
+    "ff372cd4-cc04-47f7-84e2-28ea64e41a91"
+  ],
+  "footprints": [
+    {
+      "statementType": "drop_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "osm_places",
+        "osm_places_municipality_idx"
+      ],
+      "writes": [
+        "s|idx|public.osm_places_municipality_idx",
+        "n|idx|public.osm_places_municipality_idx",
+        "e|idx|public.osm_places_municipality_idx",
+        "n|rel|public.osm_places_municipality_idx"
+      ],
+      "reads": [
+        "e|tbl|public.osm_places",
+        "n|sch|public",
+        "e|col|public.osm_places.municipality_code"
+      ],
+      "sharedWrites": []
+    },
+    {
+      "statementType": "drop_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "osm_places",
+        "osm_places_status_idx"
+      ],
+      "writes": [
+        "s|idx|public.osm_places_status_idx",
+        "n|idx|public.osm_places_status_idx",
+        "e|idx|public.osm_places_status_idx",
+        "n|rel|public.osm_places_status_idx"
+      ],
+      "reads": [
+        "e|tbl|public.osm_places",
+        "n|sch|public",
+        "e|col|public.osm_places.status"
+      ],
+      "sharedWrites": []
+    },
+    {
+      "statementType": "drop_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "places",
+        "places_status_idx"
+      ],
+      "writes": [
+        "s|idx|public.places_status_idx",
+        "n|idx|public.places_status_idx",
+        "e|idx|public.places_status_idx",
+        "n|rel|public.places_status_idx"
+      ],
+      "reads": [
+        "e|tbl|public.places",
+        "n|sch|public",
+        "e|col|public.places.status"
+      ],
+      "sharedWrites": []
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "data_sources",
+        "edition"
+      ],
+      "writes": [
+        "s|colprop|public.data_sources.edition.notNull"
+      ],
+      "reads": [
+        "n|tbl|public.data_sources",
+        "n|sch|public",
+        "n|col|public.data_sources.edition"
+      ],
+      "sqlHash": "989f8e8ab4ba5960"
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "data_sources",
+        "retrieved_on"
+      ],
+      "writes": [
+        "s|colprop|public.data_sources.retrieved_on.notNull"
+      ],
+      "reads": [
+        "n|tbl|public.data_sources",
+        "n|sch|public",
+        "n|col|public.data_sources.retrieved_on"
+      ],
+      "sqlHash": "f069879238cf04ad"
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "osm_places"
+      ],
+      "writes": [
+        "s|ck|public.osm_places.osm_places_category_pair",
+        "n|ck|public.osm_places.osm_places_category_pair",
+        "e|ck|public.osm_places.osm_places_category_pair",
+        "n|con|public.osm_places.osm_places_category_pair"
+      ],
+      "reads": [
+        "n|tbl|public.osm_places",
+        "n|sch|public",
+        "n|col|public.osm_places.category",
+        "n|col|public.osm_places.subcategory"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "osm_places",
+        "name": "osm_places_category_pair",
+        "value": "(\"category\" is null) = (\"subcategory\" is null)",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"public\",\"osm_places_municipality_idx\"]"
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"public\",\"osm_places_status_idx\"]"
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"public\",\"places_status_idx\"]"
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"data_sources\",\"edition\"]",
+      "set": {
+        "notNull": false
+      }
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"data_sources\",\"retrieved_on\"]",
+      "set": {
+        "notNull": false
+      }
+    }
+  ]
+}

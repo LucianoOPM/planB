@@ -1,23 +1,22 @@
-// Importa data/consolidated/ (catálogo principal, registros de origen y catálogo OSM) en una sola transacción.
-// Recarga completa: borra y vuelve a insertar las tablas del catálogo, así que es idempotente y nunca deja cargas parciales.
+// Carga inicial o reconstrucción del catálogo desde data/consolidated/: catálogo principal, registros de origen y catálogo OSM.
+// NO es una sincronización: en una sola transacción borra y vuelve a insertar places, place_sources y osm_places.
+// Si el catálogo ya tiene datos, exige --reconstruir para evitar borrados accidentales (p. ej. sobre datos enriquecidos).
 // No usa ON CONFLICT a propósito: un ID repetido en los archivos es un error de integridad y debe abortar.
-// Requiere los datos de referencia (bun run db:seed). Uso: bun run db:import
-import { createHash } from "node:crypto";
+// Requiere las migraciones aplicadas (incluyen los datos de referencia). Uso: bun run db:import [-- --reconstruir]
 import { readFileSync } from "node:fs";
-import { count } from "drizzle-orm";
+import { count, eq } from "drizzle-orm";
 import type { db as Db } from "../../src/db/client";
-import { osmPlaces, places, placeSources } from "../../src/db/schema";
+import { dataSources, osmPlaces, places, placeSources } from "../../src/db/schema";
 
 const DIR = "data/consolidated";
-export const ARCHIVOS = { lugares: `${DIR}/lugares.ndjson`, osm: `${DIR}/osm/lugares_osm.ndjson`, correspondencia: `${DIR}/correspondencia.ndjson` };
 const LOTE = 500; // filas por INSERT: ~12 000 parámetros, lejos del límite de 65 535 de PostgreSQL
 
 type Origen = { id: string; fuente: string; nombre: string | null; categoria: string | null; subcategoria: string | null;
   estado_uso: string; motivos_estado: string[]; licencias: string[]; atribucion: string; datasets?: unknown };
 type Lugar = Record<string, any> & { id: string; ancla: string; registros_origen: Origen[] };
+export type Edicion = { fuente: string; edicion: string; fecha_consulta: string };
 
 const leer = (ruta: string) => readFileSync(ruta, "utf8").split("\n").filter((l) => l.trim()).map((l) => JSON.parse(l));
-export const huellas = () => Object.values(ARCHIVOS).map((r) => createHash("sha256").update(readFileSync(r)).digest("hex"));
 
 const ESTADOS = new Set(["recomendable", "contextual", "pendiente"]);
 const estado = (e: string, id: string) => {
@@ -54,37 +53,42 @@ export function mapear(lugares: Lugar[], osm: Lugar[]) {
   return { filasLugares, filasOrigen, filasOsm };
 }
 
-/** Recarga las tres tablas en una transacción; cualquier error revierte todo. */
-export async function importar(db: typeof Db, filas: ReturnType<typeof mapear>) {
-  return db.transaction(async (tx) => {
+/** Edición y fecha de consulta de cada fuente: primer registro de los archivos normalizados que usó la consolidación. */
+export function ediciones(): Edicion[] {
+  const { entrada } = JSON.parse(readFileSync(`${DIR}/resumen.json`, "utf8")) as { entrada: { ruta: string }[] };
+  return entrada.filter((e) => e.ruta.startsWith("data/normalized/")).map((e) => {
+    const texto = readFileSync(e.ruta, "utf8");
+    const r = JSON.parse(texto.slice(0, texto.indexOf("\n")));
+    if (!r.fuente || !r.fuente_edicion || !r.fecha_consulta) throw new Error(`${e.ruta}: sin fuente, edición o fecha de consulta`);
+    return { fuente: r.fuente, edicion: r.fuente_edicion, fecha_consulta: r.fecha_consulta };
+  });
+}
+
+/** Recarga las tres tablas y la edición de las fuentes en una transacción; cualquier error revierte todo. */
+export async function importar(db: typeof Db, filas: ReturnType<typeof mapear>, eds: Edicion[]) {
+  await db.transaction(async (tx) => {
     await tx.delete(placeSources);
     await tx.delete(places);
     await tx.delete(osmPlaces);
-    const insertar = async <T>(tabla: typeof places | typeof placeSources | typeof osmPlaces, xs: T[]) => {
-      for (let i = 0; i < xs.length; i += LOTE) await tx.insert(tabla).values(xs.slice(i, i + LOTE) as any);
-    };
-    await insertar(places, filas.filasLugares);
-    await insertar(placeSources, filas.filasOrigen);
-    await insertar(osmPlaces, filas.filasOsm);
-    const total = async (t: typeof places | typeof placeSources | typeof osmPlaces) => (await tx.select({ n: count() }).from(t))[0]!.n;
-    const conteos = { places: await total(places), place_sources: await total(placeSources), osm_places: await total(osmPlaces) };
-    const esperado = { places: filas.filasLugares.length, place_sources: filas.filasOrigen.length, osm_places: filas.filasOsm.length };
-    if (JSON.stringify(conteos) !== JSON.stringify(esperado)) throw new Error(`Conteos distintos: ${JSON.stringify({ conteos, esperado })}`);
-    return conteos;
+    for (let i = 0; i < filas.filasLugares.length; i += LOTE) await tx.insert(places).values(filas.filasLugares.slice(i, i + LOTE));
+    for (let i = 0; i < filas.filasOrigen.length; i += LOTE) await tx.insert(placeSources).values(filas.filasOrigen.slice(i, i + LOTE));
+    for (let i = 0; i < filas.filasOsm.length; i += LOTE) await tx.insert(osmPlaces).values(filas.filasOsm.slice(i, i + LOTE));
+    for (const e of eds) {
+      const r = await tx.update(dataSources).set({ edition: e.edicion, retrievedOn: e.fecha_consulta }).where(eq(dataSources.id, e.fuente)).returning();
+      if (r.length !== 1) throw new Error(`Fuente «${e.fuente}» sin fila en data_sources: ¿faltan migraciones?`);
+    }
   });
 }
 
 if (import.meta.main) {
   const { db } = await import("../../src/db/client");
-  const antes = huellas();
-  const lugares: Lugar[] = leer(ARCHIVOS.lugares), osm: Lugar[] = leer(ARCHIVOS.osm);
-  // La correspondencia debe cubrir exactamente los registros importados (los excluidos quedan sin lugar).
-  const corr: { registro: string; lugar: string | null; catalogo: string }[] = leer(ARCHIVOS.correspondencia);
-  const filas = mapear(lugares, osm);
-  const enCorr = corr.filter((c) => c.catalogo === "principal").length, enOsm = corr.filter((c) => c.catalogo === "osm").length;
-  if (enCorr !== filas.filasOrigen.length || enOsm !== filas.filasOsm.length) throw new Error("La correspondencia no coincide con los lugares");
-  const conteos = await importar(db, filas);
-  if (huellas().join() !== antes.join()) throw new Error("Los archivos de entrada cambiaron durante la importación");
-  console.log(JSON.stringify({ ...conteos, excluidos_no_importados: corr.filter((c) => c.catalogo === "excluido").length }));
+  const filas = mapear(leer(`${DIR}/lugares.ndjson`), leer(`${DIR}/osm/lugares_osm.ndjson`));
+  const existentes = (await db.select({ n: count() }).from(places))[0]!.n + (await db.select({ n: count() }).from(osmPlaces))[0]!.n;
+  if (existentes > 0 && !process.argv.includes("--reconstruir")) {
+    console.error(`El catálogo ya tiene ${existentes} lugares. Esta herramienta lo borra y lo reconstruye; si es lo que quieres: bun run db:import -- --reconstruir`);
+    process.exit(1);
+  }
+  await importar(db, filas, ediciones());
+  console.log(JSON.stringify({ places: filas.filasLugares.length, place_sources: filas.filasOrigen.length, osm_places: filas.filasOsm.length }));
   await db.$client.close();
 }

@@ -25,10 +25,10 @@ Base de datos (desde la raíz, en PowerShell o Git Bash; requiere Docker y un `.
 - `bun install` — instala las dependencias fijadas en `bun.lock`.
 - `bun run db:up` / `bun run db:down` — levanta (espera al healthcheck) o detiene PostgreSQL; los datos persisten en el volumen `pgdata`.
 - `bun run db:generate` — genera una migración en `drizzle/` a partir de `src/db/schema.ts` (no editar migraciones aplicadas).
-- `bun run db:migrate` — aplica las migraciones pendientes (registro en `drizzle.__drizzle_migrations`).
-- `bun run db:seed` — datos de referencia: fuentes y licencias, municipios y categorías. Idempotente.
-- `bun run db:import` — recarga el catálogo desde `data/consolidated/` en una transacción. Idempotente; requiere `db:seed`.
-- `bun run test` — todas las pruebas; las de base de datos se omiten sin `DATABASE_URL`.
+- `bun run db:migrate` — aplica las migraciones pendientes (registro en `drizzle.__drizzle_migrations`), incluidos los datos de referencia.
+- `bun run db:import` — carga inicial del catálogo desde `data/consolidated/` en una transacción. No es una sincronización: si el catálogo ya tiene datos, se niega salvo con `bun run db:import -- --reconstruir`, que lo borra y lo reconstruye.
+- `bun run db:test:create` — crea una vez la base `hangout_test` (misma instancia) para las pruebas de integración.
+- `bun run test` — todas las pruebas; las de PostgreSQL usan `TEST_DATABASE_URL` (nunca la base de desarrollo) y se omiten si no está definida.
 - `bun run typecheck` — comprobación estática con `tsc`.
 - `bunx drizzle-kit push --explain` — compara la base con el esquema sin aplicar cambios.
 
@@ -93,6 +93,7 @@ Aplican a todas las etapas, presentes y futuras.
 - Coordenadas del usuario: nunca persistir, registrar, enviar a la IA ni incluir en enlaces.
 - Secretos solo en variables de entorno del servidor; `.env.example` sin valores reales.
 - Respetar licencias y términos de cada fuente; no extraer de redes sociales sin autorización.
+- Datos de referencia fijos del proyecto (vocabularios, municipios, proveedores y sus licencias): migraciones SQL versionadas de Drizzle (`drizzle-kit generate --custom`). Conjuntos externos de gran volumen: scripts de importación independientes, nunca dentro de migraciones.
 
 ## Convenciones
 

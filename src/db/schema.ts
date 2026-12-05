@@ -12,12 +12,12 @@ type ValueWithSources = { valor: string; registros: string[] };
 type Provenance = Record<string, { registro: string; fuente: string } | null>;
 type Conflict = { campo: string; detalle: string; valores: { registro: string; valor: unknown }[] };
 
-/** Proveedores: licencia y atribución que deben acompañar a sus datos. */
+/** Proveedores: licencia y atribución (migración de datos de referencia); edición y fecha las escribe el importador. */
 export const dataSources = pgTable("data_sources", {
   id: text().primaryKey(), // denue, overture, sic, osm
   name: text().notNull(),
-  edition: text().notNull(),
-  retrievedOn: date("retrieved_on").notNull(),
+  edition: text(),
+  retrievedOn: date("retrieved_on"),
   license: text().notNull(),
   licenseUrl: text("license_url").notNull(),
   attribution: text().notNull(),
@@ -79,7 +79,6 @@ export const places = pgTable("places", {
   check("places_enabled_complete", sql`${t.status} = 'pendiente' or (${t.category} is not null and ${t.municipalityCode} is not null)`),
   index("places_municipality_idx").on(t.municipalityCode),
   index("places_category_idx").on(t.category, t.subcategory),
-  index("places_status_idx").on(t.status),
 ]);
 
 /** Registros de proveedor que forman cada lugar del catálogo principal. */
@@ -112,7 +111,6 @@ export const osmPlaces = pgTable("osm_places", {
 }, (t) => [
   foreignKey({ name: "osm_places_category_fk", columns: [t.category, t.subcategory], foreignColumns: [categories.category, categories.subcategory] }),
   check("osm_places_coords_pair", sql`(${t.lat} is null) = (${t.lon} is null)`),
+  check("osm_places_category_pair", sql`(${t.category} is null) = (${t.subcategory} is null)`),
   check("osm_places_reasons_present", sql`cardinality(${t.statusReasons}) > 0`),
-  index("osm_places_municipality_idx").on(t.municipalityCode),
-  index("osm_places_status_idx").on(t.status),
 ]);

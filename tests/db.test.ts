@@ -1,8 +1,12 @@
-// Importación del catálogo: mapeo de los archivos consolidados y atomicidad de la carga.
-// Las pruebas de base de datos usan filas sintéticas y requieren PostgreSQL (bun run db:up); se omiten sin DATABASE_URL.
-import { describe, expect, test } from "bun:test";
-import { count } from "drizzle-orm";
+// Importación del catálogo: mapeo de los archivos consolidados, migraciones y atomicidad de la carga.
+// Las pruebas de PostgreSQL usan TEST_DATABASE_URL (base aparte en la misma instancia, nunca la de desarrollo)
+// y filas sintéticas; se omiten si no está definida.
+import { beforeAll, describe, expect, test } from "bun:test";
+import { count, eq } from "drizzle-orm";
+import { drizzle } from "drizzle-orm/bun-sql";
+import { migrate } from "drizzle-orm/bun-sql/migrator";
 import { importar, mapear } from "../scripts/db/importar";
+import { categories, dataSources, municipalities, osmPlaces, places, placeSources } from "../src/db/schema";
 
 const origen = (id: string, o: Record<string, unknown> = {}) => ({
   id, fuente: id.split(":")[0]!, nombre: "Café Sintético", categoria: "cafe_postres", subcategoria: "cafeteria_neveria",
@@ -31,15 +35,45 @@ describe("Mapeo de archivos consolidados", () => {
   });
 });
 
-describe.skipIf(!process.env.DATABASE_URL)("Carga atómica en PostgreSQL", () => {
+const url = process.env.TEST_DATABASE_URL;
+describe.skipIf(!url)("PostgreSQL (base de pruebas)", () => {
+  if (url && url === process.env.DATABASE_URL) throw new Error("TEST_DATABASE_URL no puede ser la base de desarrollo");
+  const db = drizzle({ connection: { url: url! } });
+  const n = async (t: typeof places | typeof placeSources | typeof osmPlaces) => (await db.select({ n: count() }).from(t))[0]!.n;
+  const validas = mapear(
+    [lugar("lugar-sint-a", [origen("denue:900001"), origen("overture:sint-1")]), lugar("lugar-sint-b", [origen("sic:900002")])],
+    [lugar("osm-sint-a", [origen("osm:node/900003", { licencias: ["ODbL 1.0"] })])],
+  );
+
+  beforeAll(async () => {
+    await migrate(db, { migrationsFolder: "drizzle" });
+  });
+
+  test("las migraciones crean los datos de referencia", async () => {
+    const total = async (t: typeof categories | typeof municipalities | typeof dataSources) => (await db.select({ n: count() }).from(t))[0]!.n;
+    expect([await total(dataSources), await total(municipalities), await total(categories)]).toEqual([4, 3, 48]);
+  });
+
+  test("importar dos veces deja el mismo catálogo y registra la edición de las fuentes", async () => {
+    const eds = [{ fuente: "denue", edicion: "2099-01", fecha_consulta: "2099-01-31" }];
+    await importar(db, validas, eds);
+    await importar(db, validas, eds);
+    expect([await n(places), await n(placeSources), await n(osmPlaces)]).toEqual([2, 3, 1]);
+    const [denue] = await db.select().from(dataSources).where(eq(dataSources.id, "denue"));
+    expect([denue!.edition, denue!.retrievedOn]).toEqual(["2099-01", "2099-01-31"]);
+  });
+
   test("un error de integridad revierte toda la importación", async () => {
-    const { db } = await import("../src/db/client");
-    const { places, placeSources } = await import("../src/db/schema");
-    const n = async () => [(await db.select({ n: count() }).from(places))[0]!.n, (await db.select({ n: count() }).from(placeSources))[0]!.n];
-    const antes = await n();
-    // El segundo lugar apunta a un municipio inexistente: la inserción falla después de vaciar las tablas en la transacción.
-    const filas = mapear([lugar("lugar-sint-ok", [origen("denue:900001")]), lugar("lugar-sint-mal", [origen("denue:900002")], { municipio_cve: "999" })], []);
-    await expect(importar(db, filas)).rejects.toThrow();
-    expect(await n()).toEqual(antes);
+    const antes = [await n(places), await n(placeSources), await n(osmPlaces)];
+    // Un lugar habilitado sin municipio viola places_enabled_complete después de vaciar las tablas en la transacción.
+    const malas = mapear([lugar("lugar-sint-c", [origen("denue:900004")]), lugar("lugar-sint-d", [origen("denue:900005")], { municipio_cve: null })], []);
+    await expect(importar(db, malas, [])).rejects.toThrow();
+    expect([await n(places), await n(placeSources), await n(osmPlaces)]).toEqual(antes);
+  });
+
+  test("place_sources solo admite fuentes del catálogo principal", async () => {
+    const osmEnPrincipal = { ...validas.filasOrigen[0]!, recordId: "osm:node/1", sourceId: "osm", externalId: "node/1" };
+    const error = await (async () => db.insert(placeSources).values(osmEnPrincipal))().catch((e: Error) => e);
+    expect(String((error as Error & { cause?: unknown }).cause)).toContain("place_sources_main_catalog");
   });
 });

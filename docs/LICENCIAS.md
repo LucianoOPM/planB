@@ -1,6 +1,6 @@
 # Licencias y atribución de los datos
 
-Verificado el 2026-12-05 en las páginas oficiales enlazadas. Las mismas condiciones están en la tabla `data_sources` (`scripts/db/seed.ts`). No es asesoría legal.
+Verificado el 2026-12-05 en las páginas oficiales enlazadas. Las mismas condiciones están en la tabla `data_sources` (migración `drizzle/*_seed-reference-data`). No es asesoría legal.
 
 **Estado actual:** el catálogo solo se importa a una base de datos local de desarrollo. No se publica ni se distribuye. Las obligaciones de la última columna deben cumplirse **antes** de publicar o distribuir datos o productos derivados.
 

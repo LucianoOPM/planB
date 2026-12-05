@@ -7,8 +7,8 @@
     "db:down": "docker compose down",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate",
-    "db:seed": "bun scripts/db/seed.ts",
     "db:import": "bun scripts/db/importar.ts",
+    "db:test:create": "docker compose exec db sh -c 'createdb -U \"$POSTGRES_USER\" hangout_test'",
     "test": "bun test tests/",
     "typecheck": "tsc"
   },
