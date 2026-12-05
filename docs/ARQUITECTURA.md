@@ -25,7 +25,7 @@ flowchart TD
 
 Estructura orientativa en [PROYECTO.md §8.2](../PROYECTO.md#82-estructura-orientativa) **[P]**. Reglas que sí son firmes **[C]**:
 
-- Las reglas de negocio (presupuesto, horarios, diversidad) son funciones puras en `src/features/*`, sin importar Astro ni la base de datos, para probarlas con Vitest.
+- Las reglas de negocio (presupuesto, horarios, diversidad) son funciones puras en `src/features/*`, sin importar Astro ni la base de datos, para probarlas con `bun:test`.
 - Componentes y Actions solo orquestan: validan con Zod, llaman al dominio, devuelven resultado.
 - Sin repositorios genéricos, capas abstractas ni interfaces de proveedor hasta que exista un segundo proveedor real.
 - Tipos inferidos de Drizzle y Zod; no duplicarlos a mano.
@@ -37,7 +37,8 @@ Modelo conceptual en [PROYECTO.md §8.3](../PROYECTO.md#83-modelo-de-datos-preli
 - Montos en centavos enteros (`integer`/`bigint`), moneda explícita.
 - Referencias polimórficas (precio de actividad **o** evento) con dos FK opcionales y `CHECK` de exclusividad.
 - Índices en municipio, categoría, fechas de evento e identificadores externos; unicidad `(fuente, id_externo)` para importación idempotente.
-- Nada de tablas de usuarios, organizadores o pagos.
+- Nada de tablas de usuarios, organizadores, pagos, reservaciones, boletos ni disponibilidad u ocupación en tiempo real ([PROYECTO.md §4](../PROYECTO.md#4-alcance-del-mvp)).
+- Ningún dato de precio u horario es obligatorio para que un lugar sea recomendable; el enriquecimiento es progresivo.
 - Solo se persisten datos externos cuyos términos lo permitan; aplica también a los snapshots de `shared_plans`.
 
 Observaciones para la fase 2 **[P]**:
@@ -45,7 +46,7 @@ Observaciones para la fase 2 **[P]**:
 - **[C]** Zona horaria: constante `America/Monterrey` durante el MVP; sin columna en `cities`.
 - **[C]** Datos manuales: archivos versionados (CSV/YAML) importados por script, solo como mecanismo **auxiliar**. La operación habitual debe ser automatizada (datos abiertos, APIs, carteleras autorizadas, IA con búsqueda y extracción).
 - `places` y `activities` podrían fusionarse si la fase 0 muestra que casi todos los lugares tienen una sola actividad.
-- Estado de un registro importado: distinguir `no_observado`, `cerrado_confirmado` y `error_sincronizacion` ([§7.1](../PROYECTO.md#71-importación)).
+- Estado de un registro importado: distinguir `no_observado`, `cerrado_confirmado` y `error_sincronizacion` ([§7.1](../PROYECTO.md#71-importación)). **Pospuesto** con la sincronización incremental; los cierres conocidos sí deberán poder considerarse en los planes ([PROYECTO.md §6.3](../PROYECTO.md#63-tiempo-horarios-y-desplazamiento)), lo que hoy no admite el esquema (ver hallazgo F1 en [ROADMAP.md §5](ROADMAP.md#5-auditoría-de-alcance-2026-12-05)).
 
 ### 3.1 Especificación del catálogo [C]
 
@@ -76,7 +77,7 @@ Identificadores de interés: `comer`, `conocer_ciudad`, `deporte`, `divertirse`,
 | `compras` | `tienda_departamental`, `libreria`, `artesanias_arte` | compras (librería y artesanías también arte_cultura) | comprar | contextual |
 | `bienestar` | `spa` | relajarse | relajarse | pendiente (mezcla spas y estéticas) |
 
-Fuera del vocabulario: los conjuntos de eventos (festivales y ferias del SIC) alimentan la agenda, no el catálogo de lugares. `eventos` se satisface sobre todo con eventos; los recintos solo lo apoyan.
+Fuera del vocabulario: los conjuntos de eventos (festivales y ferias del SIC) son eventos, no lugares; su uso se decide en la etapa de eventos (la agenda independiente está pospuesta). `eventos` se satisface sobre todo con eventos; los recintos solo lo apoyan.
 
 #### Correspondencia con categorías originales
 
@@ -189,7 +190,10 @@ Los correos no se conservan: no se usan en la interfaz y en el SIC algunos son p
 
 ## 4. Motor de recomendaciones
 
-Pipeline en [PROYECTO.md §9](../PROYECTO.md#9-motor-de-recomendaciones-e-ia) **[C]**: validar → candidatos → combinaciones acotadas (greedy con semillas/plantillas; eventos de hora fija como anclas) → rutas → cálculo de costo y tiempo en código → puntuación y deduplicación → IA opcional → revalidación.
+Pipeline en [PROYECTO.md §9](../PROYECTO.md#9-motor-de-recomendaciones-e-ia) **[C]**: validar → candidatos → combinaciones acotadas (greedy con semillas/plantillas; eventos de hora fija como anclas) → rutas → cálculo de costo y tiempo en código → puntuación y deduplicación → alternativas por actividad → IA opcional → revalidación.
+
+- Las alternativas se eligen con las mismas restricciones que la actividad original y pasan por la misma validación; cantidad y mecanismo de sustitución **[?]** se definen al diseñar el generador.
+- Horario desconocido y precio desconocido son incertidumbres que se muestran, no errores; el motor no consulta disponibilidad ni estado en tiempo real.
 
 - Límites de candidatos y combinaciones configurables, ajustados midiendo **[P]**.
 - La validación determinista es la última palabra: toda combinación, venga del algoritmo o de la IA, pasa por la misma función.
@@ -198,7 +202,7 @@ Pipeline en [PROYECTO.md §9](../PROYECTO.md#9-motor-de-recomendaciones-e-ia) **
 ## 5. Interfaces
 
 - Astro Actions: generar, regenerar, reemplazar, compartir **[P]**.
-- Páginas/endpoints: agenda, plan compartido **[P]**.
+- Páginas/endpoints: plan compartido **[P]**. Agenda de eventos: pospuesta.
 - Contrato orientativo `PlanRequest` en [PROYECTO.md §8.4](../PROYECTO.md#84-interfaces-funcionales); el esquema Zod será la fuente de verdad.
 
 ## 6. Integraciones
@@ -263,3 +267,9 @@ Formato ligero: fecha, decisión, estado, motivo. Añadir al final; no reescribi
 | 2026-12-05 | `noUncheckedIndexedAccess` desactivado (Bun lo sugiere; no es parte de `strict`): los scripts de datos de fase 0 aprobados no lo cumplen y no se reabren | [P] | Activarlo al escribir el código de la aplicación |
 | 2026-12-05 | Datos de referencia fijos (proveedores y licencias, municipios, categorías) en una migración SQL personalizada de Drizzle Kit (`--custom`), idempotente (`on conflict do update`); se elimina `db:seed`. Edición y fecha de consulta de cada proveedor las escribe el importador desde los archivos importados. Conjuntos externos de gran volumen: siempre por scripts de importación | [C] | Revisión de simplicidad; regla en AGENTS.md |
 | 2026-12-05 | `db:import` es carga inicial o reconstrucción, no sincronización: con catálogo no vacío exige `--reconstruir`. Pruebas de integración en `hangout_test` (`TEST_DATABASE_URL`), nunca en la base de desarrollo. Se quitan índices sin valor (estado de `places`, índices de `osm_places`) y se añade `osm_places_category_pair` | [C] | Revisión de simplicidad |
+| 2026-12-05 | Script de revisión de coincidencias, registro de cambios por importador y sincronización incremental pospuestos hasta una necesidad concreta del MVP | [C] | Decisión del usuario; ROADMAP fase 2 |
+| 2026-12-05 | Definición oficial del producto: **Plan B** (sustituye «¿Qué hacer?»); recomendaciones, no garantías; alternativas por actividad como parte central; catálogo como recurso, sin cobertura exhaustiva | [C] | Aprobado por el usuario; PROYECTO.md §2 y §4 |
+| 2026-12-05 | Precios híbridos (publicado, estimado por establecimiento o categoría, desconocido); desconocido ≠ gratuito; sin precios en tiempo real ni integraciones comerciales para precisión. Sustituye «excluir del generador si no hay estimación» por una decisión pendiente de la etapa del generador | [C] | Aprobado por el usuario; PROYECTO.md §6.2. Fuentes, rangos, frecuencia y almacenamiento [?] |
+| 2026-12-05 | Horarios complementarios: publicado vs. duración estimada vs. horario sugerido; sin horario sigue siendo recomendable; nunca horarios inventados; cierres conocidos considerados | [C] | Aprobado por el usuario; PROYECTO.md §6.3 |
+| 2026-12-05 | Eventos complementarios, no obligatorios; actualización diaria; sin boletos ni accesos; cartelera independiente pospuesta | [C] | Aprobado por el usuario; PROYECTO.md §6.5 |
+| 2026-12-05 | Pruebas con `bun:test`; Vitest solo con necesidad concreta | [C] | Ya en AGENTS.md; sustituye las menciones a Vitest de PROYECTO.md §8.1 y §12 y de la nota «Vitest y Zod se adoptan al iniciar la aplicación» |

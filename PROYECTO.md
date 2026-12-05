@@ -1,23 +1,30 @@
-# ¿Qué hacer? — Documento maestro del proyecto
+# Plan B — Documento maestro del proyecto
 
-> Estado: planificación inicial · Nombre provisional · Mercado inicial: Tampico, Ciudad Madero y Altamira, Tamaulipas, México.
+> Estado: preparación de datos y base de datos completadas; siguiente etapa: investigación de fuentes de precios, horarios y eventos (ver [docs/ROADMAP.md](docs/ROADMAP.md)) · Nombre técnico: `hangout-app` · Mercado inicial: Tampico, Ciudad Madero y Altamira, Tamaulipas, México.
 
 ## 1. Propósito del documento
 
-Este documento constituye la fuente de verdad inicial para un agente encargado de preparar la documentación técnica y desarrollar la aplicación. Consolida las decisiones funcionales, el alcance del MVP, la arquitectura propuesta y los criterios de aceptación. Las propuestas técnicas son revisables cuando la fase de viabilidad aporte evidencia; no ampliar el alcance sin justificarlo.
+Este documento es la fuente de verdad del proyecto. Su [§2](#2-definición-del-producto) es la **definición oficial del producto**; el resto consolida las decisiones funcionales, el alcance del MVP, la arquitectura propuesta y los criterios de aceptación. Las propuestas técnicas son revisables cuando la investigación aporte evidencia; no ampliar el alcance sin justificarlo.
 
-## 2. Visión y objetivo
+## 2. Definición del producto
 
-Crear una aplicación web orientada a móviles que responda a la pregunta «¿Qué podemos hacer hoy o en una fecha futura con el dinero y tiempo que tenemos?». A partir de la ubicación, presupuesto, número de personas y restricciones opcionales, ofrecer varias experiencias locales útiles, incluyendo actividades permanentes y eventos temporales reales.
+**Plan B** es una plataforma de descubrimiento, recomendación y planificación de actividades recreativas, gastronómicas, sociales, culturales y de entretenimiento (definición aprobada el 2026-12-05; sustituye el nombre provisional «¿Qué hacer?»). Responde a la pregunta:
 
-No es un directorio de negocios, un chatbot generalista, una red social, una plataforma de reservas ni un marketplace. Su diferenciador es combinar actividades compatibles con los recursos del usuario sin exigir que este conozca de antemano qué quiere hacer.
+> ¿Qué puedo hacer con mi tiempo libre, considerando mi presupuesto, ubicación, compañía y preferencias, y qué alternativas tengo si algo no sale como esperaba?
+
+Genera planes personalizados a partir de: ubicación, presupuesto, tiempo disponible, cantidad de personas, tipo de compañía, preferencias e intereses, compatibilidad entre actividades, distancias y tiempos estimados de traslado, precios publicados o estimados, horarios publicados cuando existan y eventos temporalmente compatibles. Alcance geográfico inicial: Tampico, Ciudad Madero y Altamira.
+
+No es un directorio exhaustivo de establecimientos, una alternativa a Google Maps, una plataforma de reservaciones, una cartelera de eventos convencional, un chatbot generalista, una red social ni un marketplace. **El catálogo de lugares y eventos es un recurso para generar planes, no el objetivo del producto.**
 
 ### Principios
 
+- **Recomendaciones, no garantías.** Plan B orienta; no garantiza que un lugar esté abierto, tenga cupo, conserve un precio o pueda recibir al usuario. La incertidumbre sobre el estado real de un establecimiento no es, por sí sola, una deficiencia que deba resolverse con nuevas integraciones o infraestructura.
+- **Alternativas como parte central.** Cada actividad principal de un plan debe poder contar con alternativas compatibles cuando existan opciones razonables en el catálogo, para que el usuario recurra a ellas si algo está cerrado, lleno o no le atrae. La aplicación no necesita detectar esas situaciones (ver [§6.4](#64-diversidad-cantidad-y-alternativas)).
+- La calidad se mide por la capacidad de generar planes útiles, coherentes y adaptados al usuario, no por la cantidad de registros ni por el porcentaje de campos completos.
 - Priorizar utilidad, simplicidad y confiabilidad sobre volumen de recomendaciones.
 - No inventar establecimientos, eventos, tarifas, horarios ni disponibilidad.
 - El presupuesto es un máximo, no una meta de consumo.
-- La aplicación informa y recomienda; no vende entradas, reserva ni garantiza disponibilidad.
+- La aplicación informa y recomienda; no vende entradas, reserva, cobra ni garantiza disponibilidad.
 - La experiencia pública no requiere cuenta.
 - Comenzar regionalmente y ampliar cobertura únicamente cuando los datos lo permitan.
 
@@ -35,15 +42,17 @@ No es un directorio de negocios, un chatbot generalista, una red social, una pla
 | Preferencias | Intereses opcionales de selección múltiple que priorizan sin restringir; «Sorpréndeme» por defecto (ver [PRODUCTO.md §2.4](docs/PRODUCTO.md#24-intereses-del-usuario-c)) |
 | Distancia | Radio máximo opcional; zona metropolitana como cobertura inicial |
 | Transporte | Automóvil, a pie o transporte público como dato opcional; mostrar distancias y tiempos aproximados |
-| Resultados | Actividades individuales y planes compuestos; cantidad dinámica, objetivo orientativo de 3–6 alternativas |
+| Resultados | Actividades individuales y planes compuestos; cantidad dinámica, objetivo orientativo de 3–6 planes |
+| Alternativas | Cada actividad principal con alternativas compatibles cuando existan opciones razonables; cantidad y mecanismo de sustitución se definen en la etapa del generador ([§6.4](#64-diversidad-cantidad-y-alternativas)) |
 | Diversidad | Permitir actividades repetidas entre planes, evitar planes equivalentes |
-| Precios | Confirmados según fuente o estimaciones identificadas; excluir de planes presupuestados cuando no exista estimación razonable |
-| Eventos | Conciertos, ferias, exposiciones, festivales, teatro, deporte y otros eventos locales desde MVP |
-| Agenda | Sección independiente de eventos; generar planes alrededor de un evento |
-| Interacción | Regenerar, reemplazar, bloquear actividades y compartir mediante enlace |
-| IA | Complemento del algoritmo desde el MVP, no autoridad sobre hechos o cálculos |
-| Datos | Fuentes externas públicas o autorizadas, importaciones y mantenimiento interno mediante scripts |
-| Disponibilidad | Informativa; advertir cuando no esté verificada |
+| Precios | Estrategia híbrida: publicado, estimado (por establecimiento o por categoría) o desconocido; desconocido nunca equivale a gratuito ([§6.2](#62-precios)) |
+| Horarios | Información complementaria y criterio de compatibilidad; su ausencia no impide recomendar ([§6.3](#63-tiempo-horarios-y-desplazamiento)) |
+| Eventos | Actividades complementarias que enriquecen los planes; nunca una dependencia obligatoria para generarlos ([§6.5](#65-eventos)) |
+| Agenda | Cartelera independiente de eventos **pospuesta** fuera del MVP (decisión del 2026-12-05) |
+| Interacción | Regenerar, reemplazar, bloquear actividades y compartir mediante enlace; el detalle se define en la etapa del generador |
+| IA | Complemento del algoritmo desde el MVP, no autoridad sobre hechos o cálculos; para extraer datos, solo cuando esté justificado |
+| Datos | Fuentes externas públicas o autorizadas, importaciones y mantenimiento interno mediante scripts; enriquecimiento progresivo ([§7](#7-datos-estrategia-y-fase-de-viabilidad)) |
+| Disponibilidad | Informativa; recomendaciones, no garantías; advertir cuando no esté verificada |
 | Cuentas | Sin registro de visitantes ni autenticación en MVP |
 | Negocio | Gratuito inicialmente; monetización futura posible |
 | Servicios | Admitir servicios de pago cuando su valor y costo estén justificados |
@@ -55,17 +64,18 @@ No es un directorio de negocios, un chatbot generalista, una red social, una pla
 ### Incluido
 
 1. Formulario de planificación con ubicación, dinero, personas y opciones adicionales.
-2. Catálogo regional de lugares, actividades permanentes y eventos temporales, alimentado por importaciones externas.
-3. Motor que construye, valida, ordena y presenta múltiples planes.
-4. Agenda independiente con filtro por fecha, municipio y categoría; opción de crear un plan alrededor de un evento.
-5. Detalle de planes con horarios orientativos, costos desglosados, fuentes, distancia y traslado aproximados.
-6. Regeneración, bloqueo y sustitución de actividades manteniendo las restricciones.
-7. Compartir planes mediante enlaces públicos, sin incluir coordenadas personales de origen.
-8. Scripts internos de importación, actualización y corrección de datos; instalación PWA básica.
+2. Catálogo regional de lugares y actividades permanentes, complementado con eventos temporales, alimentado por importaciones externas y enriquecido de forma progresiva.
+3. Motor que construye, valida, ordena y presenta múltiples planes, con alternativas compatibles para sus actividades.
+4. Detalle de planes con horarios sugeridos, costos desglosados (publicados, estimados o desconocidos), fuentes, distancia y traslado aproximados.
+5. Regeneración, bloqueo y sustitución de actividades manteniendo las restricciones.
+6. Compartir planes mediante enlaces públicos, sin incluir coordenadas personales de origen.
+7. Scripts internos de importación, actualización y corrección de datos; instalación PWA básica.
 
 ### Excluido
 
-Aplicaciones nativas, cuentas de usuarios, favoritos e historial persistente por usuario, portal comercial, organizadores, moderación pública, panel administrativo completo, reservas, venta de entradas, pagos, publicidad, notificaciones, recomendaciones meteorológicas, navegación GPS, reseñas propias, expansión nacional, sistemas multiagente, infraestructura distribuida.
+Aplicaciones nativas, cuentas de usuarios, favoritos e historial persistente por usuario, portal comercial, organizadores, moderación pública, panel administrativo completo, publicidad, notificaciones, recomendaciones meteorológicas, navegación GPS, reseñas propias, expansión nacional, sistemas multiagente, infraestructura distribuida. Pospuesta: cartelera o agenda independiente de eventos.
+
+Plan B **no es responsable** de: gestionar reservaciones; consultar disponibilidad de mesas, ocupación o aforo en tiempo real; verificar disponibilidad de boletos, vender entradas o gestionar accesos; procesar pagos de actividades o realizar intermediación comercial; garantizar precios, horarios o la realización de actividades; monitorear en tiempo real la ejecución de un itinerario; mantener una cobertura exhaustiva de información de todos los establecimientos. No desarrollar funcionalidades, integraciones, modelos de datos ni infraestructura destinados exclusivamente a resolver estos problemas.
 
 ## 5. Experiencia de usuario
 
@@ -74,14 +84,14 @@ Aplicaciones nativas, cuentas de usuarios, favoritos e historial persistente por
 1. Solicitar ubicación mediante permiso explícito. Si falla o se rechaza, permitir seleccionar municipio o punto de referencia manual.
 2. Solicitar presupuesto, modalidad de presupuesto y cantidad de personas. Fecha por defecto: hoy.
 3. Mostrar preferencias avanzadas opcionales: duración, hora de inicio o franja horaria, tipo de compañía, presencia de menores, intereses, radio y transporte.
-4. Generar alternativas y mostrar el costo total estimado, duración, actividades y procedencia de datos.
-5. Permitir abrir detalles, regenerar resultados, sustituir actividades, conservar actividades favoritas dentro del plan y compartirlo.
+4. Generar planes con alternativas para sus actividades y mostrar el costo total estimado, duración, actividades, incertidumbres y procedencia de datos.
+5. Permitir abrir detalles, recurrir a las alternativas, regenerar resultados, sustituir actividades, conservar actividades favoritas dentro del plan y compartirlo.
 
 No exigir todos los filtros antes de mostrar resultados. La interfaz debe explicar claramente el significado de presupuesto por persona y total. Usar diseño mobile-first, tipografía legible y evitar saturación de tarjetas.
 
-### Agenda de eventos
+### Agenda de eventos (pospuesta)
 
-Permitir explorar eventos sin ingresar presupuesto. Mostrar fecha, recinto, municipio, precio si existe, enlace oficial, estado conocido y última actualización. Un evento elegido puede convertirse en actividad obligatoria del generador; si no cabe dentro de las restricciones, explicar por qué y ofrecer ajustar parámetros, nunca modificar el presupuesto silenciosamente.
+La cartelera independiente de eventos queda fuera del MVP (decisión del 2026-12-05). Los eventos se usan dentro de los planes ([§6.5](#65-eventos)). Si se retoma, partir de lo ya definido: explorar eventos sin presupuesto, mostrar fecha, recinto, precio si existe, enlace oficial y última actualización, y planear alrededor de un evento sin modificar el presupuesto en silencio.
 
 ## 6. Reglas de negocio
 
@@ -97,21 +107,38 @@ Permitir explorar eventos sin ingresar presupuesto. Mostrar fecha, recinto, muni
 
 ### 6.2 Precios
 
-Modelar precio gratuito, por persona, por grupo, por hora, consumo estimado y rango. Incorporar unidad, moneda, mínimo, máximo, fuente, fecha de observación y nivel de confianza. Admitir tarifas diferenciadas por edad cuando haya evidencia.
+Estrategia **híbrida** (aprobada el 2026-12-05). Se admiten, en este orden de prioridad cuando resulten aplicables a la actividad recomendada:
+
+1. Precios publicados por fuentes identificables.
+2. Estimaciones específicas de un establecimiento cuando exista evidencia suficiente.
+3. Estimaciones generales por categoría cuando sean razonablemente confiables.
+4. Precio desconocido cuando no exista información suficiente.
+
+Distinguir siempre precio publicado, estimado y desconocido. Un precio desconocido **nunca** se interpreta como gratuito; la gratuidad debe estar respaldada por información razonablemente confiable. Usar rangos cuando sea posible en lugar de estimaciones con precisión artificial; no asignar precios específicos ficticios. Los precios sirven para evaluar la compatibilidad de actividades y alternativas con el presupuesto; no es necesario conocer el precio exacto de todo el catálogo. No implementar precios en tiempo real, monitoreo permanente de menús, procesamiento de pagos ni integraciones comerciales solo para mejorar la precisión.
+
+Pendientes de investigación: rangos definitivos, fuentes, mecanismos de adquisición, frecuencias de actualización y reglas de almacenamiento. Como punto de partida para esa investigación (no como decisión): modelar gratuito, por persona, por grupo, por hora, consumo estimado y rango, con unidad, moneda, mínimo, máximo, fuente, fecha de observación y confianza, y tarifas por edad cuando haya evidencia.
 
 Trabajar con centavos enteros o decimal exacto; no usar aritmética monetaria de punto flotante. El costo grupal debe considerar cantidad, unidad y duración. Incluir cargos obligatorios conocidos. No incluir transporte en el presupuesto de actividades en el MVP; advertir expresamente esta exclusión y no describir un plan de $0 como salida totalmente gratuita si el traslado pudiera costar dinero.
 
-Regla conservadora propuesta: un plan se considera ajustado cuando la suma de máximos estimados no supera el presupuesto. Si solo el mínimo cabe, mostrarlo aparte como alternativa con riesgo de exceder el presupuesto, no como plan validado. Si no existe una estimación defendible, excluir del generador presupuestado y permitir mostrarlo en la agenda con precio desconocido. Un presupuesto de $0 solo admite actividades conocidas como gratuitas.
+Regla conservadora propuesta: un plan se considera ajustado cuando la suma de máximos estimados no supera el presupuesto. Si solo el mínimo cabe, mostrarlo aparte como alternativa con riesgo de exceder el presupuesto, no como plan validado. Un presupuesto de $0 solo admite actividades con gratuidad respaldada. El tratamiento de actividades con precio desconocido en planes con presupuesto (excluirlas, darles menor prioridad o mostrarlas con aviso) se decide en la etapa del generador; nunca cuentan como gratuitas.
 
-Los rangos por categoría deben derivarse de evidencia local documentada y revisarse periódicamente; no asignar precios específicos ficticios. Diferenciar precio publicado, estimación y precio desconocido.
+### 6.3 Tiempo, horarios y desplazamiento
 
-### 6.3 Tiempo y desplazamiento
+Los horarios de los establecimientos son información complementaria y un criterio de compatibilidad (aprobado el 2026-12-05). Distinguir tres conceptos:
 
-El total del plan incluye duración de actividades, traslados entre ellas y margen razonable cuando sea necesario. Cuando se conozca el origen y se utilice para planificar, incluir el traslado inicial en la duración estimada e indicar si el regreso está excluido. Respetar ventanas de apertura, fechas de eventos e intervalos sin solapamiento. Si falta horario, marcar incertidumbre; no afirmar compatibilidad horaria verificada.
+- **Horario publicado** del establecimiento: dato de una fuente.
+- **Duración estimada** de una actividad: sugerencia del planificador; puede estimarse con reglas generales por categoría.
+- **Horario sugerido** dentro de un plan: resultado del planificador.
+
+Con horario publicado: usarlo para priorizar actividades compatibles con el intervalo solicitado y evitar recomendaciones que contradigan horarios vigentes conocidos, sin presentarlo como garantía de apertura. Sin horario conocido: el establecimiento sigue siendo recomendable, se identifica la incertidumbre y puede recibir menor prioridad frente a opciones equivalentes con horario conocido. No inventar horarios de apertura o cierre mediante IA, estimaciones por categoría u otros mecanismos sin evidencia. Considerar los cierres temporales y permanentes conocidos. No se monitorean establecimientos en tiempo real.
+
+El total del plan incluye duración de actividades, traslados entre ellas y margen razonable cuando sea necesario. Cuando se conozca el origen y se utilice para planificar, incluir el traslado inicial en la duración estimada e indicar si el regreso está excluido. Respetar horarios publicados conocidos, fechas de eventos e intervalos sin solapamiento; no afirmar compatibilidad horaria verificada cuando falte el horario.
 
 La distancia por coordenadas (Haversine) sirve para prefiltrar; no confundirla con distancia vial. Consultar un servicio de rutas únicamente para candidatos relevantes. Si no hay cobertura de transporte público, indicar que no se dispone de estimación fiable en lugar de presentar una ruta de automóvil como transporte público.
 
-### 6.4 Diversidad y cantidad
+### 6.4 Diversidad, cantidad y alternativas
+
+Las alternativas forman parte de la propuesta de valor (aprobado el 2026-12-05). Cada actividad principal debe poder contar con alternativas compatibles siempre que existan opciones razonables en el catálogo. Una alternativa considera propósito de la actividad, presupuesto, ubicación, tiempo disponible, compatibilidad con las demás actividades del plan, tipo de compañía, preferencias y horarios conocidos. No tiene que ser de la misma categoría si cumple un propósito equivalente y mantiene la coherencia del plan. No inventar alternativas ni recomendar opciones incompatibles para cumplir una cantidad. La cantidad definitiva y los mecanismos de sustitución interactiva se definen en la etapa del generador de planes.
 
 - Objetivo de 3–6 planes iniciales, no una cuota obligatoria. Entregar menos si no existen suficientes alternativas fiables.
 - Un plan puede consistir en una sola actividad, por ejemplo un concierto de cuatro horas.
@@ -122,9 +149,19 @@ La distancia por coordenadas (Haversine) sirve para prefiltrar; no confundirla c
 - «Generar más» debe intentar excluir combinaciones ya mostradas.
 - Al reemplazar o bloquear una actividad, recalcular y validar todo el plan. Si no existe solución, comunicarlo.
 
-### 6.5 Eventos y disponibilidad
+### 6.5 Eventos
 
-No recomendar eventos conocidos como cancelados, finalizados o agotados. Cuando no se conozca disponibilidad, mostrar el evento como recomendación con enlace oficial y aviso. Distinguir fecha de publicación, fecha del evento y fecha de última comprobación. Las reprogramaciones deben actualizar el catálogo y señalar que un plan compartido puede estar desactualizado. Nunca garantizar precios o entradas.
+Los eventos son actividades complementarias que enriquecen y diversifican los planes; no son una dependencia obligatoria para generarlos (aprobado el 2026-12-05). Un plan puede combinar actividades permanentes y eventos temporales.
+
+- Exigir fecha conocida para recomendar un evento dentro de un plan fechado.
+- Excluir eventos finalizados y cancelaciones conocidas (y los agotados solo si la fuente lo publica; no se consulta disponibilidad de boletos).
+- Permitir eventos sin hora publicada, identificando la incertidumbre.
+- Aplicar la estrategia híbrida de precios ([§6.2](#62-precios)) sin inventar estimaciones poco confiables.
+- Permitir sustituir un evento por una actividad permanente compatible.
+- Priorizar fuentes estructuradas y reutilizables; usar IA para extraer información solo cuando esté justificado.
+- Actualización diaria, sin monitoreo en tiempo real. No verificar boletos ni gestionar accesos.
+
+Mostrar el evento con enlace oficial y aviso cuando no se conozca su disponibilidad. Distinguir fecha de publicación, fecha del evento y fecha de última comprobación; señalar que un plan compartido puede estar desactualizado. Nunca garantizar precios o entradas. Adquisición, actualización, almacenamiento y normalización de eventos: pendientes de la etapa de investigación.
 
 ### 6.6 Ejemplo conceptual
 
@@ -132,7 +169,9 @@ Presupuesto total de $1,500, dos personas, cinco horas: una alternativa puede co
 
 ## 7. Datos: estrategia y fase de viabilidad
 
-El principal riesgo del producto es la calidad, cobertura, actualidad y costo de los datos regionales. La existencia de una fuente nacional no demuestra cobertura local suficiente. No se ha ejecutado una extracción real ni validado licencias, cuotas o costos actuales para este documento.
+El principal riesgo del producto es la calidad, cobertura, actualidad y costo de los datos regionales. La existencia de una fuente nacional no demuestra cobertura local suficiente. Estado de lugares, licencias y catálogo: [docs/VIABILIDAD.md](docs/VIABILIDAD.md) y [docs/LICENCIAS.md](docs/LICENCIAS.md).
+
+**Enriquecimiento progresivo** (aprobado el 2026-12-05): no es necesario completar toda la información de todos los establecimientos antes del MVP. Priorizar fuentes estructuradas, con permisos de reutilización compatibles y suficientemente confiables; mecanismos de adquisición sencillos; actualización proporcional a la utilidad del dato; y aprovechar la información existente. La contratación de servicios comerciales o los mecanismos complejos de extracción deben justificarse antes. La investigación de fuentes de precios, horarios y eventos está pendiente; la tabla siguiente lista candidatas, no decisiones.
 
 | Fuente candidata | Uso | Evaluación pendiente |
 |---|---|---|
@@ -151,19 +190,19 @@ No asumir que datos accesibles públicamente son de libre reutilización. Respet
 
 ### 7.1 Importación
 
-Crear scripts independientes por fuente, en TypeScript con Bun. Cada script obtiene los datos autorizados, valida, normaliza, limita a municipios soportados y actualiza registros de manera idempotente mediante identificadores externos estables. Registrar conteos de altas, cambios, errores y elementos descartados. No borrar el catálogo completo si una descarga falla. Distinguir registro no observado, cierre confirmado y error de sincronización.
+Crear scripts independientes por fuente, en TypeScript con Bun. Cada script obtiene los datos autorizados, valida, normaliza, limita a municipios soportados y actualiza registros de manera idempotente mediante identificadores externos estables. No borrar el catálogo completo si una descarga falla. Registro de altas, cambios, errores y descartes por importador, y sincronización incremental (distinguir registro no observado, cierre confirmado y error de sincronización): **pospuestos** hasta que exista una necesidad concreta del MVP (decisión del usuario); el catálogo de lugares se carga hoy por reconstrucción completa ([ARQUITECTURA.md §8](docs/ARQUITECTURA.md#8-registro-de-decisiones)).
 
-Deduplicar primero por fuente e identificador; luego por nombre normalizado, ubicación y categoría. Para eventos, incorporar fecha, recinto y organizador si se conoce. No fusionar automáticamente coincidencias ambiguas; revisarlas mediante scripts o mantenimiento interno. Conservar procedencia y fechas de actualización.
+Deduplicar primero por fuente e identificador; luego por nombre normalizado, ubicación y categoría. Para eventos, incorporar fecha, recinto y organizador si se conoce. No fusionar automáticamente coincidencias ambiguas; quedan registradas en `data/consolidated/` (el script de revisión está pospuesto con los puntos anteriores). Conservar procedencia y fechas de actualización.
 
 Filtrar los establecimientos del DENUE a categorías potencialmente útiles para el producto; no importar indiscriminadamente todos los negocios. Excluir solo lo que claramente no aporta valor o no es accesible al público (criterios en [PRODUCTO.md §3.2](docs/PRODUCTO.md#32-clasificación-del-catálogo-y-criterios-de-selección)). Un lugar importado no se convierte automáticamente en actividad recomendable si carece de datos necesarios.
 
 ### 7.2 Actualización
 
-Propuesta inicial, sujeta a cuotas y frecuencia real de cada fuente: eventos nuevos cada 6–12 h, eventos próximos cada 1–3 h cuando sea viable, establecimientos semanalmente o según disponibilidad de nuevas versiones, y expiración de eventos basada en la fecha. Tarifas y horarios según fuente. Mostrar última comprobación. Usar cron o scheduler de despliegue con scripts independientes y evitar ejecuciones simultáneas del mismo importador.
+Eventos: una vez al día, sin monitoreo en tiempo real, con expiración basada en la fecha (aprobado; sustituye la propuesta inicial de 6–12 h y 1–3 h). Establecimientos: según disponibilidad de nuevas versiones de cada fuente. Precios y horarios: frecuencia proporcional a su utilidad, pendiente de investigación. Mostrar última comprobación. Usar cron o scheduler de despliegue con scripts independientes y evitar ejecuciones simultáneas del mismo importador.
 
 ### 7.3 Prueba de concepto obligatoria
 
-Antes de construir toda la aplicación, obtener una muestra real de los tres municipios. Medir por municipio y categoría: lugares válidos, porcentaje con coordenadas, horarios y precios, eventos próximos, duplicados, antigüedad, costo y condiciones de uso. Probar escenarios de $0, $200, $500, $1,000 y $2,000 para distintos tamaños de grupo y duraciones.
+Antes de construir toda la aplicación, obtener una muestra real de los tres municipios (lugares: completado; precios, horarios y eventos: siguiente etapa). Medir por municipio y categoría: lugares válidos, porcentaje con coordenadas, horarios y precios, eventos próximos, duplicados, antigüedad, costo y condiciones de uso. Probar escenarios de $0, $200, $500, $1,000 y $2,000 para distintos tamaños de grupo y duraciones.
 
 Entregable: informe `docs/VIABILIDAD.md` con fuentes verificadas, muestra, métricas, limitaciones y recomendación de proveedores. No fijar cuotas ni costos sin comprobar documentación actual. Si no existe cobertura suficiente, reducir categorías o recurrir a mantenimiento interno antes de ampliar la arquitectura.
 
@@ -201,7 +240,7 @@ flowchart TD
 | Servicio de rutas | Distancia y duración estimadas |
 | API de LLM | Combinación y presentación complementaria; proveedor pendiente |
 | Docker / Compose | PostgreSQL en desarrollo y aplicación/DB para despliegue cuando corresponda |
-| Vitest | Pruebas unitarias del dominio |
+| `bun:test` | Pruebas unitarias del dominio (API compatible con Vitest; Vitest solo con necesidad concreta) |
 
 Utilizar Astro en modo servidor con adaptador compatible con el runtime elegido; Bun como gestor y scripts no obliga a ejecutar Astro sobre Bun. Propuesta prudente: adaptador Node para producción, verificar compatibilidad de versiones antes de instalar. No fijar versiones no verificadas. No usar Next.js, NestJS, Redis, PostGIS, Better Auth, LangChain, bases vectoriales, colas ni Kubernetes para el MVP. Haversine y consultas simples bastan inicialmente si las mediciones lo confirman.
 
@@ -255,11 +294,11 @@ Estructura propuesta, no requisito rígido. Colocar reglas de negocio puras fuer
 | `source_records` | Correspondencia entre entidad local y referencia externa, fecha de consulta |
 | `shared_plans` | Identificador público aleatorio, snapshot mínimo del plan, fecha de creación y expiración si aplica |
 
-Este modelo es conceptual: simplificar o combinar tablas si no aporta valor separarlas. Usar claves foráneas y restricciones de unicidad; en referencias polimórficas garantizar que el registro corresponda exactamente a una entidad válida (por ejemplo, dos FK opcionales con CHECK de exclusividad). Indexar municipio, categoría, fechas de evento e identificadores externos. Evitar tablas para usuarios, organizadores o pagos. Guardar datos externos únicamente cuando sus términos lo permitan; los snapshots compartidos también deben cumplir esas restricciones.
+Este modelo es conceptual: simplificar o combinar tablas si no aporta valor separarlas. El modelo real del catálogo de lugares está en [ARQUITECTURA.md §8](docs/ARQUITECTURA.md#8-registro-de-decisiones) y `src/db/schema.ts`; el almacenamiento de precios, horarios y eventos se decide tras su investigación. Ningún campo de precio u horario es obligatorio para que un lugar sea recomendable. Usar claves foráneas y restricciones de unicidad; en referencias polimórficas garantizar que el registro corresponda exactamente a una entidad válida (por ejemplo, dos FK opcionales con CHECK de exclusividad). Indexar municipio, categoría, fechas de evento e identificadores externos. Evitar tablas para usuarios, organizadores, pagos, reservaciones, boletos o disponibilidad en tiempo real. Guardar datos externos únicamente cuando sus términos lo permitan; los snapshots compartidos también deben cumplir esas restricciones.
 
 ### 8.4 Interfaces funcionales
 
-No diseñar una API pública extensa. Utilizar Astro Actions para generar, regenerar y modificar planes y endpoints/páginas para agenda y planes compartidos, según convenga. Contrato orientativo:
+No diseñar una API pública extensa. Utilizar Astro Actions para generar, regenerar y modificar planes y endpoints/páginas para planes compartidos, según convenga (la agenda está pospuesta). Contrato orientativo:
 
 ```ts
 type PlanRequest = {
@@ -274,11 +313,11 @@ type PlanRequest = {
   interests?: string[]; // vacío = «Sorpréndeme»; priorizan, no filtran
   radiusKm?: number;
   transport?: 'car' | 'walk' | 'transit';
-  requiredEventId?: string;
+  requiredEventId?: string; // pendiente: dependía de la agenda pospuesta
 };
 ```
 
-La respuesta incluirá alternativas, actividades con identificadores del catálogo, rangos de costo grupal, duración, traslados, supuestos, fuentes, advertencias y estado de validación. Usar esquemas Zod como fuente de verdad. Para regeneración o reemplazo, reenviar las restricciones y los identificadores bloqueados/previos; validar todos en servidor. No confiar en precios ni totales enviados por el cliente.
+La respuesta incluirá planes, actividades con identificadores del catálogo y sus alternativas compatibles, rangos de costo grupal, duración, traslados, supuestos, fuentes, advertencias y estado de validación. Usar esquemas Zod como fuente de verdad. Para regeneración o reemplazo, reenviar las restricciones y los identificadores bloqueados/previos; validar todos en servidor. No confiar en precios ni totales enviados por el cliente.
 
 ## 9. Motor de recomendaciones e IA
 
@@ -288,8 +327,9 @@ La respuesta incluirá alternativas, actividades con identificadores del catálo
 4. Obtener estimaciones de ruta necesarias y ordenar actividades cronológicamente.
 5. Calcular montos y duración en código; descartar incompatibilidades.
 6. Puntuar relevancia (incluida la afinidad con los intereses elegidos), diversidad, cercanía y confianza de datos; eliminar combinaciones equivalentes.
-7. Usar IA como complemento para proponer combinaciones adicionales o redactar nombres y descripciones.
-8. Validar nuevamente cualquier combinación sugerida por el modelo y devolver resultados.
+7. Seleccionar alternativas compatibles para cada actividad principal cuando existan ([§6.4](#64-diversidad-cantidad-y-alternativas)).
+8. Usar IA como complemento para proponer combinaciones adicionales o redactar nombres y descripciones.
+9. Validar nuevamente cualquier combinación sugerida por el modelo y devolver resultados.
 
 No implementar optimización combinatoria exhaustiva: limitar candidatos y combinaciones con valores configurables, medir rendimiento y ajustar. Un algoritmo greedy con varias semillas o plantillas de experiencia es suficiente para comenzar.
 
@@ -334,15 +374,20 @@ Los comandos son objetivos, no scripts existentes. Mantener `.env.example` con `
 
 ## 12. Pruebas y criterios de aceptación
 
-Priorizar Vitest para funciones puras. No exigir cobertura arbitraria ni una suite E2E extensa. Usar fixtures sintéticos claramente identificados en pruebas, nunca mezclarlos con catálogo productivo.
+Priorizar `bun:test` para funciones puras. No exigir cobertura arbitraria ni una suite E2E extensa. Usar fixtures sintéticos claramente identificados en pruebas, nunca mezclarlos con catálogo productivo.
 
 | Caso | Resultado esperado |
 |---|---|
 | Presupuesto por persona y 4 asistentes | Límite grupal correcto |
 | Precio por grupo y por hora | No multiplicar erróneamente por personas |
 | Presupuesto cero | Solo actividades conocidas como gratuitas |
+| Precio desconocido | Nunca se trata como gratuito |
 | Rango supera presupuesto | No clasificar como plan ajustado |
+| Sin horario conocido | Sigue siendo elegible, con incertidumbre visible |
+| Horario publicado incompatible o cierre conocido | No recomendar |
 | Evento fuera de fecha o cancelado | No recomendar |
+| Evento sin fecha conocida | No entra en un plan fechado |
+| Actividad principal con opciones compatibles | Ofrece alternativas compatibles; sin inventarlas para completar una cantidad |
 | Actividades solapadas o traslado imposible | Rechazar combinación |
 | Duración omitida | Generar planes razonables de un día |
 | Menores presentes | Excluir restricciones incompatibles conocidas |
@@ -353,7 +398,7 @@ Priorizar Vitest para funciones puras. No exigir cobertura arbitraria ni una sui
 | Sin permiso de ubicación | Selección manual funcional |
 | Plan compartido | No revela origen personal ni promete vigencia |
 
-Validar manualmente el flujo móvil completo y la agenda. Añadir pruebas de integración para importaciones y persistencia solo donde reduzcan riesgo real.
+Validar manualmente el flujo móvil completo. Añadir pruebas de integración para importaciones y persistencia solo donde reduzcan riesgo real.
 
 ## 13. Roadmap por fases
 
@@ -361,9 +406,9 @@ Validar manualmente el flujo móvil completo y la agenda. Añadir pruebas de int
 |---|---|
 | 0. Viabilidad | Muestra regional real, evaluación de licencias/costos/cobertura, informe y decisión de fuentes. Sin desarrollar toda la UI. |
 | 1. Base técnica | Repositorio, documentación, Astro, Bun, DB, Drizzle, Docker y migraciones; arranque local reproducible. |
-| 2. Catálogo | Importadores autorizados, normalización, deduplicación, eventos y precios; datos de prueba separados. |
-| 3. Motor | Prototipo ejecutable por CLI o función; varios planes válidos, diversidad y pruebas de dominio. Integración de IA y rutas con fallback. |
-| 4. Web pública | Formulario mobile-first, resultados, agenda, mapas y PWA básica. |
+| 2. Catálogo | Importadores autorizados, normalización, deduplicación; precios, horarios y eventos según la investigación de fuentes; datos de prueba separados. |
+| 3. Motor | Prototipo ejecutable por CLI o función; varios planes válidos con alternativas, diversidad y pruebas de dominio. Integración de IA y rutas con fallback. |
+| 4. Web pública | Formulario mobile-first, resultados, mapas y PWA básica (agenda pospuesta). |
 | 5. Interacción | Regeneración, bloqueo, reemplazo y compartir; validación completa y privacidad. |
 | 6. Lanzamiento regional | Pruebas con usuarios, comprobación de costos, seguridad, avisos, backups y despliegue. |
 
@@ -387,16 +432,19 @@ Mantener este documento como referencia de decisiones; enlazar secciones en luga
 
 ## 15. Pendientes y supuestos explícitos
 
-- Disponibilidad real de fuentes regionales, permisos, costos y cobertura de precios/horarios.
+- Fuentes, permisos, costos, cobertura, rangos, frecuencias y almacenamiento de precios, horarios y eventos (siguiente etapa).
+- Cantidad de alternativas por actividad, mecanismo de sustitución y tratamiento del precio desconocido en planes con presupuesto (etapa del generador).
 - Proveedores definitivos de rutas, IA, mapas/teselas y hosting; límites operativos mensuales.
 - Nombre comercial, identidad visual y política final de retención de planes compartidos.
-- Límites exactos de entrada, cantidad de candidatos, franjas horarias y horizonte práctico de agenda.
+- Límites exactos de entrada, cantidad de candidatos, franjas horarias y horizonte práctico de fechas.
 - Rangos de precios y duraciones respaldados por datos locales; no usar valores ficticios en producción.
 - Revisión legal de privacidad, términos, atribuciones y reutilización de datos.
 - La regla conservadora de presupuesto, el adaptador de producción, estructura de carpetas y frecuencia de sincronización son propuestas técnicas de este documento; validar antes de consolidarlas.
 
-Ningún pendiente justifica añadir un marketplace, autenticación o infraestructura compleja al MVP. Si una decisión bloquea el desarrollo, documentar alternativas y solicitar aprobación únicamente cuando sea necesaria.
+Ningún pendiente justifica añadir un marketplace, autenticación, reservaciones, pagos, monitoreo en tiempo real o infraestructura compleja al MVP. Si una decisión bloquea el desarrollo, documentar alternativas y solicitar aprobación únicamente cuando sea necesaria.
 
 ## 16. Prompt de arranque para el agente
+
+Histórico (inicio de la fase 0, con el nombre provisional anterior). Las instrucciones vigentes están en [AGENTS.md](AGENTS.md).
 
 > Actúa como responsable técnico de la aplicación «¿Qué hacer?». Lee `PROYECTO.md` completo y úsalo como fuente de verdad. Tu primera tarea es crear la documentación inicial indicada en la sección 14 y preparar la fase 0 de viabilidad. No desarrolles toda la aplicación ni instales dependencias todavía. Distingue decisiones confirmadas, propuestas técnicas y pendientes; no inventes resultados de consultas, licencias, precios o cobertura. Verifica documentación oficial de proveedores y plantea una prueba regional reproducible con datos autorizados. Mantén un monolito modular Astro, TypeScript, Bun, PostgreSQL y Drizzle como base propuesta. Evita sobreingeniería, autenticación, portales comerciales y servicios no contemplados en el MVP. Entrega los archivos creados, un resumen de decisiones y los pasos concretos de la siguiente fase, con criterios de aceptación. Una vez aprobada la fase, continúa únicamente con la siguiente, respetando el alcance.

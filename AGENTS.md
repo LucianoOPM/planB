@@ -2,19 +2,33 @@
 
 ## Fuentes de verdad
 
-1. [PROYECTO.md](PROYECTO.md): decisiones, alcance y restricciones. Manda sobre todo lo demás.
+1. [PROYECTO.md](PROYECTO.md): decisiones, alcance y restricciones. Manda sobre todo lo demás. Su [§2](PROYECTO.md#2-definición-del-producto) es la **definición oficial del producto**: leerla antes de cualquier tarea.
 2. [docs/PRODUCTO.md](docs/PRODUCTO.md): reglas de negocio y criterios de aceptación (AC-xx).
 3. [docs/ARQUITECTURA.md](docs/ARQUITECTURA.md): diseño y registro de decisiones.
-4. [docs/ROADMAP.md](docs/ROADMAP.md): fase actual, criterios de salida, pendientes.
-5. [docs/VIABILIDAD.md](docs/VIABILIDAD.md) y [docs/DESIGN.md](docs/DESIGN.md).
+4. [docs/ROADMAP.md](docs/ROADMAP.md): estado actual, siguiente etapa, criterios de salida, pendientes y auditoría de alcance.
+5. [docs/VIABILIDAD.md](docs/VIABILIDAD.md), [docs/LICENCIAS.md](docs/LICENCIAS.md) y [docs/DESIGN.md](docs/DESIGN.md).
 
 ## Estado actual
 
-Etapas completadas y aprobadas: preparación de datos (adquisición, normalización, deduplicación y consolidación) y base de datos (PostgreSQL, Drizzle ORM y Kit, esquema, migraciones con datos de referencia, importación del catálogo y validación). No modificar el esquema ni los scripts existentes salvo necesidad real de una etapa posterior. Todavía no hay interfaz web, endpoints ni motor de recomendaciones; no empezar la siguiente etapa sin indicación del usuario. Los scripts de `research/` deben ser pequeños, independientes y justificados.
+Etapas completadas y aprobadas: preparación de datos (adquisición, normalización, deduplicación y consolidación) y base de datos (PostgreSQL, Drizzle ORM y Kit, esquema, migraciones con datos de referencia, importación del catálogo y validación). No modificar el esquema ni los scripts existentes salvo necesidad real de una etapa posterior. Todavía no hay interfaz web, endpoints ni motor de recomendaciones. Siguiente etapa: investigación de fuentes de precios, horarios y eventos ([ROADMAP §0](docs/ROADMAP.md#0-estado-actual-2026-12-05)); no empezarla sin indicación del usuario. Los scripts de `research/` deben ser pequeños, independientes y justificados.
 
-Nombre técnico: `hangout-app`. Nombre provisional del producto: «¿Qué hacer?».
+Pospuestos por decisión del usuario (no retomarlos solo para completar el roadmap; solo ante una necesidad concreta del MVP): script de revisión de coincidencias, registro de cambios por importador y sincronización incremental. Cartelera independiente de eventos: pospuesta.
+
+Nombre del producto: **Plan B**. Nombre técnico: `hangout-app`.
 
 No registrar cuentas, generar claves ni activar servicios de pago sin autorización expresa del usuario.
+
+## Alcance del producto
+
+Resumen operativo de [PROYECTO.md §2, §4 y §6](PROYECTO.md#2-definición-del-producto); ante duda, manda `PROYECTO.md`.
+
+- Plan B recomienda planes con alternativas; **no garantiza** apertura, cupo, precio ni disponibilidad. La incertidumbre sobre un lugar no se resuelve con nuevas integraciones o infraestructura.
+- No implementar nada de lo excluido en [PROYECTO.md §4](PROYECTO.md#4-alcance-del-mvp): reservaciones, disponibilidad de mesas, aforo o boletos, venta de entradas, accesos, pagos, intermediación comercial, monitoreo en tiempo real, cobertura exhaustiva del catálogo. Ni funcionalidades, ni integraciones, ni tablas, ni infraestructura para ello.
+- El catálogo es un recurso para generar planes. No exigir información completa de los lugares: sin precio u horario conocido un lugar sigue siendo recomendable, con la incertidumbre visible. Enriquecimiento progresivo y proporcional a su utilidad.
+- Precios: publicado, estimado o desconocido, siempre distinguidos; desconocido nunca es gratuito. Horarios: nunca inventados. Eventos: complementarios, nunca obligatorios.
+- Respetar las decisiones aprobadas **[C]**; no convertir propuestas **[P]** ni pendientes **[?]** en decisiones sin aprobación del usuario.
+- No reabrir etapas cerradas sin una justificación concreta; no empezar etapas posteriores sin autorización.
+- Toda implementación debe justificarse por una necesidad real del producto; preferir la opción más sencilla y proporcional. No eliminar validaciones ni controles de integridad o seguridad en nombre de la simplicidad.
 
 ## Comandos
 
@@ -84,7 +98,7 @@ Aplican a todas las etapas, presentes y futuras.
 ## Restricciones técnicas
 
 - Stack: Astro (servidor) + React en islas, TypeScript estricto, Bun, Tailwind, PostgreSQL, Drizzle, Zod, Leaflet, Docker Compose. Pruebas con `bun:test` (API compatible con Vitest; aprobado en la fase 0); no añadir Vitest sin necesidad concreta.
-- Prohibido en el MVP: Next.js, NestJS, Redis, PostGIS, Better Auth, LangChain, bases vectoriales, colas, Kubernetes, microservicios.
+- Prohibido en el MVP: Next.js, NestJS, Redis, PostGIS, Better Auth, LangChain, bases vectoriales, colas, Kubernetes, microservicios. Servicios comerciales o extracción compleja (scrapers, IA de extracción): solo con justificación previa y autorización.
 - Sin cuentas, autenticación, portal comercial ni tablas/endpoints para funciones futuras.
 - Sin abstracciones prematuras: ni repositorios genéricos ni interfaces de proveedor con un solo proveedor.
 - Dinero en centavos enteros; nunca `number` con decimales para montos.

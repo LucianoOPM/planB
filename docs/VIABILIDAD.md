@@ -1,12 +1,12 @@
 # Viabilidad de fuentes de datos (fase 0)
 
-> **Estado:** paso 1 (revisión documental) completado el 2026-12-03. Pasos 2–7 pendientes. Ningún dato de cobertura local procede todavía de una muestra real: lo que no se ha medido figura como *hipótesis* o «no verificado». No es asesoría legal; las conclusiones sobre términos requieren revisión jurídica antes del lanzamiento.
+> **Estado (2026-12-05):** pasos 1 (revisión documental), 2 (descarga de datos base) y 3 (normalización, deduplicación y consolidación de lugares) completados. Siguiente: investigación de fuentes de precios, horarios y eventos ([ROADMAP.md §0](ROADMAP.md#0-estado-actual-2026-12-05)), con los criterios de [PROYECTO.md §6–§7](../PROYECTO.md#62-precios). Lo que no se ha medido figura como *hipótesis* o «no verificado». No es asesoría legal; las conclusiones sobre términos requieren revisión jurídica antes del lanzamiento.
 
 Base: [PROYECTO.md §7](../PROYECTO.md#7-datos-estrategia-y-fase-de-viabilidad).
 
 ## 1. Pregunta
 
-¿Podemos construir y mantener un catálogo regional suficientemente confiable mediante procesos **mayoritariamente automatizados**? La captura manual solo se usa en fase 0 como referencia y en operación como mecanismo auxiliar.
+¿Podemos construir y mantener un catálogo regional suficientemente confiable mediante procesos **mayoritariamente automatizados**? La captura manual solo se usa en fase 0 como referencia y en operación como mecanismo auxiliar. «Suficiente» se mide por la capacidad de generar planes útiles con alternativas, no por cobertura exhaustiva ni por el porcentaje de campos completos; el enriquecimiento es progresivo ([PROYECTO.md §7](../PROYECTO.md#7-datos-estrategia-y-fase-de-viabilidad)).
 
 Orden de preferencia de mecanismos: 1) bases abiertas descargables, 2) APIs externas, 3) carteleras oficiales y fuentes públicas autorizadas, 4) IA con búsqueda web y extracción estructurada.
 
@@ -213,7 +213,7 @@ Lectura: con DENUE, SIC, OSM, Ticketmaster y Haiku 5.5 (recopilación y combinac
 | H5 | Sin cálculo fiable de transporte público | **Probable**: ORS hospedado y Mapbox sin transporte público; no se halló GTFS de la zona |
 | H6 | tile.openstreetmap.org no apto para producción | **Confirmada** |
 | H7 | Cines sin API pública reutilizable | Abierta (no investigada en este paso) |
-| H8 | La IA con búsqueda puede extraer precios y horarios con evidencia y precisión suficiente | Abierta: es la hipótesis central para automatizar; paso 4 |
+| H8 | La IA con búsqueda puede extraer precios y horarios con evidencia y precisión suficiente | Abierta. Ya no es condición del producto (precios híbridos, horarios opcionales, enriquecimiento progresivo); se evalúa solo si la investigación de fuentes la justifica |
 | H9 | OSM como capa horizontal evita el share-alike de ODbL | Probable según las guías de OSMF; revisión legal pendiente |
 
 ## 7. Recomendación de proveedores a probar (las pruebas con clave quedan para el paso 4)
@@ -247,9 +247,9 @@ Lectura: con DENUE, SIC, OSM, Ticketmaster y Haiku 5.5 (recopilación y combinac
 ## 9. Pasos siguientes de la fase 0
 
 2. **Descarga de datos base** (cerrada el 2026-12-05; Datos Abiertos Tamaulipas queda como fuente complementaria pendiente de descarga manual y no bloquea el avance): DENUE, SIC, OSM, Overture y Marco Geoestadístico en `data/raw/`; estado y verificación en §10.
-3. Definición de categorías y campos con los criterios de [PRODUCTO.md §3.2](PRODUCTO.md#32-clasificación-del-catálogo-y-criterios-de-selección) (catálogo amplio, cuatro niveles de clasificación, intereses); después, limpieza, normalización, recorte por municipio y deduplicación.
-4. Pruebas con claves: Ticketmaster, OpenRouteService y Anthropic (extracción de precios y horarios con evidencia; medir precisión contra una referencia manual). FSQ OS Places y agendas del ITCA, si se aprueban.
-5. Escenarios de presupuesto, grupo y duración.
+3. Definición de categorías y campos con los criterios de [PRODUCTO.md §3.2](PRODUCTO.md#32-clasificación-del-catálogo-y-criterios-de-selección); limpieza, normalización, recorte por municipio, deduplicación y consolidación (completado el 2026-12-05).
+4. Investigación de fuentes de precios, horarios y eventos (siguiente etapa, sin iniciar): fuentes estructuradas y reutilizables primero; pruebas con claves (Ticketmaster, OpenRouteService, Anthropic, FSQ OS Places, agendas del ITCA) solo si se aprueban y aportan a los planes.
+5. Escenarios de presupuesto, grupo y duración (requieren el motor: fase 3).
 6. Informe final y decisión de proveedores.
 
 ## 10. Datos crudos descargados (paso 2)

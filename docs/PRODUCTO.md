@@ -6,9 +6,11 @@ Leyenda de estado: **[C]** decisión confirmada · **[P]** propuesta técnica, r
 
 ## 1. Alcance del MVP
 
-Incluido y excluido: ver [PROYECTO.md §4](../PROYECTO.md#4-alcance-del-mvp) **[C]**.
+Definición del producto: [PROYECTO.md §2](../PROYECTO.md#2-definición-del-producto) **[C]**. Incluido y excluido: [PROYECTO.md §4](../PROYECTO.md#4-alcance-del-mvp) **[C]**.
 
-Recordatorio de exclusiones que más tientan a colarse: cuentas, favoritos o historial persistente, portal de establecimientos u organizadores, panel administrativo, reservas/pagos, notificaciones, clima, navegación GPS, reseñas propias. No crear tablas, permisos ni endpoints para ellas ([§3](../PROYECTO.md#3-decisiones-consolidadas)).
+Plan B da **recomendaciones, no garantías**, y las **alternativas** compatibles son parte central de cada plan. El catálogo es un recurso para generar planes; no se exige información completa de cada lugar.
+
+Recordatorio de exclusiones que más tientan a colarse: cuentas, favoritos o historial persistente, portal de establecimientos u organizadores, panel administrativo, reservaciones, disponibilidad de mesas, aforo o boletos, pagos o intermediación, monitoreo en tiempo real, cartelera independiente de eventos (pospuesta), notificaciones, clima, navegación GPS, reseñas propias. No crear tablas, permisos, integraciones ni endpoints para ellas ([§3](../PROYECTO.md#3-decisiones-consolidadas)).
 
 ## 2. Flujos
 
@@ -17,14 +19,14 @@ Recordatorio de exclusiones que más tientan a colarse: cuentas, favoritos o his
 1. Ubicación: permiso explícito de geolocalización; si falla o se rechaza, selección de municipio o punto de referencia.
 2. Presupuesto (MXN, total o por persona, admite $0), número de personas. Fecha = hoy por defecto.
 3. Opciones avanzadas plegadas: duración, hora de inicio/franja, compañía, menores, intereses ([§2.4](#24-intereses-del-usuario-c)), radio, transporte.
-4. Resultados: alternativas con costo estimado, duración, actividades, supuestos y procedencia de datos.
-5. Acciones: ver detalle, regenerar («generar más»), sustituir, bloquear, compartir.
+4. Resultados: planes con costo estimado, duración, actividades y sus alternativas compatibles, supuestos, incertidumbres y procedencia de datos.
+5. Acciones: ver detalle, recurrir a alternativas, regenerar («generar más»), sustituir, bloquear, compartir. Cantidad de alternativas y mecanismo de sustitución: **[?]** etapa del generador.
 
 Solo ubicación, presupuesto y personas son obligatorios para obtener resultados.
 
-### 2.2 Agenda de eventos [C]
+### 2.2 Agenda de eventos — pospuesta
 
-Exploración sin presupuesto; filtros por fecha, municipio y categoría. Cada evento muestra fecha, recinto, municipio, precio si existe, enlace oficial, estado conocido y última actualización. «Planear alrededor de este evento» lo fija como actividad obligatoria; si no cabe, explicar el motivo y ofrecer ajustar parámetros, nunca cambiar el presupuesto en silencio.
+La cartelera independiente queda fuera del MVP (2026-12-05) **[C]**; los eventos se usan dentro de los planes ([PROYECTO.md §6.5](../PROYECTO.md#65-eventos)). Lo definido antes (exploración sin presupuesto, «planear alrededor de este evento») se conserva en [PROYECTO.md §5](../PROYECTO.md#5-experiencia-de-usuario) solo como referencia si se retoma.
 
 ### 2.3 Plan compartido [C]
 
@@ -50,17 +52,24 @@ Las reglas completas están en [PROYECTO.md §6](../PROYECTO.md#6-reglas-de-nego
 |---|---|---|
 | Límite de presupuesto | Por persona × participantes = límite grupal | [C] |
 | Aritmética | Centavos enteros (`amountMinor`); nunca punto flotante | [C] |
+| Precios | Híbrido: publicado > estimado por establecimiento > estimado por categoría > desconocido; siempre se distingue cuál es; rangos mejor que precisión artificial | [C] |
+| Fuentes, rangos, frecuencia y almacenamiento de precios | Pendientes de investigación | [?] |
 | Plan ajustado | Suma de **máximos** estimados ≤ presupuesto | [P] regla conservadora |
 | Solo cabe el mínimo | Se muestra aparte como «puede exceder el presupuesto», no como plan validado | [P] |
-| Sin estimación defendible | Excluida del generador presupuestado; visible en agenda con «precio desconocido» | [C] |
-| Presupuesto $0 | Solo actividades conocidas como gratuitas; advertir que el traslado puede costar | [C] |
+| Precio desconocido | Nunca equivale a gratuito | [C] |
+| Precio desconocido en planes con presupuesto | Excluir, menor prioridad o aviso: se decide en la etapa del generador (sustituye «excluida del generador; visible en agenda») | [?] |
+| Presupuesto $0 | Solo actividades con gratuidad respaldada; advertir que el traslado puede costar | [C] |
+| Horarios | Publicado → priorizar compatibles y no contradecirlo, sin garantizar apertura. Desconocido → recomendable con incertidumbre y posible menor prioridad. Nunca inventados (ni por IA ni por categoría) | [C] |
+| Duración de actividad | Estimable por reglas de categoría (sugerencia del planificador, no dato del lugar) | [C] |
+| Cierres conocidos | Temporales y permanentes se consideran; sin monitoreo en tiempo real | [C] |
+| Alternativas | Por actividad principal cuando existan opciones razonables; pueden ser de otra categoría con propósito equivalente; nunca inventadas ni incompatibles | [C] |
 | Transporte | Fuera del presupuesto en el MVP, con aviso explícito | [C] |
 | Zona horaria | `America/Monterrey` para interpretar fecha/hora; instantes con zona; eventos de día completo con fecha local | [C] |
 | Hoy | No recomendar actividades cuyo inicio ya pasó salvo acceso posterior confirmado | [C] |
 | Duración omitida | Planes razonables dentro del mismo día, duración visible | [C] |
 | Distancias | Haversine solo para prefiltrar; rutas solo para candidatos relevantes; sin transporte público fiable → decirlo | [C] |
 | Diversidad | Objetivo 3–6 planes, no cuota; actividades repetidas permitidas, duplicados exactos y reordenamientos no | [C] |
-| Eventos | Nunca recomendar cancelados, finalizados o agotados conocidos; disponibilidad desconocida → aviso + enlace oficial | [C] |
+| Eventos | Complementarios, no obligatorios. Fecha conocida para entrar en un plan fechado; sin hora publicada → permitido con aviso; nunca finalizados ni cancelados conocidos; sustituibles por una actividad permanente; actualización diaria; sin verificar boletos | [C] |
 | IA | Incluida desde el MVP como complemento, sujeta a validación técnica y económica en fase 0. Solo propone secuencias de IDs existentes y textos; nunca precios, horarios ni disponibilidad | [C] |
 | Datos recopilados (incl. por IA) | Toda información lleva fuente identificable y fecha de consulta | [C] |
 
@@ -69,7 +78,7 @@ Las reglas completas están en [PROYECTO.md §6](../PROYECTO.md#6-reglas-de-nego
 - **[C]** «Conservar actividades favoritas dentro del plan» ([§5](../PROYECTO.md#flujo-principal)) se llama **«bloquear actividad»**: fijarla durante la sesión. No es la función «favoritos» excluida.
 - **[C]** Tampico, Ciudad Madero y Altamira se tratan como **una sola zona metropolitana**. Un plan puede combinar actividades de distintos municipios; no hay mínimos por municipio.
 - **[C]** Transporte: parámetro opcional. Sin fuente fiable de transporte público, mostrar solo lo calculable (por ejemplo, distancia) y señalar la limitación. Nunca inventar tiempos de traslado.
-- «Agotado» y «cancelado» solo se conocen si la fuente lo publica; la ausencia de dato se trata como disponibilidad desconocida, no como disponible.
+- «Agotado» y «cancelado» solo se conocen si la fuente lo publica; la ausencia de dato se trata como disponibilidad desconocida, no como disponible. No se consulta disponibilidad de boletos ni de lugares.
 - Límites de entrada (máximo de personas, monto máximo, horizonte de fechas) **[?]**: se fijan en la fase 3. Propuesta inicial para discutir: 1–20 personas, presupuesto ≤ $50,000 MXN, fechas hasta 60 días.
 
 ### 3.2 Clasificación del catálogo y criterios de selección
@@ -137,5 +146,10 @@ Derivados de [PROYECTO.md §12](../PROYECTO.md#12-pruebas-y-criterios-de-aceptac
 | AC-17 | «Sorpréndeme» (sin intereses) | Planes variados; ningún interés actúa como filtro | Unitaria |
 | AC-18 | Intereses seleccionados | Los candidatos afines puntúan más; los no afines siguen siendo elegibles como complemento | Unitaria |
 | AC-19 | Estados de uso | Un lugar contextual puede aparecer en «Sorpréndeme» y gana prioridad con su interés; los pendientes y excluidos nunca aparecen en planes | Unitaria |
+| AC-20 | Precio desconocido | Nunca se trata como gratuito (tampoco con presupuesto $0) | Unitaria |
+| AC-21 | Lugar sin horario conocido | Sigue siendo elegible; se marca la incertidumbre | Unitaria |
+| AC-22 | Horario publicado incompatible con el intervalo, o cierre conocido | No se recomienda | Unitaria |
+| AC-23 | Evento sin fecha conocida / sin hora publicada | Sin fecha: fuera de un plan fechado. Sin hora: permitido con aviso | Unitaria |
+| AC-24 | Actividad principal con opciones compatibles en el catálogo | El plan ofrece alternativas compatibles; si no las hay, no se inventan ni se rellenan con incompatibles | Unitaria |
 
-AC-15 y AC-16 se añaden porque son reglas explícitas de §6.1 y §8.4 sin caso en §12. AC-17 a AC-19 derivan de la decisión de intereses del 2026-12-05 ([§2.4](#24-intereses-del-usuario-c), [§3.2](#32-clasificación-del-catálogo-y-criterios-de-selección)).
+AC-15 y AC-16 se añaden porque son reglas explícitas de §6.1 y §8.4 sin caso en §12. AC-17 a AC-19 derivan de la decisión de intereses del 2026-12-05 ([§2.4](#24-intereses-del-usuario-c), [§3.2](#32-clasificación-del-catálogo-y-criterios-de-selección)). AC-20 a AC-24 derivan de la definición de Plan B del 2026-12-05 (precios, horarios, eventos y alternativas).
