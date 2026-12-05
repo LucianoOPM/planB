@@ -6,7 +6,7 @@ No es un directorio, un chatbot, una red social, un sistema de reservas ni un ma
 
 ## Estado
 
-**Fase 0 — Viabilidad de datos (en preparación).** Todavía no existe código, dependencias ni comandos ejecutables. Ver [docs/ROADMAP.md](docs/ROADMAP.md).
+**Fase 0 — Viabilidad de datos (en preparación).** No hay aplicación ni dependencias; solo los scripts de normalización de datos de `scripts/normalizar/` (ver comandos en [AGENTS.md](AGENTS.md#comandos)). Ver [docs/ROADMAP.md](docs/ROADMAP.md).
 
 ## Alcance
 

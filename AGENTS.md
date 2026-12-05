@@ -18,7 +18,12 @@ No registrar cuentas, generar claves ni activar servicios de pago sin autorizaci
 
 ## Comandos
 
-Ninguno existe todavía. Los objetivos están en [PROYECTO.md §11](PROYECTO.md#11-desarrollo-y-despliegue); documentar aquí solo comandos reales y probados.
+Objetivos de la aplicación en [PROYECTO.md §11](PROYECTO.md#11-desarrollo-y-despliegue); documentar aquí solo comandos reales y probados.
+
+Normalización de fase 0 (desde la raíz; requiere los crudos de `data/raw/` y DuckDB CLI con la extensión `spatial`, probado con v2.0.1 y no versionado):
+
+- `DUCKDB_BIN=<ruta a duckdb.exe> bun scripts/normalizar/main.ts` (Git Bash; en PowerShell, `$env:DUCKDB_BIN` antes) — regenera `data/normalized/<fuente>/` (NDJSON, CSV, resumen) y `data/normalized/REPORTE.md`. Idempotente; no modifica `data/raw/`. Sin `DUCKDB_BIN` usa `duckdb` del PATH.
+- `bun test tests/` — pruebas de reglas críticas (CSV, Latin-1, punto en polígono, correspondencias y estados).
 
 Entorno del equipo de desarrollo: Windows, Bun, Node, Docker y Git disponibles. **No hay Python**: no usar scripts `.py`.
 
