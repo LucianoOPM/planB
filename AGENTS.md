@@ -24,7 +24,8 @@ Normalización de fase 0 (desde la raíz; requiere los crudos de `data/raw/` y D
 
 - `DUCKDB_BIN=<ruta a duckdb.exe> bun scripts/normalizar/main.ts` (Git Bash; en PowerShell, `$env:DUCKDB_BIN` antes) — regenera `data/normalized/<fuente>/` (NDJSON, CSV, resumen) y `data/normalized/REPORTE.md`. Idempotente; no modifica `data/raw/`. Sin `DUCKDB_BIN` usa `duckdb` del PATH.
 - `bun scripts/deduplicar/main.ts` — detecta coincidencias a partir de `data/normalized/` y escribe `data/deduplication/` (pares y grupos en NDJSON y CSV, `resumen.json`, `REPORTE.md`). No fusiona ni modifica la entrada; idempotente.
-- `bun test tests/` — pruebas de reglas críticas (normalización y detección de coincidencias).
+- `bun scripts/consolidar/main.ts` — consolida a partir de `data/normalized/` y `data/deduplication/coincidencias.ndjson` y escribe `data/consolidated/` (catálogo canónico NDJSON y CSV, `excluidos.ndjson`, `correspondencia.ndjson`, `no_consolidadas` NDJSON y CSV, `osm/` independiente, `resumen.json`, `REPORTE.md`). Valida IDs, procedencia, conteos e integridad de la entrada; idempotente.
+- `bun test tests/` — pruebas de reglas críticas (normalización, detección de coincidencias y consolidación).
 
 Entorno del equipo de desarrollo: Windows, Bun, Node, Docker y Git disponibles. **No hay Python**: no usar scripts `.py`.
 
