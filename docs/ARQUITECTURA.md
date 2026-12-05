@@ -47,6 +47,137 @@ Observaciones para la fase 2 **[P]**:
 - `places` y `activities` podrían fusionarse si la fase 0 muestra que casi todos los lugares tienen una sola actividad.
 - Estado de un registro importado: distinguir `no_observado`, `cerrado_confirmado` y `error_sincronizacion` ([§7.1](../PROYECTO.md#71-importación)).
 
+### 3.1 Especificación del catálogo [C]
+
+Aprobada el 2026-12-05. Basada en los archivos de `data/raw/` (ver [VIABILIDAD.md §10](VIABILIDAD.md#10-datos-crudos-descargados-paso-2)). Reglas de producto en [PRODUCTO.md §3.2](PRODUCTO.md#32-clasificación-del-catálogo-y-criterios-de-selección). Los conteos son de la zona (DENUE por `CVE_MUN`; Overture, bbox original + franja este) y se obtuvieron con consultas temporales, no con el normalizador.
+
+#### Categorías normalizadas, intereses y estado por defecto
+
+Identificadores de interés: `comer`, `conocer_ciudad`, `deporte`, `divertirse`, `relajarse`, `arte_cultura`, `noche`, `aire_libre`, `eventos`, `compras`. Cada actividad lleva `tipo`: `inferida` (deducida razonablemente de la categoría, p. ej. restaurante → comer) o `explicita` (respaldada por un campo de la fuente, p. ej. OSM `sport=soccer`). Una actividad inferida no implica condiciones comerciales: que un gimnasio permita ejercitarse no asegura acceso por día. No se generan servicios, restricciones, horarios, precios ni disponibilidad.
+
+| Categoría | Subcategoría | Intereses | Actividad base | Estado por defecto |
+|---|---|---|---|---|
+| `comida` | `restaurante`, `mariscos`, `tacos_antojitos`, `comida_rapida` | comer | comer | recomendable |
+| `comida` | `otros_alimentos` (puestos, food trucks, tamales, elotes) | comer | comer | contextual |
+| `cafe_postres` | `cafeteria_neveria`, `heladeria` | comer, relajarse | tomar café o postre | recomendable |
+| `cafe_postres` | `panaderia`, `dulceria`, `jugos` | comer | comprar para llevar | contextual |
+| `vida_nocturna` | `bar`, `antro` | noche, divertirse | tomar algo / bailar | recomendable |
+| `cultura` | `museo`, `galeria`, `centro_cultural` | arte_cultura, conocer_ciudad | visitar exposición | recomendable |
+| `cultura` | `teatro`, `recinto_espectaculos`, `auditorio` | arte_cultura, eventos | ver función | contextual (cobra valor con un evento) |
+| `cultura` | `biblioteca` | arte_cultura, relajarse | leer | contextual |
+| `entretenimiento` | `cine`, `boliche`, `billar`, `parque_diversiones`, `zoologico` | divertirse | ver película / jugar / visitar | recomendable |
+| `entretenimiento` | `arcade` | divertirse | jugar | contextual |
+| `deporte` | `gimnasio`, `clases`, `club_deportivo`, `instalacion_deportiva` | deporte | ejercitarse | contextual |
+| `deporte` | `estadio` | deporte, eventos | asistir a partido | contextual |
+| `aire_libre` | `parque`, `plaza`, `playa`, `malecon`, `area_natural`, `marina_muelle` | aire_libre, relajarse, conocer_ciudad | pasear | recomendable |
+| `patrimonio` | `monumento`, `sitio_historico`, `zona_arqueologica` | conocer_ciudad, arte_cultura | visitar | recomendable |
+| `patrimonio` | `templo` | conocer_ciudad, arte_cultura | visitar | pendiente (recomendable si el SIC u OSM lo respaldan como patrimonio) |
+| `compras` | `centro_comercial`, `mercado` | compras, conocer_ciudad | recorrer | recomendable |
+| `compras` | `tienda_departamental`, `libreria`, `artesanias_arte` | compras (librería y artesanías también arte_cultura) | comprar | contextual |
+| `bienestar` | `spa` | relajarse | relajarse | pendiente (mezcla spas y estéticas) |
+
+Fuera del vocabulario: los conjuntos de eventos (festivales y ferias del SIC) alimentan la agenda, no el catálogo de lugares. `eventos` se satisface sobre todo con eventos; los recintos solo lo apoyan.
+
+#### Correspondencia con categorías originales
+
+| Categoría / subcategoría | DENUE (SCIAN) · registros en la zona | Overture (`taxonomy.primary`) · registros | OSM (solo capa horizontal) | SIC |
+|---|---|---|---|---|
+| comida/restaurante | 722511 · 528 | resto de `restaurant`, `diner`, `sandwich_shop`, `tapas_bar`, `gastropub`, `delicatessen` · 3,355 | — | — |
+| comida/mariscos | 722512 · 186 | `seafood_restaurant` · 405 | — | — |
+| comida/tacos_antojitos | 722513, 722514 · 2,075 | `taco_restaurant` · 445 | — | — |
+| comida/comida_rapida | 722516, 722517 · 598 | `fast_food_restaurant`, `burger_restaurant`, `pizza_restaurant`, `chicken_restaurant` · 925 | — | — |
+| comida/otros_alimentos | 722518, 722519, 722330 · 537 | `food_truck_stand` · 222 | — | — |
+| cafe_postres/cafeteria_neveria | 722515 · 358 | `cafe`, `coffee_shop`, `tea_room` · 227 | — | — |
+| cafe_postres/heladeria | 461170, 311520 · 161 | `ice_cream_shop`, `frozen_yogurt_shop`, `gelato_shop`, `shaved_ice_shop` · 145 | — | — |
+| cafe_postres/panaderia | 311812 · 256 | `bakery` · 288 | — | — |
+| cafe_postres/dulceria | 461160 · 142 | `dessert_shop`, `cupcake_shop`, `donut_shop`, `chocolatier`, `candy_store` · 210 | — | — |
+| cafe_postres/jugos | — | `smoothie_juice_bar`, `bubble_tea_shop` · 62 | — | — |
+| vida_nocturna/bar | 722412 · 99 | `alcoholic_beverage_venue` (bar, pub, lounge…) · 379 | — | — |
+| vida_nocturna/antro | 722411 · 18 | `dance_club`, `salsa_club` · 54 | — | — |
+| cultura/museo | 712111, 712112 · 5 | `museum`, `history_museum`, `childrens_museum` · 20 | — | `museo` · 5 |
+| cultura/galeria, centro_cultural | — | `art_gallery` · 20; `cultural_center` · 14 | — | `galeria` · 3; `centro_cultural` · 4 |
+| cultura/teatro, recinto_espectaculos, auditorio | 711112, 711311, 711312 · 16 | `theatre_venue`, `performing_arts_venue`, `comedy_club`, `auditorium` · 29 | — | `teatro` · 6; `auditorio` · 1 |
+| cultura/biblioteca | 519212 · 6 | — | — | `otra_bib` · 7; `rnbp` · 18 |
+| entretenimiento/cine | 512130 · 7 | `movie_theater` · 18 | — | `comp_cine` · 6 |
+| entretenimiento/boliche, billar, arcade | 713950 · 1; 713991 · 11; 713120 · 72 | `bowling_alley` · 2; `pool_billiards` · 9; `arcade` · 6 | — | — |
+| entretenimiento/parque_diversiones, zoologico | 713112–713114 · 6 | `amusement_park`, `water_park`, `circus_venue`, `atv_recreation_park`, `ice_skating_rink`, `fairgrounds` · 25; `zoo` · 2 | — | — |
+| deporte/gimnasio, clases, club_deportivo | 713943, 713944 · 226; 611621, 611622 · 78; 713941, 713910, 713992 · 9 | `gym` · 343; estudios y clases · 245; resto de `sport_or_fitness_facility`, clubes · 220 | — | — |
+| deporte/instalacion_deportiva, estadio | — | `stadium_arena`, `soccer_stadium` · 47 | `leisure=pitch` · 97, `track` · 4, `sports_centre` · 8, `stadium` · 3 | — |
+| aire_libre/parque, plaza | — | `park`, `playground`, `hiking_trail` · 128 | `leisure=park` · 192, `garden` · 8, `playground` · 3, `place=square` · 2, `leisure=bandstand` · 2 | — |
+| aire_libre/playa, malecon, area_natural, marina_muelle | 713930 · 1 | `beach` · 103; `nature_reserve`, `lake`, `river`, `mountain` · 32; `marina`, `pier` · 4 | `natural=beach` · 3; `leisure=nature_reserve` · 2; `natural=water` con nombre · 14; `leisure=marina` · 4 | — |
+| patrimonio/monumento, sitio_historico | 712120 · 1 | `monument`, `lighthouse` · 12; `historic_site` · 162 | `historic=*` · 12; `tourism=artwork` · 6, `attraction` · 2 | `zona_arqueologica` · 1 |
+| patrimonio/templo | 813210 · 757 | `place_of_worship`, `religious_organization` · 694 | — | `catedral` · 1 |
+| compras/centro_comercial, mercado | — | `shopping_mall` · 72; `flea_market`, `farmers_market` · 20 | — | — |
+| compras/tienda_departamental, libreria, artesanias_arte | 462210 · 26; 465312 · 14; 465915, 466313 · 97 | `department_store` · 53; `bookstore` · 25; `gift_shop`, `antique_store` · 15 | — | `libreria` · 4; `casa_artesania` · 1 |
+| bienestar/spa | 812120 · 7 | `spa`, `day_spa` · 456 | — | — |
+
+- **OSM:** solo se normalizan parques, plazas, playas, áreas naturales, instalaciones deportivas al aire libre y patrimonio. Restaurantes, cafés, bares, cines, teatros, bibliotecas y centros comerciales de OSM quedan solo en crudo (capa horizontal, ODbL; [VIABILIDAD.md §3.1](VIABILIDAD.md#openstreetmap)).
+- **Sin mapear a propósito:** juguetes (465212), regalos (465912), supermercados (462111), agencias de viaje y `tour_operator`, `spiritual_advising` y el resto de comercios y servicios. Overture deja sin mapear 20,698 de 30,959 registros.
+- **Centros comerciales y mercados en el DENUE:** no son una clase SCIAN; aparecen en el campo de plaza (`TIPOCENCOM`/`NOM_CENCOM`). El Mercado Municipal de Tampico agrupa 330 establecimientos, pero solo se puede usar como contexto de esos establecimientos, no como lugar nuevo.
+
+#### Exclusión y validación
+
+| Regla | Estado | Ejemplos reales |
+|---|---|---|
+| Hospedaje (DENUE 721xxx, Overture `lodging`) | excluido · 190 + 494 | — |
+| Casinos, apuestas y lotería (713291, 713299; `casino`, `betting_center`, `lottery_vendor`), entretenimiento para adultos | excluido · 147 + 34 | «Casino Tropicana» (Overture, 0.92) |
+| Salones de fiestas (531113; Overture `music_venue` y `event_venue`, que en la zona son sobre todo salones) | excluido en DENUE · 207; pendiente en Overture · 144, mientras no exista una actividad pública | «ALYER Salón de Eventos», «Bautizos Reyes Altamira» (Overture `music_venue`) |
+| Comedores de empresa y banquetes (722310, 722320); ligas y equipos como organización (`sport_league`, `sport_team`) | excluido · 12 + 96 | — |
+| Industria, oficinas, servicios profesionales y demás sectores no mapeados | no se emiten; solo se cuentan en el resumen | — |
+| Nombre genérico («SIN NOMBRE» o igual a la clase SCIAN) | pendiente | «TACOS Y TORTAS SIN NOMBRE» (semifijo, 722514) |
+| Puesto semifijo con nombre identificable | estado de su subcategoría | «TACOS CHANITA», «GORDITAS DOÑA CLAU» (semifijos, Tampico) |
+| Nombre con `CEDIS`, `COBRANZA`, `BODEGA`, `OFICINA` o `ALMACEN` | **pendiente, no excluido**: hay falsos positivos | «COPPEL CEDIS CROSS ALTAMIRA» y «POLLO LOCO OFICINA MATRIZ» frente a «LA OFICINA BAR» (33 casos en la zona) |
+| Parque o instalación sin nombre (OSM) | pendiente | 70 de 192 `leisure=park`; 89 de 97 `leisure=pitch` |
+| Coordenadas ausentes, en 0 o fuera de los polígonos INEGI de los tres municipios | pendiente | SIC «Festival del Huapango» (lat 0); biblioteca URMH en Ciudad Madero (lat 29.337) |
+| Categoría de Overture ruidosa: `historic_site`, `spa`, `beach` y l1 genérico `arts_and_entertainment` (142 registros, no incluidos en la medición) | pendiente. Las playas recomendables vienen de OSM | «Fracc. El Dorado» y «Fraccionamiento Chairel» (`historic_site`); «Estética D'Karla» (`spa`); «Casa de Playa Mar de Caracoles» (`beach`); «Escolleras Del Puerto De Tampico» (l1 genérico, 0.92) |
+| Overture con `confidence` < 0.5 o sin `taxonomy` | pendiente; nunca excluido solo por confianza | «Juan Ramirez Te Informa» (0.08, sin taxonomía) |
+| Templos sin respaldo patrimonial | pendiente | «PARROQUIA SAN AGUSTIN», «IGLESIA VIDA VICTORIOSA» (DENUE 813210) |
+| Número de empleados | nunca es criterio | 86% de los registros de ocio del DENUE tienen de 0 a 5 personas |
+
+Medición previa con estas reglas: el DENUE de la zona daría 3,868 registros recomendables, 1,361 contextuales, 1,040 pendientes y 589 excluidos. Overture daría 9,637 registros mapeados y 624 excluidos.
+
+#### Campos
+
+**Comunes** (un registro normalizado por registro de fuente, sin fusionar):
+
+| Campo | Contenido | Origen |
+|---|---|---|
+| `id` | `<fuente>:<id externo>` | DENUE `ID`; Overture `id` (GERS); OSM `type/id`; SIC `<tabla>:<tabla>_id` |
+| `fuente`, `fuente_edicion`, `fecha_consulta`, `fecha_fuente` | Procedencia y vigencia | `FECHA_ALTA`, `sources[].update_time`, `timestamp`, `fecha_mod` |
+| `nombre`, `nombre_generico` | Nombre tal cual y marca de nombre genérico | — |
+| `categoria_original` | `{codigo, etiqueta}` sin alterar | `CODIGO_ACT`/`NOMBRE_ACT`; `taxonomy.primary` + `hierarchy`; etiqueta OSM; tabla SIC |
+| `categoria`, `subcategoria`, `intereses[]` | Según las tablas anteriores | — |
+| `actividades[]` | `{clave, tipo, evidencia}`; `tipo` es `inferida` o `explicita` | Ej.: OSM `sport=soccer` → `practicar_futbol`, explícita |
+| `estado_uso`, `motivo_estado` | `recomendable` / `contextual` / `pendiente` / `excluido` y su regla | — |
+| `lat`, `lon` | WGS84 | OSM: nodo o `center` |
+| `municipio_cve` | `CVE_MUN` asignado por polígono INEGI en la normalización | Marco Geoestadístico ed. 2026 |
+| `municipio_fuente` | Texto original | `MUNICIPIO`, `addresses[].locality`, área de la consulta OSM, `nom_mun` |
+| `direccion` | Texto libre y, si existen, calle, número, colonia y CP | — |
+| `telefonos[]`, `sitio_web`, `redes[]` | Contacto comercial tal cual | — |
+| `horario_fuente` | Texto original, sin interpretar | Solo OSM `opening_hours` (2.2%) |
+| `licencia`, `atribucion` | Por fuente | INEGI, SIC, ODbL, CDLA/Apache/CC0 según `sources[].license` |
+| `extra` | Campos específicos de la fuente (tabla siguiente) | — |
+
+Los correos no se conservan: no se usan en la interfaz y en el SIC algunos son personales.
+
+**Específicos útiles** (dentro de `extra`):
+
+| Fuente | Campos |
+|---|---|
+| DENUE | `CLEE`, `RAZ_SOCIAL` (identifica cadenas, p. ej. «EXHIBIDORA MEXICANA CINEPOLIS»), `PER_OCU`, `TIPOUNIECO`, `TIPOCENCOM`/`NOM_CENCOM` (plaza o mercado), `CVE_LOC`/`LOCALIDAD` |
+| Overture | `confidence`, `operating_status`, `basic_category`, `taxonomy.alternates`, `brand`, `sources[]` (dataset, `record_id`, licencia) |
+| OSM | `opening_hours`, `fee`, `charge`, `access`, `sport`, `cuisine`, `surface`, `lit`, `wheelchair`, `wikidata`, `version` |
+| SIC | `link_sic`, `adscripcion`, `museo_tematica_n1`, `museo_tipo_de_propiedad`, `teatro_aforo`, `teatro_tipo_escenario`, `comp_cine_npantallas`, redes (`facebook`, `instagram`) |
+
+#### Formato de los archivos normalizados
+
+- Un archivo por fuente y edición, sin fusionar: `data/normalized/<fuente>/<fuente>_<edicion>.ndjson`. Es JSON Lines en UTF-8, con un registro por línea y el esquema común de esta sección. Es el formato principal.
+- Copia complementaria `<fuente>_<edicion>.csv` (UTF-8 con BOM, listas unidas con ` | `) para inspección manual; no se genera JSON convencional.
+- Junto a cada uno, `<fuente>_<edicion>.resumen.json` con conteos por categoría, estado y motivo (incluidos los registros no emitidos) y el hash del archivo crudo de origen.
+- Se emiten los registros mapeados y los excluidos por una regla explícita (con `motivo_estado`), para que la exclusión sea revisable. Los sectores no mapeados solo se cuentan.
+- `data/normalized/` no se versiona (derivado y regenerable); se añade a `.gitignore` al crear el primer normalizador.
+- La deduplicación entre fuentes y la importación a PostgreSQL quedan fuera de estos archivos.
+
 ## 4. Motor de recomendaciones
 
 Pipeline en [PROYECTO.md §9](../PROYECTO.md#9-motor-de-recomendaciones-e-ia) **[C]**: validar → candidatos → combinaciones acotadas (greedy con semillas/plantillas; eventos de hora fija como anclas) → rutas → cálculo de costo y tiempo en código → puntuación y deduplicación → IA opcional → revalidación.
@@ -107,4 +238,7 @@ Formato ligero: fecha, decisión, estado, motivo. Añadir al final; no reescribi
 | 2026-12-05 | Intereses de selección múltiple que priorizan sin restringir; «Sorpréndeme» por defecto | [C] | Aprobado por el usuario; PRODUCTO.md §2.4. Sustituye «categorías opcionales» de PROYECTO.md §3 |
 | 2026-12-05 | Catálogo amplio: conservar lo potencialmente útil; excluir solo lo que no aporta valor o no es accesible al público | [C] | Aprobado por el usuario; sustituye «categorías relacionadas con ocio» de PROYECTO.md §7.1 |
 | 2026-12-05 | Sin perfiles de gustos, embeddings ni aprendizaje del comportamiento | [C] | Aprobado por el usuario |
-| 2026-12-05 | Estados de uso del lugar: recomendable, solo con interés afín, requiere datos | [P] | PRODUCTO.md §3.2; validar en la tarea de categorías |
+| 2026-12-05 | Estados de uso del lugar: recomendable, solo con interés afín, requiere datos | Sustituida | Ver la entrada siguiente |
+| 2026-12-05 | Estados de uso: recomendable, contextual, pendiente de validación, excluido del catálogo utilizable; atributo simple, no filtro rígido por interés | [C] | Aprobado por el usuario; PRODUCTO.md §3.2 |
+| 2026-12-05 | Casos de catálogo: semifijos identificables, deporte, panaderías, dulcerías, librerías y templos se conservan; parques sin nombre pendientes; salones solo con actividad pública; sin hospedaje en el MVP; sin casinos ni apuestas | [C] | Aprobado por el usuario; PRODUCTO.md §3.2 |
+| 2026-12-05 | Especificación del catálogo: vocabulario, correspondencias, campos y formato NDJSON por fuente | [C] | Aprobada por el usuario; §3.1. Incluye: templos pendientes salvo respaldo verificable, palabras del nombre → pendiente, playas y spas ambiguos de Overture pendientes, actividades `inferida`/`explicita`, CSV complementario |

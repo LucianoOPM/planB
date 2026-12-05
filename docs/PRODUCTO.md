@@ -83,7 +83,7 @@ Las reglas completas están en [PROYECTO.md §6](../PROYECTO.md#6-reglas-de-nego
 | Intereses | Intereses de [§2.4](#24-intereses-del-usuario-c) que el lugar puede satisfacer | Varios | Comer algo, Salir de noche |
 | Actividades | Lo que realmente se puede hacer ahí | Varias | Comer; ver el atardecer en terraza |
 
-El vocabulario de categorías normalizadas y la correspondencia con intereses y actividades se definen en la tarea de categorías y campos **[?]**.
+El vocabulario de categorías normalizadas, la correspondencia con las fuentes, los intereses y los campos se proponen en [ARQUITECTURA.md §3.1](ARQUITECTURA.md#31-especificación-del-catálogo-c) **[C]**.
 
 **Selección: catálogo amplio [C].**
 
@@ -92,15 +92,25 @@ El vocabulario de categorías normalizadas y la correspondencia con intereses y 
 - Conservar no implica recomendar: un lugar puede quedar en el catálogo sin recomendarse por defecto o hasta completar información.
 - Los archivos crudos se conservan completos, sin importar los filtros posteriores.
 
-**Estado de uso de un lugar conservado [P]:**
+**Estado de uso [C].** Es un atributo simple del lugar, no un mecanismo aparte. Ningún estado es un filtro rígido ligado a los intereses.
 
-| Estado | Uso | Ejemplos orientativos |
+| Estado | Uso | Ejemplos |
 |---|---|---|
-| Recomendable | Puede aparecer en cualquier plan, incluido «Sorpréndeme» | Restaurante, parque, museo, cine |
-| Solo con interés afín | Aparece solo si el usuario elige un interés que lo cubre | Gimnasio (Hacer deporte), librería (Ir de compras, Arte y cultura) |
-| Requiere datos | Conservado, pero no se usa hasta tener los datos mínimos (nombre real, acceso público confirmado, precio u horario según el caso) | Puesto semifijo con nombre genérico, club deportivo de acceso no verificado |
+| Recomendable | Candidato en cualquier plan, incluido «Sorpréndeme» | Restaurante, parque, museo, cine |
+| Contextual | También puede aparecer en «Sorpréndeme» cuando resulta relevante para el plan (por ejemplo, una panadería junto a un paseo); con un interés afín gana prioridad | Gimnasio, panadería, dulcería, librería, instalación deportiva |
+| Pendiente de validación | Conservado, pero no se usa en planes hasta validarlo | Nombre genérico, parque sin nombre, coordenadas dudosas, templo sin respaldo patrimonial |
+| Excluido del catálogo utilizable | No se usa; el registro sigue en los archivos crudos | Hospedaje, casinos y apuestas |
 
-**Exclusión orientativa [P]:** registros sin relación con el ocio, como oficinas, industria o servicios profesionales. También quedan fuera las actividades no accesibles al público, como comedores para empresas (SCIAN 722310) o equipos deportivos profesionales como organización, y las que no aportan valor al producto, como la venta de lotería (713291). Casos dudosos que se deciden en la tarea de categorías **[?]**: salones de fiestas (531113), hospedaje (721xxx) y puestos semifijos. Los puestos semifijos se evalúan por nombre, características y utilidad, nunca solo por tamaño. Tampoco se descarta un establecimiento solo por su número de empleados, ni un registro de Overture solo por su puntuación de confianza.
+**Casos decididos [C]:**
+
+- Se conservan los puestos semifijos identificables, los gimnasios e instalaciones deportivas, y las panaderías, dulcerías y librerías.
+- Los templos se conservan como candidatos de interés cultural o turístico.
+- Los parques sin nombre quedan pendientes de validación.
+- Los salones de fiestas solo se consideran cuando exista una actividad accesible al público.
+- El hospedaje queda fuera de las recomendaciones iniciales del MVP.
+- Se excluyen casinos, apuestas, industrias, oficinas y establecimientos claramente ajenos al propósito de la aplicación.
+
+Ningún registro se elimina de los archivos crudos. Tampoco se descarta un establecimiento solo por su número de empleados, ni un registro de Overture solo por su confianza.
 
 ## 4. Criterios de aceptación del producto
 
@@ -126,6 +136,6 @@ Derivados de [PROYECTO.md §12](../PROYECTO.md#12-pruebas-y-criterios-de-aceptac
 | AC-16 | Precios enviados por el cliente | Se ignoran; el servidor recalcula | Unitaria |
 | AC-17 | «Sorpréndeme» (sin intereses) | Planes variados; ningún interés actúa como filtro | Unitaria |
 | AC-18 | Intereses seleccionados | Los candidatos afines puntúan más; los no afines siguen siendo elegibles como complemento | Unitaria |
-| AC-19 | Lugar «solo con interés afín» o «requiere datos» | No aparece en «Sorpréndeme»; el primero aparece si se elige su interés | Unitaria |
+| AC-19 | Estados de uso | Un lugar contextual puede aparecer en «Sorpréndeme» y gana prioridad con su interés; los pendientes y excluidos nunca aparecen en planes | Unitaria |
 
 AC-15 y AC-16 se añaden porque son reglas explícitas de §6.1 y §8.4 sin caso en §12. AC-17 a AC-19 derivan de la decisión de intereses del 2026-12-05 ([§2.4](#24-intereses-del-usuario-c), [§3.2](#32-clasificación-del-catálogo-y-criterios-de-selección)).
