@@ -1,0 +1,2 @@
+# Manifiestos de integridad: siempre LF para que sha256sum -c funcione tras clonar en Windows.
+*.sha256 text eol=lf

@@ -53,6 +53,7 @@ Preparación de datos de fase 0 (desde la raíz; requiere los crudos de `data/ra
 - `bun scripts/deduplicar/main.ts` — detecta coincidencias a partir de `data/normalized/` y escribe `data/deduplication/` (pares y grupos en NDJSON y CSV, `resumen.json`, `REPORTE.md`). No fusiona ni modifica la entrada; idempotente.
 - `bun scripts/consolidar/main.ts` — consolida a partir de `data/normalized/`, `data/deduplication/coincidencias.ndjson` y las excepciones de calidad de `scripts/consolidar/excepciones.ts`, y escribe `data/consolidated/` (catálogo canónico NDJSON y CSV, `excluidos.ndjson`, `correspondencia.ndjson`, `no_consolidadas` NDJSON y CSV, `osm/` independiente, `resumen.json`, `REPORTE.md`). Valida IDs, procedencia, conteos e integridad de la entrada; idempotente.
 - `bun test tests/` — pruebas de reglas críticas (normalización, detección de coincidencias y consolidación).
+- `sha256sum -c data/MANIFIESTO.sha256` y `sha256sum -c data/RESPALDOS.sha256` — verifican los datos no versionados y los volcados de PostgreSQL; restauración en [docs/RESPALDOS.md](docs/RESPALDOS.md). Regenerar el manifiesto solo al cerrar un hito que cambie los datos.
 
 Entorno del equipo de desarrollo: Windows, Bun, Node, Docker y Git disponibles. **No hay Python**: no usar scripts `.py`.
 

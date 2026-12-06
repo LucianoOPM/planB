@@ -31,4 +31,4 @@ Monolito modular: Astro (modo servidor) + islas React, TypeScript estricto, Bun 
 
 ## Arranque local
 
-PostgreSQL en Docker y scripts con Bun: copiar `.env.example` a `.env` y cambiar la contraseña; luego `bun install`, `bun run db:up`, `bun run db:migrate` (incluye los datos de referencia) y `bun run db:import` (requiere `data/consolidated/`, no versionado). Detalle en [AGENTS.md](AGENTS.md#comandos); licencias de los datos en [docs/LICENCIAS.md](docs/LICENCIAS.md).
+PostgreSQL en Docker y scripts con Bun: copiar `.env.example` a `.env` y cambiar la contraseña; luego `bun install`, `bun run db:up`, `bun run db:migrate` (incluye los datos de referencia) y `bun run db:import` (requiere `data/consolidated/`, no versionado). Detalle en [AGENTS.md](AGENTS.md#comandos); licencias de los datos en [docs/LICENCIAS.md](docs/LICENCIAS.md); respaldos, verificación SHA-256 y restauración en [docs/RESPALDOS.md](docs/RESPALDOS.md).
