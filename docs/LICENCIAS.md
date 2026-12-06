@@ -7,12 +7,13 @@ Verificado el 2026-12-05 en las páginas oficiales enlazadas. Las mismas condici
 | Fuente | Licencia | Uso local (importación) | Antes de publicar o distribuir |
 |---|---|---|---|
 | DENUE (INEGI) | [Términos de Libre Uso de la Información del INEGI](https://www.inegi.org.mx/inegi/terminos.html) | Permitido, incluso comercial | Citar «Fuente: INEGI, …» con producto y fecha; conservar metadatos; informar que los datos fueron transformados y que INEGI no los respalda. |
-| SIC (Secretaría de Cultura) | [Uso de los datos del SIC](https://sic.cultura.gob.mx/datos.php): uso libre, incluso comercial, citando la fuente | Permitido | Citar el conjunto, «Sistema de Información Cultural/Secretaría de Cultura» y la fecha de consulta. |
+| SIC (Secretaría de Cultura) | [Uso de los datos del SIC](https://sic.cultura.gob.mx/datos.php): uso libre, incluso comercial, citando la fuente | Permitido | Citar el conjunto, «Sistema de Información Cultural/Secretaría de Cultura» y la fecha de consulta. Incluye las fichas de las que se importaron 25 horarios y 7 precios (`opening_hours` y `prices`, con la URL y la fecha de modificación de cada ficha). |
+| All The Places (horarios de cadenas, como fuente propia del enriquecimiento) | [CC0-1.0](https://creativecommons.org/publicdomain/zero/1.0/) | Permitido: 16 horarios de sucursales asociadas con registros del catálogo; no es una fuente de lugares | Ninguna obligatoria; se cita por transparencia (`data_sources.attribution`). |
 | Overture Places | Sin licencia de tema: cada registro conserva la de sus datasets ([atribución de Overture](https://docs.overturemaps.org/attribution/)); Places no incluye datos de OpenStreetMap | Permitido | Por dataset (ver abajo). Citar a Overture es opcional. |
 | · Meta, Microsoft, Uberall, OpenTravel | [CDLA-Permissive-2.0](https://cdla.dev/permissive-2-0/) | Permitido | Al compartir los **datos**, incluir el texto de la licencia. Sin obligaciones sobre los resultados. Overture pide acreditar al proveedor. |
 | · Foursquare (43 registros) | [Apache-2.0](https://www.apache.org/licenses/LICENSE-2.0) | Permitido | Incluir copia de la licencia, indicar los cambios y conservar el [NOTICE de Foursquare](https://opensource.foursquare.com/places-notice-txt/) (en archivos planos, el NOTICE.txt; en APIs, en la documentación). |
 | · AllThePlaces (11 registros) | [CC0-1.0](https://creativecommons.org/publicdomain/zero/1.0/) | Permitido | Ninguna obligatoria. |
-| OpenStreetMap | [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/) | Permitido (el uso interno no es uso público) | Mostrar «© OpenStreetMap contributors» con enlace a <https://www.openstreetmap.org/copyright> e indicar ODbL. El uso público de una base derivada exige ODbL y ofrecer la base o sus cambios; las obras producidas requieren aviso. |
+| OpenStreetMap | [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/) | Permitido (el uso interno no es uso público) | Mostrar «© OpenStreetMap contributors» con enlace a <https://www.openstreetmap.org/copyright> e indicar ODbL. Alcanza al horario OSM importado (1 en `opening_hours`, asociado a `osm_places`). El uso público de una base derivada exige ODbL y ofrecer la base o sus cambios; las obras producidas requieren aviso. |
 
 ## Datos de terceros en este repositorio
 
@@ -27,7 +28,7 @@ Revisión del 2026-12-05, sobre los archivos versionados y todo el historial de 
 | Consumo de referencia calculado para 6 establecimientos | `docs/VIABILIDAD.md` §11.4 | Cálculo propio a partir de menús publicados; no se versiona ningún menú ni lista de platillos |
 | Conteos de horarios de cadenas | `docs/VIABILIDAD.md` §11 | All The Places (CC0-1.0); no se versiona ningún dato suyo |
 
-Las pruebas (`tests/`) usan solo datos sintéticos. El texto de las licencias y la información de los proveedores pertenecen a sus autores; este repositorio no les aplica ninguna licencia propia.
+El enriquecimiento normalizado (`data/enrichment/`) y las cachés de la investigación (`research/samples/`) no se versionan. Las pruebas (`tests/`) usan solo datos sintéticos. El texto de las licencias y la información de los proveedores pertenecen a sus autores; este repositorio no les aplica ninguna licencia propia.
 
 ### Atribución
 

@@ -516,3 +516,70 @@ Segunda fase del enriquecimiento ([ROADMAP §0.2](ROADMAP.md#02-plan-de-implemen
 - Tablas de horarios, precios y eventos con columna de registro de origen y clave foránea `ON DELETE RESTRICT` hacia `place_sources.record_id` u `osm_places.record_id` (dos columnas opcionales con `CHECK` de exclusividad, como ya prevé §3 de ARQUITECTURA para referencias polimórficas).
 - Eventos sin lugar del catálogo: ubicación propia, sin clave foránea obligatoria.
 - Añadir una prueba de importación con las tablas reales en cuanto existan.
+
+## 14. Fases 3 a 5: almacenamiento, normalización e importación del enriquecimiento (2026-12-05)
+
+Fases 3 (almacenamiento), 4 (integraciones de All The Places y SIC, en su forma manual) y 5 (referencias económicas, solo la estructura) del [ROADMAP §0.2](ROADMAP.md#02-plan-de-implementación-del-enriquecimiento), ejecutadas en las etapas operativas 3.1–3.7. Diseño en [ARQUITECTURA.md §3](ARQUITECTURA.md#enriquecimiento-horarios-precios-y-eventos-c). Nada de lo no confirmado entró: ni eventos, ni menús, ni sitios oficiales, ni portales municipales.
+
+### 14.1 Almacenamiento
+
+Dos migraciones nuevas (5 en total): `*_enriquecimiento` (tablas `opening_hours`, `prices`, `events`, tipos `price_kind` y `price_unit`, `data_sources.enrichment_refresh_days`) y `*_seed-enrichment-sources` (All The Places como proveedor CC0 y frecuencias de 30 días para All The Places y SIC). Todas las restricciones de integridad están en la base y probadas en `tests/enriquecimiento.test.ts`.
+
+### 14.2 Normalización
+
+`bun run enriquecer:normalizar` convierte las cachés de la investigación y los horarios OSM del catálogo en filas con las columnas de las tablas, en `data/enrichment/` (no versionado), con un informe de cada decisión. La fecha de comprobación es la de la descarga real (`OBTENIDO.json`, regenerable con `bun run enriquecer:obtenido` desde el registro de la propia descarga), no la de la ejecución. Idempotente: dos corridas dan archivos idénticos.
+
+| Fuente | Entrada | Resultado |
+|---|---|---|
+| All The Places (corrida 2026-11-28) | 26 spiders de giros de Plan B; 30 sucursales en la zona, 27 con horario | 16 horarios asociados |
+| SIC (fichas de 57 registros) | 25 fichas con «Horarios y costos» | 25 horarios y 7 precios publicados (4 museos) |
+| OSM | 2 elementos con `opening_hours` | 1 horario; «mi casa» (`osm:node/13821613714`) descartado |
+
+**Asociación de All The Places** (`scripts/enriquecer/coincidencia.ts`): se prioriza la precisión sobre la cobertura. Una sucursal se asocia a un lugar solo con un único candidato, nombre equivalente (≥ 0.75), ninguna contradicción (teléfono distinto, calle o número distintos) y alguna de estas pruebas: teléfono y dirección (≤ 500 m, por si las coordenadas del catálogo están corridas), teléfono (≤ 300 m, dirección sin dato), dirección y código postal (≤ 150 m) o nombre casi idéntico a ≤ 25 m sin ningún dato contrario. Resultado de las 26 sucursales evaluadas: 16 confiables (10 por teléfono y dirección, 5 por dirección, 1 por proximidad: Domino's 12361, aceptada por el usuario), 4 ambiguas, 6 sin coincidencia; otra, con dirección de Cabo San Lucas y coordenadas de Altamira, se descarta antes. Los umbrales experimentales de la investigación (150 m y similitud 0.6) habrían dado 23 y aceptaban casos con calle o número distintos o un lugar equivocado. Los duplicados sin fusionar del catálogo provocan parte de las ambigüedades; no se resolvieron.
+
+**Descartes (15):** 4 ambiguas, 6 sin coincidencia, 3 sin horario y 1 con dirección fuera de la zona (All The Places), y 1 registro excluido (OSM). Detalle en `data/enrichment/descartes.ndjson`.
+
+### 14.3 Importación
+
+`bun run enriquecer:importar` (`scripts/enriquecer/importar.ts`) es manual e independiente de `db:import`. Valida antes de escribir: archivos requeridos, formato (un archivo truncado se rechaza con su línea), conteos total y por fuente contra `resumen.json` (vacío solo si el resumen declara cero), horarios con `validarSemana`, importes enteros en centavos, unidad, moneda, condición, fechas (no futuras y coherentes con la adquisición declarada), fuentes autorizadas por tipo de dato, destino único, claves repetidas y eventos (solo se admite la ausencia declarada). Dentro de una transacción comprueba que las fuentes estén en `data_sources` y que cada registro de origen exista, e inserta o actualiza. Reglas de actualización: [ARQUITECTURA.md §3](ARQUITECTURA.md#enriquecimiento-horarios-precios-y-eventos-c). Informa la base efectiva y admite `--base=<nombre>`. Pruebas: `tests/enriquecer.test.ts` (19, normalización) y `tests/enriquecer-importar.test.ts` (27, de ellas 7 en PostgreSQL).
+
+### 14.4 Importación en la base de desarrollo
+
+1. Comprobado antes: base `hangout`, 5 migraciones, 14,342 / 15,974 / 357 y las tres tablas vacías.
+2. Respaldo previo `data/respaldos/hangout_antes_importar-enriquecimiento_2026-12-05.dump` (sumas en `data/RESPALDOS.sha256`), restaurado de prueba en una base temporal (después eliminada).
+3. `bun run enriquecer:importar -- --base=hangout`: 42 horarios y 7 precios insertados; una segunda corrida, 0 inserciones y 0 actualizaciones.
+4. Después: mismos conteos del catálogo y huella (md5 de las filas) idéntica a la del respaldo previo en `places`, `place_sources`, `osm_places` y `data_sources`; sin asociaciones huérfanas ni restricciones sin validar; sin datos sintéticos; todas las observaciones con `checked_on` 2026-12-05 (la descarga) y `source_date` de la fuente. Respaldo posterior `hangout_enriquecimiento-importado_2026-12-05.dump`.
+
+### 14.5 Cobertura real (PostgreSQL, `bun run enriquecer:cobertura`)
+
+Observaciones son filas; lugares únicos, establecimientos distintos.
+
+| Catálogo | Lugares | Recomendables | Obs. horarios | Lugares con horario | Recomend. con horario | % | Obs. precios | Lugares con precio | Recomend. con precio | % |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| Principal | 14,342 | 7,231 | 41 | 41 | 21 | 0.29 | 7 | 4 | 4 | 0.06 |
+| OSM | 357 | 159 | 1 | 1 | 1 | 0.63 | 0 | 0 | 0 | 0.00 |
+| Total | 14,699 | 7,390 | 42 | 42 | 22 | 0.30 | 7 | 4 | 4 | 0.05 |
+
+| Tipo | Fuente | Observaciones | Lugares únicos |
+|---|---|---:|---:|
+| Horarios | All The Places | 16 | 16 |
+| Horarios | OSM | 1 | 1 |
+| Horarios | SIC | 25 | 25 |
+| Precios | SIC | 7 | 4 |
+
+Recomendables con horario por municipio: Tampico 15 de 3,692; Ciudad Madero 4 de 2,045; Altamira 3 de 1,653. Por categoría: cultura 5 de 37 (13.51 %) y 4 con precio, patrimonio 1 de 26, comida 13 de 5,921, café y postres 2 de 707, aire libre 1 de 267; sin cobertura vida nocturna, compras ni entretenimiento. Eventos disponibles: 0. Referencias económicas: 0.
+
+La cobertura es baja por la muestra disponible, no por el procedimiento; se acepta (el catálogo es un recurso y lo desconocido sigue siendo recomendable con la incertidumbre visible).
+
+### 14.6 Licencias y procedencia
+
+Revisión de lo importado: All The Places (CC0-1.0, 16 horarios), SIC (uso libre citando la fuente, 25 horarios y 7 precios) y OSM (ODbL 1.0, 1 horario, solo en el catálogo OSM). Las tres fuentes tienen su licencia en `data_sources` y cada fila su URL, `source_date` y `checked_on`. El repositorio no contiene ningún dato importado (`data/` y `research/samples/` están ignorados). Obligaciones al publicar: [LICENCIAS.md](LICENCIAS.md).
+
+### 14.7 Limitaciones
+
+- Cobertura: 22 de 7,390 recomendables con horario y 4 con precio. Sin eventos ni referencias económicas.
+- Las observaciones llevan `original_text` y `checked_on` de la observación; los días conservados de observaciones anteriores pueden no estar en el texto (ver ARQUITECTURA §3).
+- Los duplicados del catálogo sin fusionar dejan 4 sucursales ambiguas; «mi casa» sigue en el catálogo OSM como problema de calidad pendiente.
+- La regla de teléfono y dirección acepta hasta 500 m (Domino's 11101 a 342 m); es la más permisiva.
+- Los precios del SIC proceden de una lista transcrita y revisada a mano; si una ficha cambia, el precio se descarta hasta revisarlo.
+- La adquisición no está automatizada: las cachés vienen de la investigación y se regeneran con sus scripts (`research/enriquecimiento/atp.ts` y `sic_fichas.ts`, con red). La tarea programada (fase 6) sigue pendiente.

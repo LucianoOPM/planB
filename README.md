@@ -6,7 +6,7 @@ Da recomendaciones, no garantías: cada plan incluye alternativas compatibles pa
 
 ## Estado
 
-**Datos y base de datos completados.** Catálogo consolidado de lugares (DENUE, Overture y SIC; OSM aparte) importado en PostgreSQL con Drizzle, con migraciones y datos de referencia versionados. Aún no hay interfaz web, endpoints ni motor de recomendaciones. Adquisición experimental de precios, horarios y eventos cerrada y aprobada; implementación del enriquecimiento en curso (fases 1, calidad del catálogo, y 2, protección de identificadores, cerradas y aprobadas). Ver [docs/ROADMAP.md](docs/ROADMAP.md).
+**Datos y base de datos completados.** Catálogo consolidado de lugares (DENUE, Overture y SIC; OSM aparte) importado en PostgreSQL con Drizzle, con migraciones y datos de referencia versionados. Aún no hay interfaz web, endpoints ni motor de recomendaciones. El enriquecimiento (horarios y precios publicados) está almacenado, normalizado e importado en forma manual: 42 horarios y 7 precios, con procedencia y fecha de comprobación; sin eventos ni referencias económicas validadas, y la tarea programada de actualización sigue pendiente. La base está lista para comenzar el desarrollo funcional. Ver [docs/ROADMAP.md](docs/ROADMAP.md) y [docs/VIABILIDAD.md §14](docs/VIABILIDAD.md#14-fases-3-a-5-almacenamiento-normalización-e-importación-del-enriquecimiento-2026-12-05).
 
 ## Alcance
 
@@ -32,4 +32,31 @@ Monolito modular: Astro (modo servidor) + islas React, TypeScript estricto, Bun 
 
 ## Arranque local
 
-PostgreSQL en Docker y scripts con Bun: copiar `.env.example` a `.env` y cambiar la contraseña; luego `bun install`, `bun run db:up`, `bun run db:migrate` (incluye los datos de referencia) y `bun run db:import` (requiere `data/consolidated/`, no versionado). Detalle en [AGENTS.md](AGENTS.md#comandos); licencias de los datos en [docs/LICENCIAS.md](docs/LICENCIAS.md); respaldos, verificación SHA-256 y restauración en [docs/RESPALDOS.md](docs/RESPALDOS.md).
+Requisitos: [Bun](https://bun.sh) (la versión de `@types/bun` en `package.json`), Docker y Git. Los comandos funcionan en PowerShell o Git Bash desde la raíz del repositorio. **Un clon limpio no contiene los datos** (`data/` y `research/samples/` no se versionan): los pasos 4 a 8 los necesitan; sin ellos, ver «Si no tienes los datos locales».
+
+1. **Variables de entorno.** `Copy-Item .env.example .env` (en Git Bash, `cp .env.example .env`) y cambiar la contraseña en `POSTGRES_PASSWORD`, `DATABASE_URL` y `TEST_DATABASE_URL`. `DATABASE_URL` apunta a la base de desarrollo (`hangout`) y `TEST_DATABASE_URL` a otra base aislada (`hangout_test`); las pruebas se niegan a correr si su nombre no termina en `_test`. `.env` está ignorado por Git.
+2. **PostgreSQL.** `bun install`, `bun run db:up` (Docker, espera al healthcheck) y, una sola vez, `bun run db:test:create`.
+3. **Migraciones.** `bun run db:migrate`: esquema, datos de referencia y fuentes (5 migraciones).
+4. **Catálogo base.** `bun run db:import` (requiere `data/consolidated/`; se genera con `scripts/consolidar/main.ts` o se restaura desde un respaldo, ver [docs/RESPALDOS.md](docs/RESPALDOS.md)). Es una carga inicial: con la base ya poblada exige `-- --reconstruir`.
+
+### Enriquecimiento (horarios y precios)
+
+Es manual, independiente de `db:import` y no debe ejecutarse antes del paso 4. Cada comando tiene sus requisitos:
+
+| Paso | Comando | Requiere | Produce |
+|---|---|---|---|
+| 5. Archivos locales | (ya existentes) | `data/consolidated/`, `data/normalized/osm/osm_*.ndjson` y la caché de la investigación: `research/samples/enriquecimiento/atp/atp_zona.ndjson`, `sic/sic_fichas.ndjson`, `cache/atp/*.geojson` y `cache/sic/*.html` | — |
+| 6. Fechas de adquisición | `bun run enriquecer:obtenido` | Los dos `.ndjson` de arriba (registro de la descarga) | `cache/atp/OBTENIDO.json` y `cache/sic/OBTENIDO.json`; falla si la fecha registrada no es única. Nunca crea una fecha nueva |
+| 7. Normalizar | `bun run enriquecer:normalizar` | Pasos 4 a 6 | `data/enrichment/` (`opening_hours.ndjson`, `prices.ndjson`, `descartes.ndjson`, `resumen.json`, `REPORTE.md`); idempotente, sin tocar PostgreSQL |
+| 8. Importar | `bun run enriquecer:importar -- --base=hangout` | Catálogo importado (el mismo con el que se normalizó), migraciones y `data/enrichment/` | Filas en `opening_hours` y `prices`; informa la base efectiva y un resumen. Repetirlo no cambia nada |
+
+`--base=<nombre>` hace que el importador se niegue a escribir si la conexión apunta a otra base. Reprocesar una caché **no renueva** `checked_on`: solo una descarga nueva (los scripts con red de `research/enriquecimiento/`, `atp.ts` y `sic_fichas.ts`, registran su fecha) seguida del paso 6 produce fechas más recientes.
+
+**Si no tienes los datos locales.** Sin las cachés o `data/enrichment/`, el catálogo funciona igual: los lugares quedan sin horario ni precio (desconocido, nunca cerrado ni gratuito). Opciones: restaurar un respaldo de PostgreSQL que ya los incluya (`hangout_enriquecimiento-importado_*.dump`, ver [docs/RESPALDOS.md](docs/RESPALDOS.md)), o regenerar las cachés con los scripts de la investigación (requieren red y `data/consolidated/`; índice en [research/enriquecimiento/LEEME.md](research/enriquecimiento/LEEME.md)) y repetir los pasos 6 a 8. `bun run enriquecer:importar` falla sin escribir nada si faltan archivos, están truncados o no coinciden con `resumen.json`.
+
+### Inspección y pruebas
+
+9. **Inspeccionar la base.** `docker compose exec db psql -U hangout -d hangout` (usuario y base de tu `.env`); por ejemplo `select source_id, count(*) from opening_hours group by 1;`. `bun run enriquecer:cobertura` imprime la cobertura real (observaciones frente a lugares únicos, por fuente, municipio y categoría) y `bunx drizzle-kit push --explain` comprueba que la base coincide con el esquema.
+10. **Pruebas.** `bun run typecheck` y `bun run test` (las de PostgreSQL usan `TEST_DATABASE_URL` y se omiten si no está definida).
+
+Detalle de comandos en [AGENTS.md](AGENTS.md#comandos); licencias de los datos en [docs/LICENCIAS.md](docs/LICENCIAS.md); respaldos, verificación SHA-256 y restauración en [docs/RESPALDOS.md](docs/RESPALDOS.md).
