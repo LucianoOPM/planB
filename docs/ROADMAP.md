@@ -17,7 +17,7 @@ Este documento es la fuente de verdad del **estado**, las **fases de implementac
 | Implementación del enriquecimiento, fase 2: protección de identificadores y asociaciones | **Cerrada y aprobada** (2026-12-05). Catálogo corregido de la fase 1 importado en la base de desarrollo |
 | Implementación del enriquecimiento, fases 3 a 5 y 7: almacenamiento, normalización e importación manual de horarios y precios | **Cerradas técnicamente** (2026-12-05); sin cobertura ampliada, sin eventos, sin referencias económicas validadas y sin tarea programada. Resultados en [VIABILIDAD.md §14](VIABILIDAD.md#14-fases-3-a-5-almacenamiento-normalización-e-importación-del-enriquecimiento-2026-12-05); pendientes en [§0.3](#03-pendientes-del-enriquecimiento) |
 | Planificación funcional, técnica y visual del MVP | **Aprobada y consolidada en la documentación** (2026-12-06): [PROYECTO.md](../PROYECTO.md), [PRODUCTO.md](PRODUCTO.md), [ARQUITECTURA.md](ARQUITECTURA.md) y [DESIGN.md](DESIGN.md). La parte de la prueba técnica de compatibilidad (desechable, ya eliminada) está registrada en [ARQUITECTURA §2.2](ARQUITECTURA.md#22-runtime-dependencias-y-despliegue-c) |
-| Implementación del MVP | **En curso.** [F1](#f1-fundaciones-de-la-aplicación) y [F2](#f2-cobertura-geográfica-y-acceso-a-datos) implementadas y verificadas (2026-12-06). No existen planificador, Actions ni motor de recomendaciones; F3 requiere la aprobación del usuario |
+| Implementación del MVP | **En curso.** [F1](#f1-fundaciones-de-la-aplicación), [F2](#f2-cobertura-geográfica-y-acceso-a-datos) y [F3](#f3-motor-evaluación) implementadas y verificadas (2026-12-06). No existen generación de planes, Actions ni interfaz del planificador; F4 requiere la aprobación del usuario |
 
 Las fases del enriquecimiento ([§0.2](#02-plan-de-implementación-del-enriquecimiento)) están aprobadas como planificación y se ejecutan una a una, con aprobación entre fases; **no se retoman** mientras no exista una necesidad concreta del MVP. La base de datos queda lista para comenzar el desarrollo funcional (los pendientes de [§0.3](#03-pendientes-del-enriquecimiento) no lo bloquean). Criterios: [PROYECTO.md §6.2, §6.3, §6.5 y §7](../PROYECTO.md#62-precios); frecuencias: [PROYECTO.md §7.2](../PROYECTO.md#72-actualización).
 
@@ -155,10 +155,13 @@ Principios que aplican a todas las fases:
 - **Entregables:** módulos del dominio y su configuración; fixtures sintéticos.
 - **Pruebas:** puras con `bun:test` para AC-01 a AC-04, AC-06 a AC-08, AC-15, AC-16 (recálculo ignorando valores del cliente), AC-20 a AC-22, AC-26 y AC-27 (la parte de cálculo); casos límite de centavos, medianoche, fechas futuras y observaciones contradictorias.
 - **Criterios de aceptación:**
-  - [ ] Los criterios anteriores pasan; ninguna regla depende de Astro, React ni PostgreSQL.
-  - [ ] Un costo desconocido nunca se trata como gratuito ni como excluido; la gratuidad condicionada no se extiende al grupo.
-  - [ ] Los hallazgos no se reducen a una puntuación; sus gravedades están definidas.
-  - [ ] La lista cerrada de «Sin costo previsto» está aprobada por el usuario.
+  - [x] Los criterios anteriores pasan; ninguna regla depende de Astro, React ni PostgreSQL.
+  - [x] Un costo desconocido nunca se trata como gratuito ni como excluido; la gratuidad condicionada no se extiende al grupo.
+  - [x] Los hallazgos no se reducen a una puntuación; sus gravedades están definidas.
+  - [x] La lista cerrada de «Sin costo previsto» está aprobada por el usuario.
+- **Alcance de AC-16:** `evaluar` no recibe precios, costos ni totales, solo lugares cargados por el servidor; el rechazo de datos del cliente se comprueba con el contrato (F5).
+- **Verificación (2026-12-06):** pruebas puras con fixtures sintéticos (`tests/{contexto,economia,horario,evaluar}.test.ts`). Los horarios contradictorios solo se probaron así: el catálogo real no tiene ninguno.
+- **Medición (2026-12-06, `bun scripts/db/medir.ts`; no es un requisito):** cada uno de los 7,431 candidatos como plan de una actividad, a las 12:00 y para dos personas: 13 µs por plan. Costos: 7,288 desconocidos, 139 «Sin costo previsto», 3 publicados y 1 gratuito confirmado. Con $0 resultan válidos 140; con $1,000, todos.
 - **No implementar todavía:** selección, combinación, admisión, memoria, alternativas, IA, proveedores de rutas, eventos, cambios del esquema.
 
 ### F4. Motor: generación
@@ -302,10 +305,12 @@ No bloquean el inicio; se proponen en la fase indicada y requieren aprobación d
 | Definición | Fase |
 |---|---|
 | ~~Qué lugares sirven como puntos de referencia en la búsqueda manual~~ Resuelta en F2 ([PRODUCTO §2.1](PRODUCTO.md#21-generar-planes-flujo-principal-c)) | F2 |
-| Lista cerrada de «Sin costo previsto» y su criterio por fuente (incluido el filtro de clasificación confiable de Overture) | F3 |
-| Fórmula de certeza; tarifas por edad y composición con datos reales | F3 |
+| ~~Lista cerrada de «Sin costo previsto» y su criterio por fuente~~ Resuelta en F3: solo OSM ([PRODUCTO §3.5](PRODUCTO.md#35-economía)) | F3 |
+| ~~Fórmula de certeza~~ Resuelta en F3: conteo de desconocidos, sin fórmula; la aplica F4 | F3 y F4 |
+| Tarifas por edad y composición con datos reales (reglas implementadas; 7 observaciones no permiten calibrarlas) | F9 |
 | Duplicados físicos entre catálogos (no se crea un mecanismo de coincidencias; se mantiene la separación por licencia) | F4 |
-| Duraciones, franjas, límite de madrugada y límite de espera iniciales | F3 y F4 |
+| Calibrar duraciones, franjas y límite de espera (provisionales desde F3); decidir si hace falta un límite de madrugada | F4 |
+| Omitir opcionales ante `tiempo_excedido` o actividades acortadas por el tiempo máximo | F4 |
 | Redondeo de coordenadas (**no aprobado**) y umbral de «pocas actividades cerca» | F5 y F9 |
 | Formato del enlace a mapas externos (Android, iOS y escritorio) y redacción de las etiquetas de confianza | F6 |
 | Tratamiento visual de experiencias que pierden vigencia y de la restauración | F6 y F7 |

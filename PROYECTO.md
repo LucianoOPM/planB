@@ -106,7 +106,7 @@ La cartelera independiente de eventos queda fuera del MVP (decisión del 2026-12
 - Menores: cantidad opcional (nunca mayor que el total de personas); **no excluyen ni penalizan actividades**. Solo afectan a las tarifas aplicables y a los avisos de «Orientado a adultos» o «+18». No se piden edades ni se asume una composición cuando se omite ([PRODUCTO §3.5](docs/PRODUCTO.md#35-economía)).
 - Fecha y hora interpretadas en `America/Monterrey`; almacenar instantes temporales con zona horaria y preservar la fecha local para eventos de día completo.
 - Con «Hoy, desde ahora» se considera el momento actual: no se recomiendan actividades incompatibles con el horario conocido a la hora prevista, sin aplazar en silencio la salida ([PRODUCTO §3.6](docs/PRODUCTO.md#36-tiempo-horarios-y-desplazamiento)).
-- Duración omitida: no asumir tiempo ilimitado ni plan de varios días, ni un valor predeterminado. Proponer experiencias razonables dentro de la fecha elegida y mostrar su duración orientativa. La duración indicada es un máximo, no un objetivo.
+- Duración omitida: no asumir tiempo ilimitado ni plan de varios días, ni un valor predeterminado. Proponer experiencias razonables y mostrar su duración orientativa: la salida empieza en la fecha elegida y puede terminar al día siguiente. La duración indicada es un máximo, no un objetivo.
 - Transporte: sin selector de medio. Los traslados son reservas orientativas del planificador ([§6.3](#63-tiempo-horarios-y-desplazamiento)); «Caminando» es solo una preferencia de proximidad. Nunca se presentan como rutas ni tiempos de viaje confirmados.
 
 ### 6.2 Precios
@@ -116,7 +116,8 @@ Estrategia **híbrida** (aprobada el 2026-12-05). Se admiten, en este orden de p
 1. Precios publicados por fuentes identificables.
 2. Estimaciones específicas de un establecimiento cuando exista evidencia suficiente.
 3. Estimaciones por subcategoría cuando sean razonablemente confiables.
-4. Precio desconocido cuando no exista información suficiente.
+4. Gratuidad inferida por la regla cerrada («Sin costo previsto»), solo sin precio publicado, estimación específica ni referencia por subcategoría.
+5. Precio desconocido cuando no exista información suficiente.
 
 Prioridad por tipo de actividad (aprobada el 2026-12-05): en **gastronomía**, referencias propias por subcategoría respaldadas por muestras locales de precios, expresadas como un consumo de referencia consistente (por ejemplo, plato principal y bebida, combo individual, bebida y postre o porción individual) y distinguiendo consumo presencial y delivery; no se busca el precio individual de cada establecimiento gastronómico. En **actividades recreativas y culturales**, precios específicos publicados del establecimiento o la actividad. Todo precio indica su **unidad de cobro** (persona, entrada, partida, mesa, hora, grupo u otra) y sus condiciones conocidas. No inventar precios cuando no exista evidencia suficiente: se conservan como desconocidos.
 
@@ -336,7 +337,7 @@ Priorizar `bun:test` para funciones puras. No exigir cobertura arbitraria ni una
 | Evento sin fecha conocida | No entra en un plan fechado |
 | Actividad principal con opciones compatibles | Ofrece alternativas compatibles; sin inventarlas para completar una cantidad |
 | Actividades solapadas o traslado imposible | Rechazar combinación |
-| Duración omitida | Generar planes razonables de un día |
+| Duración omitida | Generar planes razonables que empiezan en la fecha elegida |
 | Menores presentes | No excluyen ni penalizan; afectan solo a tarifas aplicables y avisos |
 | Actividad repetida entre planes | Permitida; duplicado exacto rechazado |
 | Actividad bloqueada | Se conserva o se informa imposibilidad |
