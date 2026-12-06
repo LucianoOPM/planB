@@ -8,6 +8,7 @@ Base: [PROYECTO.md §13](../PROYECTO.md#13-roadmap-por-fases). Se trabaja una fa
 |---|---|
 | Preparación de datos de lugares: adquisición, normalización, deduplicación y consolidación | **Cerrada y aprobada** |
 | Base de datos: PostgreSQL, Drizzle, esquema, migraciones con datos de referencia, importación y validación | **Cerrada y aprobada** |
+| Rediseño relacional del modelo de datos (18 tablas y una vista, 2 migraciones iniciales, importadores adaptados, equivalencia semántica demostrada y bases reconstruidas) | **Concluido** (2026-12-06, hito `milestone/relational-data-ready`). Ver [ARQUITECTURA.md §3](ARQUITECTURA.md#3-datos) y [rediseno-equivalencia.md](rediseno-equivalencia.md). Las tareas pospuestas siguen pendientes |
 | Alineación del alcance con la definición de Plan B y auditoría | **Cerrada y aprobada** ([§5](#5-auditoría-de-alcance-2026-12-05)) |
 | Adquisición y enriquecimiento experimental de precios, horarios y eventos | **Cerrada y aprobada** (2026-12-05). Resultados en [VIABILIDAD.md §11](VIABILIDAD.md#11-adquisición-experimental-de-precios-horarios-y-eventos-2026-12-05); decisiones en [§0.1](#01-decisiones-del-cierre-de-la-investigación-c) |
 | Implementación del enriquecimiento, fase 1: calidad del catálogo | **Cerrada y aprobada** (2026-12-05). Ver [§0.2](#02-plan-de-implementación-del-enriquecimiento) y [VIABILIDAD.md §12](VIABILIDAD.md#12-fase-1-calidad-del-catálogo-2026-12-05) |

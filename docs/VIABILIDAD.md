@@ -583,3 +583,7 @@ Revisión de lo importado: All The Places (CC0-1.0, 16 horarios), SIC (uso libre
 - La regla de teléfono y dirección acepta hasta 500 m (Domino's 11101 a 342 m); es la más permisiva.
 - Los precios del SIC proceden de una lista transcrita y revisada a mano; si una ficha cambia, el precio se descarta hasta revisarlo.
 - La adquisición no está automatizada: las cachés vienen de la investigación y se regeneran con sus scripts (`research/enriquecimiento/atp.ts` y `sic_fichas.ts`, con red). La tarea programada (fase 6) sigue pendiente.
+
+## 15. Rediseño relacional del modelo de datos (2026-12-06)
+
+Nota: los conteos y nombres de tablas de las secciones 11 a 14 describen el modelo anterior (5 migraciones, hito `milestone/data-ready`). El 2026-12-06 se rediseñó la persistencia (18 tablas y una vista, 2 migraciones iniciales) sin cambiar los datos ni sus conteos: la equivalencia semántica está en [rediseno-equivalencia.md](rediseno-equivalencia.md) y el modelo vigente en [ARQUITECTURA §3](ARQUITECTURA.md#3-datos). Las conclusiones de viabilidad no cambian.

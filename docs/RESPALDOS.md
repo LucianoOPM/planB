@@ -1,6 +1,6 @@
 # Respaldos del catálogo (hito `milestone/catalog-ready`, 2026-12-05)
 
-Los datos no se versionan (`.gitignore`). Git conserva solo sus sumas SHA-256, para comprobar una copia restaurada:
+Los datos no se versionan (`.gitignore`). Los respaldos son de **tres clases**: del esquema anterior (hito `milestone/catalog-ready` y fases del enriquecimiento, 2026-12-05), anteriores al rediseño relacional (2026-12-06) y del modelo relacional vigente. Git conserva solo sus sumas SHA-256, para comprobar una copia restaurada:
 
 - [data/MANIFIESTO.sha256](../data/MANIFIESTO.sha256): los 173 archivos de `data/raw/`, `data/normalized/`, `data/deduplication/` y `data/consolidated/`.
 - [data/RESPALDOS.sha256](../data/RESPALDOS.sha256): los volcados de PostgreSQL de `data/respaldos/`.
@@ -13,6 +13,16 @@ Los datos no se versionan (`.gitignore`). Git conserva solo sus sumas SHA-256, p
 | `data/respaldos/hangout_antes_importar-enriquecimiento_2026-12-05.dump` | Base de desarrollo antes de importar el enriquecimiento: catálogo del hito, 5 migraciones y las tablas de enriquecimiento vacías (igual contenido que `hangout_fase3-esquema`) |
 | `data/respaldos/hangout_enriquecimiento-importado_2026-12-05.dump` | Base de desarrollo tras `bun run enriquecer:importar`: catálogo idéntico al del hito más 42 horarios y 7 precios (SIC, All The Places y OSM), 0 eventos y 5 migraciones |
 | `data/respaldos/hangout_fase3-esquema_2026-12-05.dump` | Base de desarrollo tras aplicar las 5 migraciones: catálogo idéntico al del hito más las tablas `opening_hours`, `prices` y `events` vacías y las fuentes `alltheplaces` y frecuencias. Restauración comprobada en una base temporal |
+
+**Anteriores al rediseño relacional y del modelo vigente (2026-12-06):**
+
+| Respaldo | Contenido |
+|---|---|
+| `data/respaldos/hangout_antes_rediseno_2026-12-06.dump` | `hangout` justo antes de reconstruirla: **esquema anterior** (5 migraciones `20261205183301_catalogo` … `20261206030305_seed-enrichment-sources`; commit `21e0859`, hito `milestone/data-ready`), 14,342 lugares, 15,974 registros, 357 OSM, 42 horarios, 7 precios. Restauración y contenido comprobados |
+| `data/respaldos/hangout_test_antes_rediseno_2026-12-06.dump` | `hangout_test` antes de reconstruirla: esquema anterior, 5 migraciones y filas sintéticas de pruebas (2 lugares). Restauración y contenido comprobados |
+| `data/respaldos/hangout_modelo-relacional_2026-12-06.dump` | `hangout` con el **modelo relacional vigente**: 18 tablas y una vista, 2 migraciones (`20261206060502_init`, `20261206060505_seed-reference-data`); mismos conteos que el catálogo anterior, con 57,936 procedencias, 19,271 datasets y 253 días y franjas. Restauración y contenido comprobados |
+
+**Recuperar un respaldo histórico.** Un volcado de esquema anterior solo es coherente con el código de su hito: con `git worktree add <ruta> milestone/data-ready` (o el commit indicado) se obtienen las migraciones, el esquema y los importadores que le corresponden; restaurarlo en una base temporal y trabajar desde ese árbol. Con el código actual solo se restauran los del modelo relacional. Los respaldos nunca se eliminan.
 
 Las rutas son relativas a la raíz del repositorio. Copiar `data/raw/`, `data/normalized/`, `data/deduplication/`, `data/consolidated/` y `data/respaldos/` a un medio independiente; `data/raw/` es lo único que no se puede volver a descargar igual (OSM se consulta en vivo, la versión 2026-11-18.0 de Overture puede retirarse y el DENUE se actualiza).
 
@@ -41,7 +51,7 @@ docker compose cp data/respaldos/hangout_catalog-ready_2026-12-05.dump db:/tmp/r
 docker compose exec db sh -c 'dropdb -U "$POSTGRES_USER" --if-exists "$POSTGRES_DB" && createdb -U "$POSTGRES_USER" "$POSTGRES_DB" && pg_restore -U "$POSTGRES_USER" -d "$POSTGRES_DB" --no-owner --exit-on-error /tmp/r.dump && rm /tmp/r.dump'
 ```
 
-Comprobar después con `bunx drizzle-kit push --explain` (sin cambios) y los conteos de la tabla anterior. Alternativa sin volcado: `bun run db:migrate` y `bun run db:import` con `data/consolidated/` restaurado.
+Restaurar sobre la base de desarrollo reemplaza su contenido: úsese `hangout_modelo-relacional_2026-12-06.dump` con el código actual (los demás, según el párrafo anterior). Comprobar después con `bunx drizzle-kit generate` («No schema changes») y los conteos de la tabla anterior. Alternativa sin volcado, la habitual: base vacía, `bun run db:migrate`, `bun run db:import` y `bun run enriquecer:importar -- --base=hangout` con `data/consolidated/` y `data/enrichment/` restaurados.
 
 ## Herramientas para regenerar el catálogo
 

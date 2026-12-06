@@ -11,7 +11,7 @@ Verificado el 2026-12-05 en las páginas oficiales enlazadas. Las mismas condici
 | All The Places (horarios de cadenas, como fuente propia del enriquecimiento) | [CC0-1.0](https://creativecommons.org/publicdomain/zero/1.0/) | Permitido: 16 horarios de sucursales asociadas con registros del catálogo; no es una fuente de lugares | Ninguna obligatoria; se cita por transparencia (`data_sources.attribution`). |
 | Overture Places | Sin licencia de tema: cada registro conserva la de sus datasets ([atribución de Overture](https://docs.overturemaps.org/attribution/)); Places no incluye datos de OpenStreetMap | Permitido | Por dataset (ver abajo). Citar a Overture es opcional. |
 | · Meta, Microsoft, Uberall, OpenTravel | [CDLA-Permissive-2.0](https://cdla.dev/permissive-2-0/) | Permitido | Al compartir los **datos**, incluir el texto de la licencia. Sin obligaciones sobre los resultados. Overture pide acreditar al proveedor. |
-| · Foursquare (43 registros) | [Apache-2.0](https://www.apache.org/licenses/LICENSE-2.0) | Permitido | Incluir copia de la licencia, indicar los cambios y conservar el [NOTICE de Foursquare](https://opensource.foursquare.com/places-notice-txt/) (en archivos planos, el NOTICE.txt; en APIs, en la documentación). |
+| · Foursquare (41 registros del catálogo; 43 en los datos normalizados, de los que 2 se excluyen por ser hospedaje) | [Apache-2.0](https://www.apache.org/licenses/LICENSE-2.0) | Permitido | Incluir copia de la licencia, indicar los cambios y conservar el [NOTICE de Foursquare](https://opensource.foursquare.com/places-notice-txt/) (en archivos planos, el NOTICE.txt; en APIs, en la documentación). |
 | · AllThePlaces (11 registros) | [CC0-1.0](https://creativecommons.org/publicdomain/zero/1.0/) | Permitido | Ninguna obligatoria. |
 | OpenStreetMap | [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/) | Permitido (el uso interno no es uso público) | Mostrar «© OpenStreetMap contributors» con enlace a <https://www.openstreetmap.org/copyright> e indicar ODbL. Alcanza al horario OSM importado (1 en `opening_hours`, asociado a `osm_places`). El uso público de una base derivada exige ODbL y ofrecer la base o sus cambios; las obras producidas requieren aviso. |
 
@@ -40,7 +40,7 @@ El enriquecimiento normalizado (`data/enrichment/`) y las cachés de la investig
 
 ## Separación de OSM
 
-OSM está en su propia tabla (`osm_places`), sin claves hacia el catálogo principal y sin fusión con otras fuentes ([ROADMAP R7](ROADMAP.md)). La ODbL no menciona tablas: que esta separación cuente como base independiente (y no derivada) depende de cómo se usen y combinen los datos al publicar. **Revisión legal pendiente antes de publicar [?].**
+OSM está en sus propias tablas (`osm_places` y `osm_place_activities`; su atribución oficial y la aclaración de capa separada, en `data_sources`), sin claves hacia el catálogo principal y sin fusión con otras fuentes ([ROADMAP R7](ROADMAP.md)). La ODbL no menciona tablas: que esta separación cuente como base independiente (y no derivada) depende de cómo se usen y combinen los datos al publicar. **Revisión legal pendiente antes de publicar [?].**
 
 ## Pendientes antes de publicar [?]
 

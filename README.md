@@ -6,7 +6,7 @@ Da recomendaciones, no garantías: cada plan incluye alternativas compatibles pa
 
 ## Estado
 
-**Datos y base de datos completados.** Catálogo consolidado de lugares (DENUE, Overture y SIC; OSM aparte) importado en PostgreSQL con Drizzle, con migraciones y datos de referencia versionados. Aún no hay interfaz web, endpoints ni motor de recomendaciones. El enriquecimiento (horarios y precios publicados) está almacenado, normalizado e importado en forma manual: 42 horarios y 7 precios, con procedencia y fecha de comprobación; sin eventos ni referencias económicas validadas, y la tarea programada de actualización sigue pendiente. La base está lista para comenzar el desarrollo funcional. Ver [docs/ROADMAP.md](docs/ROADMAP.md) y [docs/VIABILIDAD.md §14](docs/VIABILIDAD.md#14-fases-3-a-5-almacenamiento-normalización-e-importación-del-enriquecimiento-2026-12-05).
+**Datos y base de datos completados.** Catálogo consolidado de lugares (DENUE, Overture y SIC; OSM aparte) importado en PostgreSQL con Drizzle sobre un **modelo relacional de 18 tablas y una vista** (rediseño cerrado el 2026-12-06, hito `milestone/relational-data-ready`; ver [docs/ARQUITECTURA.md §3](docs/ARQUITECTURA.md#3-datos)), con 2 migraciones iniciales y datos de referencia versionados. Aún no hay interfaz web, endpoints ni motor de recomendaciones. El enriquecimiento (horarios y precios publicados) está almacenado, normalizado e importado en forma manual: 42 horarios y 7 precios, con procedencia y fecha de comprobación; sin eventos ni referencias económicas validadas, y la tarea programada de actualización sigue pendiente. La base está lista para comenzar el desarrollo funcional. Ver [docs/ROADMAP.md](docs/ROADMAP.md) y [docs/VIABILIDAD.md §14](docs/VIABILIDAD.md#14-fases-3-a-5-almacenamiento-normalización-e-importación-del-enriquecimiento-2026-12-05).
 
 ## Alcance
 
@@ -36,8 +36,8 @@ Requisitos: [Bun](https://bun.sh) (la versión de `@types/bun` en `package.json`
 
 1. **Variables de entorno.** `Copy-Item .env.example .env` (en Git Bash, `cp .env.example .env`) y cambiar la contraseña en `POSTGRES_PASSWORD`, `DATABASE_URL` y `TEST_DATABASE_URL`. `DATABASE_URL` apunta a la base de desarrollo (`hangout`) y `TEST_DATABASE_URL` a otra base aislada (`hangout_test`); las pruebas se niegan a correr si su nombre no termina en `_test`. `.env` está ignorado por Git.
 2. **PostgreSQL.** `bun install`, `bun run db:up` (Docker, espera al healthcheck) y, una sola vez, `bun run db:test:create`.
-3. **Migraciones.** `bun run db:migrate`: esquema, datos de referencia y fuentes (5 migraciones).
-4. **Catálogo base.** `bun run db:import` (requiere `data/consolidated/`; se genera con `scripts/consolidar/main.ts` o se restaura desde un respaldo, ver [docs/RESPALDOS.md](docs/RESPALDOS.md)). Es una carga inicial: con la base ya poblada exige `-- --reconstruir`.
+3. **Migraciones.** `bun run db:migrate`: esquema, restricciones y vista (`*_init`) y datos de referencia y proveedores (`*_seed-reference-data`), en ese orden, sobre la base vacía. El esquema se construye solo con migraciones; `drizzle-kit push` no es un mecanismo del proyecto.
+4. **Catálogo base.** `bun run db:import` (requiere `data/consolidated/`; se genera con `scripts/consolidar/main.ts` o se restaura desde un respaldo, ver [docs/RESPALDOS.md](docs/RESPALDOS.md)). Es una carga inicial: con la base ya poblada exige `-- --reconstruir`, que la reemplaza conservando las asociaciones del enriquecimiento (o se bloquea). Informa la base efectiva y los conteos.
 
 ### Enriquecimiento (horarios y precios)
 
@@ -56,7 +56,9 @@ Es manual, independiente de `db:import` y no debe ejecutarse antes del paso 4. C
 
 ### Inspección y pruebas
 
-9. **Inspeccionar la base.** `docker compose exec db psql -U hangout -d hangout` (usuario y base de tu `.env`); por ejemplo `select source_id, count(*) from opening_hours group by 1;`. `bun run enriquecer:cobertura` imprime la cobertura real (observaciones frente a lugares únicos, por fuente, municipio y categoría) y `bunx drizzle-kit push --explain` comprueba que la base coincide con el esquema.
-10. **Pruebas.** `bun run typecheck` y `bun run test` (las de PostgreSQL usan `TEST_DATABASE_URL` y se omiten si no está definida).
+9. **Inspeccionar la base.** `docker compose exec db psql -U hangout -d hangout` (usuario y base de tu `.env`); por ejemplo `select source_id, count(*) from opening_hours group by 1;`. `bun run enriquecer:cobertura` imprime la cobertura real (observaciones frente a lugares únicos, por fuente, municipio y categoría) y `bunx drizzle-kit generate` (no destructivo) dice «No schema changes» si `src/db/schema.ts` coincide con las migraciones. `bunx drizzle-kit studio` abre Drizzle Studio sobre `DATABASE_URL` (https://local.drizzle.studio).
+10. **Pruebas.** `bun run typecheck` y `bun run test` (190 pruebas; las de PostgreSQL usan `TEST_DATABASE_URL` y se omiten si no está definida). `bun test` sin ruta añade 4 pruebas de la normalización experimental de `research/`, fuera del comando oficial.
+
+**Desde una base vacía** (resumen): `bun run db:up` → `bun run db:test:create` → `bun run db:migrate` → `bun run db:import` → pasos 5 a 8 → `bun run enriquecer:cobertura`. Resultado esperado con los datos actuales: 14,342 lugares, 15,974 registros de origen, 357 lugares OSM, 57,936 procedencias por campo, 19,271 datasets de Overture, 42 horarios (253 días y franjas), 7 precios y 0 eventos.
 
 Detalle de comandos en [AGENTS.md](AGENTS.md#comandos); licencias de los datos en [docs/LICENCIAS.md](docs/LICENCIAS.md); respaldos, verificación SHA-256 y restauración en [docs/RESPALDOS.md](docs/RESPALDOS.md).
