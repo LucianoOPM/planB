@@ -36,7 +36,7 @@ Requisitos: [Bun](https://bun.sh) (la versión de `@types/bun` en `package.json`
 
 1. **Variables de entorno.** `Copy-Item .env.example .env` (en Git Bash, `cp .env.example .env`) y cambiar la contraseña en `POSTGRES_PASSWORD`, `DATABASE_URL` y `TEST_DATABASE_URL`. `DATABASE_URL` apunta a la base de desarrollo (`hangout`) y `TEST_DATABASE_URL` a otra base aislada (`hangout_test`); las pruebas se niegan a correr si su nombre no termina en `_test`. `.env` está ignorado por Git.
 2. **PostgreSQL.** `bun install`, `bun run db:up` (Docker, espera al healthcheck) y, una sola vez, `bun run db:test:create`.
-3. **Migraciones.** `bun run db:migrate`: esquema, restricciones y vista (`*_init`) y datos de referencia y proveedores (`*_seed-reference-data`), en ese orden, sobre la base vacía. El esquema se construye solo con migraciones; `drizzle-kit push` no es un mecanismo del proyecto.
+3. **Migraciones.** `bun run db:migrate`: esquema, restricciones y vista (`*_init`) datos de referencia y proveedores (`*_seed-reference-data`) y seis `CHECK` de integridad (`*_integrity-checks`, [auditoría](docs/AUDITORIA-BD.md)), en ese orden, sobre la base vacía. El esquema se construye solo con migraciones; `drizzle-kit push` no es un mecanismo del proyecto.
 4. **Catálogo base.** `bun run db:import` (requiere `data/consolidated/`; se genera con `scripts/consolidar/main.ts` o se restaura desde un respaldo, ver [docs/RESPALDOS.md](docs/RESPALDOS.md)). Es una carga inicial: con la base ya poblada exige `-- --reconstruir`, que la reemplaza conservando las asociaciones del enriquecimiento (o se bloquea). Informa la base efectiva y los conteos.
 
 ### Enriquecimiento (horarios y precios)

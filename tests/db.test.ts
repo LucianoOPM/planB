@@ -295,6 +295,28 @@ describe.skipIf(!url)("PostgreSQL: importación (base de pruebas)", () => {
       expect([await n(places), await n(placeSources), await n(osmPlaces)]).toEqual([2, 3, 1]);
     });
 
+    // xmin identifica la transacción que escribió la versión de la fila: si no cambia, la fila no se reescribió.
+    const versiones = async () => JSON.stringify(await Promise.all(["places", "place_sources", "osm_places", "data_sources"].map(async (t) =>
+      (await db.execute<{ k: string; x: string }>(sql.raw(`select ${t === "places" || t === "osm_places" || t === "data_sources" ? "id" : "record_id"} k, xmin::text x from ${t} order by 1`))).map((r) => [r.k, r.x]))));
+
+    test("reimportar los mismos datos no reescribe ninguna fila del catálogo ni de las fuentes", async () => {
+      await importar(db, validas(), EDS);
+      const antes = await versiones();
+      await importar(db, validas(), EDS);
+      expect(await versiones()).toBe(antes);
+    });
+
+    test("cambiar de ancla en una nueva importación solo reescribe los registros afectados", async () => {
+      await importar(db, validas(), EDS);
+      const antes = JSON.parse(await versiones()) as [string, string][][];
+      await importar(db, mapear([lugarA("overture:sint-1"), lugarB()], [lugarOsm()]), EDS);
+      const despues = JSON.parse(await versiones()) as [string, string][][];
+      const cambian = antes[1]!.filter(([k, x], i) => despues[1]![i]![1] !== x).map(([k]) => k);
+      expect(cambian).toEqual(["denue:900001", "overture:sint-1"]);
+      expect(despues[0]).toEqual(antes[0]); // places no cambia
+      await importar(db, validas(), EDS);
+    });
+
     test("cambiar de ancla en una nueva importación deja un ancla por lugar, sin desactivar nada", async () => {
       await importar(db, mapear([lugarA("overture:sint-1"), lugarB()], [lugarOsm()]), EDS);
       const anclas = await db.execute<{ record_id: string }>(sql`select record_id from place_sources where is_anchor order by 1`);

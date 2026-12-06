@@ -11,7 +11,7 @@
 // no reproduce lo consolidado aborta antes de dejar nada escrito. Si el catálogo ya tiene datos, exige --reconstruir.
 // Requiere las migraciones aplicadas (incluyen los datos de referencia). Uso: bun run db:import [-- --reconstruir] [--base=<nombre>]
 import { readFileSync } from "node:fs";
-import { count, eq, getColumns, notInArray, sql } from "drizzle-orm";
+import { count, eq, getColumns, getTableName, inArray, notInArray, sql } from "drizzle-orm";
 import type { PgColumn } from "drizzle-orm/pg-core";
 import type { db as Db } from "../../src/db/client";
 import { validarConflictos } from "../../src/db/conflictos";
@@ -329,11 +329,17 @@ async function comprobarDerivaciones(tx: Tx, derivaciones: Derivacion[]) {
   if (problemas.length) throw new Error(`La derivación de intereses y actividades no reproduce lo consolidado (${problemas.length}):\n- ${problemas.slice(0, 15).join("\n- ")}`);
 }
 
-/** Inserta o actualiza todas las columnas de cada fila, por lotes. */
+/**
+ * Inserta o actualiza todas las columnas de cada fila, por lotes. Una fila existente solo se reescribe si alguna columna
+ * cambió (IS DISTINCT FROM trata NULL como un valor): reimportar los mismos datos no genera versiones nuevas de fila.
+ */
 async function upsert(tx: Tx, tabla: typeof places | typeof placeSources | typeof osmPlaces, clave: PgColumn, filas: object[]) {
-  const set = Object.fromEntries(Object.entries(getColumns(tabla)).map(([k, c]) => [k, sql.raw(`excluded."${c.name}"`)]));
+  const columnas = Object.entries(getColumns(tabla));
+  const set = Object.fromEntries(columnas.map(([k, c]) => [k, sql.raw(`excluded."${c.name}"`)]));
+  const lista = (prefijo: string) => sql.raw(columnas.map(([, c]) => `${prefijo}."${c.name}"`).join(", "));
+  const setWhere = sql`(${lista(`"${getTableName(tabla)}"`)}) is distinct from (${lista("excluded")})`;
   // Los tipos de Drizzle no admiten una unión de tablas: las filas ya vienen tipadas de mapear().
-  for (let i = 0; i < filas.length; i += LOTE) await tx.insert(tabla).values(filas.slice(i, i + LOTE) as never).onConflictDoUpdate({ target: clave, set: set as never });
+  for (let i = 0; i < filas.length; i += LOTE) await tx.insert(tabla).values(filas.slice(i, i + LOTE) as never).onConflictDoUpdate({ target: clave, set: set as never, setWhere });
 }
 async function insertar(tx: Tx, tabla: typeof placeFieldSources | typeof placeSourceDatasets | typeof osmPlaceActivities, filas: object[]) {
   for (let i = 0; i < filas.length; i += LOTE) await tx.insert(tabla).values(filas.slice(i, i + LOTE) as never);
@@ -347,19 +353,23 @@ export async function importar(db: typeof Db, filas: ReturnType<typeof mapear>, 
   return db.transaction(async (tx) => {
     await comprobarAsociaciones(tx, filas);
     await comprobarDerivaciones(tx, filas.derivaciones);
-    const antes = new Map((await tx.select({ r: placeSources.recordId, l: placeSources.placeId }).from(placeSources)).map((x) => [x.r, x.l]));
+    const origenesAntes = await tx.select({ r: placeSources.recordId, l: placeSources.placeId, ancla: placeSources.isAnchor }).from(placeSources);
+    const antes = new Map(origenesAntes.map((x) => [x.r, x.l]));
     const lugaresAntes = new Set((await tx.select({ id: places.id }).from(places)).map((x) => x.id));
     const osmAntes = new Set((await tx.select({ id: osmPlaces.id }).from(osmPlaces)).map((x) => x.id));
     const ids = { lugares: filas.filasLugares.map((l) => l.id), registros: filas.filasOrigen.map((r) => r.recordId), osm: filas.filasOsm.map((l) => l.id) };
 
     // Las tablas hijas se reconstruyen completas: nada externo las referencia, y la clave compuesta de procedencia impide
-    // mover un registro a otro lugar mientras exista una fila que lo apunte con el lugar anterior.
-    await tx.delete(placeFieldSources);
-    await tx.delete(placeSourceDatasets);
-    await tx.delete(osmPlaceActivities);
-    // El índice único parcial admite un ancla por lugar y se comprueba fila a fila: se retira la marca de todos los registros
-    // y se vuelve a poner en los anclas nuevos, así un cambio de ancla nunca coincide con el anterior (sin desactivar nada).
-    await tx.update(placeSources).set({ isAnchor: false }).where(eq(placeSources.isAnchor, true));
+    // mover un registro a otro lugar mientras exista una fila que lo apunte con el lugar anterior. TRUNCATE (sin CASCADE:
+    // si alguna tabla las referenciara, PostgreSQL lo rechaza) no deja filas muertas y es transaccional: un error posterior
+    // las restituye. Toma un bloqueo exclusivo hasta el final de la transacción, aceptable en una reconstrucción manual.
+    await tx.execute(sql`truncate table ${sql.identifier("place_field_sources")}, ${sql.identifier("place_source_datasets")}, ${sql.identifier("osm_place_activities")}`);
+    // El índice único parcial admite un ancla por lugar y se comprueba fila a fila: se retira la marca solo de los registros
+    // que dejan de ser ancla de su lugar actual (ancla nueva, otro lugar o registro retirado), así un cambio de ancla nunca
+    // coincide con el anterior (sin desactivar nada). Los anclas que no cambian no se tocan.
+    const anclaNueva = new Map(filas.filasOrigen.filter((r) => r.isAnchor).map((r) => [r.recordId, r.placeId]));
+    const sueltos = origenesAntes.filter((x) => x.ancla && anclaNueva.get(x.r) !== x.l).map((x) => x.r);
+    for (let i = 0; i < sueltos.length; i += LOTE) await tx.update(placeSources).set({ isAnchor: false }).where(inArray(placeSources.recordId, sueltos.slice(i, i + LOTE)));
 
     await upsert(tx, places, places.id, filas.filasLugares);
     await upsert(tx, placeSources, placeSources.recordId, filas.filasOrigen); // un registro fusionado pasa a su lugar nuevo
@@ -375,9 +385,11 @@ export async function importar(db: typeof Db, filas: ReturnType<typeof mapear>, 
     const sinAncla = await tx.execute<{ id: string }>(sql`select p.id from places p where not exists (select 1 from place_sources s where s.place_id = p.id and s.is_anchor) order by 1 limit 10`);
     if (sinAncla.length) throw new Error(`Lugares sin registro ancla tras la importación: ${sinAncla.map((x) => x.id).join(", ")}`);
 
+    const fuentes = new Map((await tx.select({ id: dataSources.id, edition: dataSources.edition, retrievedOn: dataSources.retrievedOn }).from(dataSources)).map((f) => [f.id, f]));
     for (const e of eds) {
-      const r = await tx.update(dataSources).set({ edition: e.edicion, retrievedOn: e.fecha_consulta }).where(eq(dataSources.id, e.fuente)).returning();
-      if (r.length !== 1) throw new Error(`Fuente «${e.fuente}» sin fila en data_sources: ¿faltan migraciones?`);
+      const f = fuentes.get(e.fuente);
+      if (!f) throw new Error(`Fuente «${e.fuente}» sin fila en data_sources: ¿faltan migraciones?`);
+      if (f.edition !== e.edicion || f.retrievedOn !== e.fecha_consulta) await tx.update(dataSources).set({ edition: e.edicion, retrievedOn: e.fecha_consulta }).where(eq(dataSources.id, e.fuente));
     }
     const nuevosLugares = new Set(ids.lugares), nuevosOsm = new Set(ids.osm), nuevosReg = new Set(ids.registros);
     return {
