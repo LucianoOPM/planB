@@ -6,7 +6,7 @@ Da recomendaciones, no garantías: cada plan incluye alternativas compatibles pa
 
 ## Estado
 
-**Datos y base de datos completados.** Catálogo consolidado de lugares (DENUE, Overture y SIC; OSM aparte) importado en PostgreSQL con Drizzle, con migraciones y datos de referencia versionados. Aún no hay interfaz web, endpoints ni motor de recomendaciones. Adquisición experimental de precios, horarios y eventos cerrada y aprobada; implementación del enriquecimiento en curso (fase 1, calidad del catálogo, cerrada y aprobada). Ver [docs/ROADMAP.md](docs/ROADMAP.md).
+**Datos y base de datos completados.** Catálogo consolidado de lugares (DENUE, Overture y SIC; OSM aparte) importado en PostgreSQL con Drizzle, con migraciones y datos de referencia versionados. Aún no hay interfaz web, endpoints ni motor de recomendaciones. Adquisición experimental de precios, horarios y eventos cerrada y aprobada; implementación del enriquecimiento en curso (fases 1, calidad del catálogo, y 2, protección de identificadores, cerradas y aprobadas). Ver [docs/ROADMAP.md](docs/ROADMAP.md).
 
 ## Alcance
 
@@ -24,7 +24,8 @@ Monolito modular: Astro (modo servidor) + islas React, TypeScript estricto, Bun 
 | [docs/PRODUCTO.md](docs/PRODUCTO.md) | Flujos, alcance MVP, reglas de negocio, criterios de aceptación |
 | [docs/ARQUITECTURA.md](docs/ARQUITECTURA.md) | Diseño modular, datos, motor, integraciones y registro de decisiones |
 | [docs/VIABILIDAD.md](docs/VIABILIDAD.md) | Investigación de fuentes de datos |
-| [docs/LICENCIAS.md](docs/LICENCIAS.md) | Licencias y atribución de los datos |
+| [docs/LICENCIAS.md](docs/LICENCIAS.md) | Licencias y atribución de los datos, incluidos los extractos de terceros de este repositorio |
+| [docs/RESPALDOS.md](docs/RESPALDOS.md) | Respaldos, sumas SHA-256 y restauración de datos y PostgreSQL |
 | [docs/ROADMAP.md](docs/ROADMAP.md) | Estado, fases, criterios de salida, riesgos, pendientes y auditoría de alcance |
 | [docs/DESIGN.md](docs/DESIGN.md) | Principios de UI, pantallas, estados y accesibilidad |
 | [AGENTS.md](AGENTS.md) | Instrucciones para agentes de desarrollo |

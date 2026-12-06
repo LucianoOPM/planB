@@ -2,6 +2,8 @@
 // Se aplican en la consolidación por id de registro de origen (estable por fuente), no por id de lugar.
 // `nombre` es el nombre actual del registro en la fuente: si cambia en una nueva edición, la consolidación falla
 // para que la excepción se revise en lugar de aplicarse a ciegas. Los casos ambiguos NO van aquí (VIABILIDAD.md §12).
+// Contiene IDs y nombres de registros de DENUE (INEGI), SIC, Overture (CDLA-Permissive-2.0) y OpenStreetMap (ODbL):
+// atribución y licencias en docs/LICENCIAS.md («Datos de terceros en este repositorio»).
 import type { Excepcion, Fusion } from "./reglas";
 
 const ex = (motivo: string, evidencia: string, registros: [string, string][]): Excepcion[] =>

@@ -2,7 +2,7 @@
 
 Verificado el 2026-12-05 en las páginas oficiales enlazadas. Las mismas condiciones están en la tabla `data_sources` (migración `drizzle/*_seed-reference-data`). No es asesoría legal.
 
-**Estado actual:** el catálogo solo se importa a una base de datos local de desarrollo. No se publica ni se distribuye. Las obligaciones de la última columna deben cumplirse **antes** de publicar o distribuir datos o productos derivados.
+**Estado actual:** el repositorio es público. Contiene código y documentación, pero no los archivos de datos (`data/` y `research/samples/` no se versionan; solo sus sumas SHA-256). Sí incluye extractos pequeños de datos de terceros, con su atribución en [Datos de terceros en este repositorio](#datos-de-terceros-en-este-repositorio). El catálogo completo solo se importa a una base local de desarrollo; las obligaciones de la última columna se cumplen **antes** de publicar o distribuir el catálogo o productos derivados.
 
 | Fuente | Licencia | Uso local (importación) | Antes de publicar o distribuir |
 |---|---|---|---|
@@ -14,12 +14,35 @@ Verificado el 2026-12-05 en las páginas oficiales enlazadas. Las mismas condici
 | · AllThePlaces (11 registros) | [CC0-1.0](https://creativecommons.org/publicdomain/zero/1.0/) | Permitido | Ninguna obligatoria. |
 | OpenStreetMap | [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/) | Permitido (el uso interno no es uso público) | Mostrar «© OpenStreetMap contributors» con enlace a <https://www.openstreetmap.org/copyright> e indicar ODbL. El uso público de una base derivada exige ODbL y ofrecer la base o sus cambios; las obras producidas requieren aviso. |
 
+## Datos de terceros en este repositorio
+
+Revisión del 2026-12-05, sobre los archivos versionados y todo el historial de Git. Son extractos pequeños, usados para corregir el catálogo y documentar la investigación; el repositorio no contiene ningún conjunto de datos completo.
+
+| Contenido | Archivos | Origen |
+|---|---|---|
+| IDs y nombres de 109 registros de origen (33 DENUE, 13 SIC, 58 Overture, 5 OSM) | `scripts/consolidar/excepciones.ts`, `docs/VIABILIDAD.md`, `docs/ARQUITECTURA.md`, `docs/ROADMAP.md`, `research/enriquecimiento/*.ts` | DENUE, SIC, Overture (todos de Meta o Microsoft, CDLA-Permissive-2.0; ninguno de Foursquare) y OSM |
+| Horarios y precios publicados de museos (fichas del SIC) | `research/enriquecimiento/recreativos.ts`, `docs/VIABILIDAD.md` §11.2–§11.3 | SIC |
+| Precios y horarios publicados de Turibus, Altama City Center y MATT | `research/enriquecimiento/recreativos.ts`, `docs/VIABILIDAD.md` §11.2–§11.3 | Sitios oficiales de cada lugar, con su URL; sin licencia declarada. Solo datos factuales |
+| 16 eventos de la cartelera de diciembre del Espacio Cultural Metropolitano (título, fecha, hora, recinto, precio si se publica) | `research/enriquecimiento/eventos_curados.ts` | Cartelera publicada por el recinto (enlace oficial en el archivo); sin licencia declarada. Solo datos factuales transcritos, sin imágenes ni textos de la cartelera |
+| Consumo de referencia calculado para 6 establecimientos | `docs/VIABILIDAD.md` §11.4 | Cálculo propio a partir de menús publicados; no se versiona ningún menú ni lista de platillos |
+| Conteos de horarios de cadenas | `docs/VIABILIDAD.md` §11 | All The Places (CC0-1.0); no se versiona ningún dato suyo |
+
+Las pruebas (`tests/`) usan solo datos sintéticos. El texto de las licencias y la información de los proveedores pertenecen a sus autores; este repositorio no les aplica ninguna licencia propia.
+
+### Atribución
+
+- Fuente: INEGI, Directorio Estadístico Nacional de Unidades Económicas (DENUE), edición 11/2026, consultada el 2026-12-05. Datos transformados (normalizados, deduplicados y clasificados); el INEGI no respalda este proyecto ni sus resultados. [Términos de Libre Uso de la Información del INEGI](https://www.inegi.org.mx/inegi/terminos.html).
+- Fuente: Sistema de Información Cultural, Secretaría de Cultura (directorios de Tamaulipas y fichas de los lugares), consultado el 2026-12-05. [Uso de los datos del SIC](https://sic.cultura.gob.mx/datos.php).
+- © OpenStreetMap contributors, disponible bajo la [Open Database License (ODbL) 1.0](https://opendatacommons.org/licenses/odbl/1-0/); <https://www.openstreetmap.org/copyright>. Extracto de la consulta Overpass del 2026-12-05.
+- Overture Maps Foundation, Places, versión 2026-11-18.0; datos de Meta y Microsoft bajo la [Community Data License Agreement – Permissive 2.0](https://cdla.dev/permissive-2-0/). El texto completo de la licencia se incluye en [licencias/CDLA-Permissive-2.0.txt](licencias/CDLA-Permissive-2.0.txt), como exige su §2.1 al compartir datos.
+- All The Places (CC0-1.0): sin obligaciones; se menciona como fuente de la investigación.
+
 ## Separación de OSM
 
 OSM está en su propia tabla (`osm_places`), sin claves hacia el catálogo principal y sin fusión con otras fuentes ([ROADMAP R7](ROADMAP.md)). La ODbL no menciona tablas: que esta separación cuente como base independiente (y no derivada) depende de cómo se usen y combinen los datos al publicar. **Revisión legal pendiente antes de publicar [?].**
 
 ## Pendientes antes de publicar [?]
 
-- Incluir en la distribución los textos de CDLA-Permissive-2.0 y Apache-2.0 y el NOTICE de Foursquare (no se descargaron: solo se exigen al distribuir).
+- Al distribuir el catálogo o datos derivados: incluir el texto de CDLA-Permissive-2.0 (ya en [licencias/](licencias/CDLA-Permissive-2.0.txt)) y, si hay registros de Foursquare, el de Apache-2.0 y el NOTICE de Foursquare (el repositorio no contiene ninguno).
 - Definir dónde se muestran las atribuciones en la interfaz.
 - La tabla de proveedores de Places de Overture se leyó resumida y no literalmente; confirmarla en la página oficial.

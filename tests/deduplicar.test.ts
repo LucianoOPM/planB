@@ -11,12 +11,12 @@ describe("Normalización para comparar", () => {
     expect(normalizarTexto("Tacos Vero's & Más")).toBe("tacos veros y mas");
   });
   test("teléfono: últimos 10 dígitos; sin lada no se completa", () => {
-    expect(normalizarTelefono("+52 833 120 1709")).toBe("8331201709");
+    expect(normalizarTelefono("+52 833 000 0101")).toBe("8330000101");
     expect(normalizarTelefono("2133092")).toBeNull();
   });
   test("sitio web por dominio; redes por ruta completa", () => {
     expect(normalizarUrl("WWW.CINEPOLIS.COM")).toEqual({ tipo: "web", clave: "cinepolis.com" });
-    expect(normalizarUrl("https://www.facebook.com/118434087912847?ref=x")).toEqual({ tipo: "red", clave: "facebook.com/118434087912847" });
+    expect(normalizarUrl("https://www.facebook.com/100000000000001?ref=x")).toEqual({ tipo: "red", clave: "facebook.com/100000000000001" });
     expect(normalizarUrl("https://www.facebook.com/")).toBeNull();
   });
 });
@@ -60,7 +60,7 @@ describe("Clasificación de pares", () => {
     distancia_m: 20, identificadores: [], direccion: "sin_datos", municipio: "igual", categoria: "misma_subcategoria",
     cadena: false, centro_comercial: null, misma_fuente: false, excluidos: 0, ...o,
   });
-  const tel = [{ clave: "tel:8331201709", alcance: "especifico" as const }];
+  const tel = [{ clave: "tel:8330000101", alcance: "especifico" as const }];
 
   test("nombre equivalente y cercanía: alta", () => {
     expect(clasificar(ev({}))?.nivel).toBe("alta");

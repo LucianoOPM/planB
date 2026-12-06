@@ -71,9 +71,9 @@ describe("Selección de campos y estado", () => {
     expect(s.conflictos.map((c) => c.campo)).toContain("coordenadas");
   });
   test("teléfonos: unión sin duplicados y con procedencia", () => {
-    const d = reg("denue:1", { telefonos: ["833 120 1709"] }), o = reg("overture:a", { telefonos: ["+52 833 120 1709", "8331112222"] });
+    const d = reg("denue:1", { telefonos: ["833 000 0101"] }), o = reg("overture:a", { telefonos: ["+52 833 000 0101", "8330000202"] });
     expect(seleccionar([d, o]).telefonos).toEqual([
-      { valor: "+52 833 120 1709", registros: ["overture:a", "denue:1"] }, { valor: "8331112222", registros: ["overture:a"] }]);
+      { valor: "+52 833 000 0101", registros: ["overture:a", "denue:1"] }, { valor: "8330000202", registros: ["overture:a"] }]);
   });
   test("confianza baja de Overture se resuelve con DENUE; dos pendientes no se promueven", () => {
     const baja = { estado_uso: "pendiente" as const, motivos_estado: ["confianza_baja"] };
