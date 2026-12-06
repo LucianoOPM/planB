@@ -257,7 +257,7 @@ Astro en modo servidor con el adaptador oficial `@astrojs/node` (modo standalone
 
 ### 8.2 Estructura
 
-Aprobada el 2026-12-06 y detallada en [ARQUITECTURA.md §2.1](docs/ARQUITECTURA.md#21-estructura-y-reglas-firmes-c): `src/{db,config,features/contratos,features/plan/dominio,features/plan/datos.ts,actions,pages,components}` y `tests/`, junto a los directorios existentes de datos y scripts. Las reglas de negocio puras viven fuera de componentes y Actions; no se crean repositorios genéricos, capas abstractas ni interfaces de proveedor hasta que aporten valor real, ni se duplican tipos inferibles del esquema o de los validadores.
+Aprobada el 2026-12-06 y detallada en [ARQUITECTURA.md §2.1](docs/ARQUITECTURA.md#21-estructura-y-reglas-firmes-c): `src/{db,config,features/contratos,features/plan,actions,pages,components}` y `tests/`, junto a los directorios existentes de datos y scripts. La aplicación se organiza en **Controlador, Servicio y Repositorio con inyección de dependencias** (decisión del usuario del 2026-12-06): el controlador (Astro Actions) es el contrato con el cliente, el servicio contiene la lógica de negocio y el repositorio es el único acceso a la base de datos. Las reglas de negocio puras viven fuera de componentes y Actions; no se crean repositorios genéricos ni interfaces de proveedor hasta que aporten valor real, ni se duplican tipos inferibles del esquema o de los validadores.
 
 ### 8.3 Modelo de datos preliminar
 

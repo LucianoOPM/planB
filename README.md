@@ -70,7 +70,7 @@ Es manual, independiente de `db:import` y no debe ejecutarse antes del paso 4. C
 ### Inspección y pruebas
 
 9. **Inspeccionar la base.** `docker compose exec db psql -U hangout -d hangout` (usuario y base de tu `.env`); por ejemplo `select source_id, count(*) from opening_hours group by 1;`. `bun run enriquecer:cobertura` imprime la cobertura real (observaciones frente a lugares únicos, por fuente, municipio y categoría) y `bunx drizzle-kit generate` (no destructivo) dice «No schema changes» si `src/db/schema.ts` coincide con las migraciones. `bunx drizzle-kit studio` abre Drizzle Studio sobre `DATABASE_URL` (https://local.drizzle.studio).
-10. **Pruebas.** `bun run typecheck` y `bun run test` (227 pruebas; las de PostgreSQL usan `TEST_DATABASE_URL`, se omiten si no está definida y abortan si `PGDATABASE` apunta a otra base; sin los datos locales se omite además una). `bun test` sin ruta añade 4 pruebas de la normalización experimental de `research/`, fuera del comando oficial.
+10. **Pruebas.** `bun run typecheck` y `bun run test` (228 pruebas; las de PostgreSQL usan `TEST_DATABASE_URL`, se omiten si no está definida y abortan si `PGDATABASE` apunta a otra base; sin los datos locales se omite además una). `bun test` sin ruta añade 4 pruebas de la normalización experimental de `research/`, fuera del comando oficial.
 
 **Desde una base vacía** (resumen): `bun run db:up` → `bun run db:test:create` → `bun run db:migrate` → `bun run db:import` → pasos 5 a 8 → `bun run enriquecer:cobertura`. Resultado esperado con los datos actuales: 14,342 lugares, 15,974 registros de origen, 357 lugares OSM, 57,936 procedencias por campo, 19,271 datasets de Overture, 42 horarios (253 días y franjas), 7 precios y 0 eventos.
 
