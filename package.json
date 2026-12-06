@@ -10,6 +10,7 @@
     "db:import": "bun scripts/db/importar.ts",
     "enriquecer:obtenido": "bun scripts/enriquecer/obtenido.ts",
     "enriquecer:normalizar": "bun scripts/enriquecer/main.ts",
+    "enriquecer:importar": "bun scripts/enriquecer/importar.ts",
     "db:test:create": "docker compose exec db sh -c 'createdb -U \"$POSTGRES_USER\" hangout_test'",
     "test": "bun test tests/",
     "typecheck": "tsc"

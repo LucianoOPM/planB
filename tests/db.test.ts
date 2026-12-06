@@ -48,7 +48,7 @@ describe("Mapeo de archivos consolidados", () => {
 
 const url = process.env.TEST_DATABASE_URL;
 describe.skipIf(!url)("PostgreSQL (base de pruebas)", () => {
-  if (url && url === process.env.DATABASE_URL) throw new Error("TEST_DATABASE_URL no puede ser la base de desarrollo");
+  if (url && (url === process.env.DATABASE_URL || !/_test$/.test(new URL(url).pathname))) throw new Error("TEST_DATABASE_URL debe apuntar a una base aislada cuyo nombre termine en _test, nunca a la de desarrollo");
   const db = drizzle({ connection: { url: url! } });
   const n = async (t: typeof places | typeof placeSources | typeof osmPlaces) => (await db.select({ n: count() }).from(t))[0]!.n;
   const limpiarEnriquecimiento = async () => { await db.delete(prices); await db.delete(events); await db.delete(openingHours); };
