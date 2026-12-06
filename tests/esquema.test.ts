@@ -106,6 +106,41 @@ describe.skipIf(!url)("Esquema en PostgreSQL (base de pruebas)", () => {
       });
     });
 
+    // Migración *_integrity-checks (docs/AUDITORIA-BD.md §2). Las mismas dos restricciones de nombre rigen en places y osm_places.
+    test("nombre ausente solo en lugares pendientes, y un nombre genérico o ausente lleva un motivo de nombre (la inversa no es regla)", async () => {
+      await enTx(async (tx) => {
+        const sinNombre = { name: null, genericName: true, status: "pendiente" as const, statusReasons: ["sin_nombre" as const] };
+        await tx.insert(places).values([
+          lugar("n1", sinNombre), // sin nombre y pendiente: válido (name NULL se trata explícitamente)
+          lugar("n2", { genericName: true, status: "pendiente", statusReasons: ["nombre_generico", "confianza_baja"] }),
+          lugar("n3", { name: null, genericName: true, status: "pendiente", statusReasons: ["confianza_baja", "sin_nombre"] }),
+          lugar("n4", { genericName: false, status: "pendiente", statusReasons: ["sin_nombre"] }), // el motivo sin que el flag lo marque: permitido
+        ]);
+        await tx.insert(osmPlaces).values([osm("o1", "osm:node/1", sinNombre), osm("o2", "osm:node/2", { genericName: true, status: "pendiente", statusReasons: ["nombre_generico"] })]);
+        for (const [tabla, ins, fila] of [
+          ["places", (t: Tx, o: object) => t.insert(places).values(lugar("x", o)), (o: object) => o],
+          ["osm_places", (t: Tx, o: object) => t.insert(osmPlaces).values(osm("x", "osm:node/9", o)), (o: object) => o],
+        ] as const) {
+          await rechaza(tx, (t) => ins(t, fila({ name: null, genericName: true, statusReasons: ["sin_nombre"] })), `${tabla}_named_or_pending`); // habilitado sin nombre
+          await rechaza(tx, (t) => ins(t, fila({ name: null, genericName: true, status: "contextual", statusReasons: ["sin_nombre"] })), `${tabla}_named_or_pending`);
+          await rechaza(tx, (t) => ins(t, fila({ genericName: true })), `${tabla}_generic_name_reason`); // genérico con motivos que no son de nombre
+          await rechaza(tx, (t) => ins(t, fila({ genericName: true, status: "pendiente", statusReasons: ["confianza_baja"] })), `${tabla}_generic_name_reason`);
+        }
+      });
+    });
+
+    test("un motivo no puede estar a la vez pendiente y resuelto por una fusión", async () => {
+      await enTx(async (tx) => {
+        await tx.insert(places).values([
+          lugar("r1"), // sin motivos resueltos (por defecto)
+          lugar("r2", { statusReasonsResolved: ["confianza_baja", "categoria_ambigua"] }),
+          lugar("r3", { status: "pendiente", statusReasons: ["confianza_baja"], statusReasonsResolved: ["categoria_ambigua"] }),
+        ]);
+        await rechaza(tx, (t) => t.insert(places).values(lugar("x1", { statusReasonsResolved: ["subcategoria"] })), "places_reasons_resolved_disjoint");
+        await rechaza(tx, (t) => t.insert(places).values(lugar("x2", { status: "pendiente", statusReasons: ["confianza_baja", "sin_nombre"], statusReasonsResolved: ["categoria_ambigua", "sin_nombre"] })), "places_reasons_resolved_disjoint");
+      });
+    });
+
     test("dirección: componentes solo con texto, y código postal de 5 dígitos", async () => {
       await enTx(async (tx) => {
         await tx.insert(places).values([
@@ -500,6 +535,10 @@ describe.skipIf(!url)("Esquema en PostgreSQL (base de pruebas)", () => {
         await rechaza(tx, (t) => t.insert(events).values(evento({ osmRecordId: "osm:node/1", venueName: "Recinto", municipalityCode: "038", sourceRef: "e5" })), "events_one_place_at_most");
         await rechaza(tx, (t) => t.insert(events).values(evento({ endsOn: "2026-12-09", sourceRef: "e6" })), "events_dates_ordered");
         await rechaza(tx, (t) => t.insert(events).values(evento({ lat: 22.25, sourceRef: "e7" })), "events_coords_pair");
+        // Rango: sin coordenadas (NULL) y en los extremos es válido; fuera de rango, no. Las dos columnas siempre vienen juntas.
+        await tx.insert(events).values([evento({ sourceRef: "c1", lat: 90, lon: -180 }), evento({ sourceRef: "c2", lat: -90, lon: 180 })]);
+        await rechaza(tx, (t) => t.insert(events).values(evento({ sourceRef: "c3", lat: 90.5, lon: -97.8 })), "events_coords_range");
+        await rechaza(tx, (t) => t.insert(events).values(evento({ sourceRef: "c4", lat: 22.2, lon: -180.1 })), "events_coords_range");
         await rechaza(tx, (t) => t.insert(events).values(evento({ title: "  ", sourceRef: "e8" })), "events_title_present");
         await rechaza(tx, (t) => t.insert(events).values(evento({ sourceRef: "e12", startsOn: "2026-12-11", endsOn: "2026-12-11", startsAt: tarde })), "events_starts_at_local_date");
         await rechaza(tx, (t) => t.insert(events).values(evento({ sourceRef: "e13", endsAt: fin })), "events_ends_at_consistent");

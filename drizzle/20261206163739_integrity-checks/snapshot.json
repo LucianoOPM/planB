@@ -1,0 +1,193 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "2057cbb0-10db-4c66-85dd-92015c6e5081",
+  "prevIds": [
+    "6eb1e9c4-5dc7-4303-bd48-9dc70bfbd409"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "events"
+      ],
+      "writes": [
+        "s|ck|public.events.events_coords_range",
+        "n|ck|public.events.events_coords_range",
+        "e|ck|public.events.events_coords_range",
+        "n|con|public.events.events_coords_range"
+      ],
+      "reads": [
+        "n|tbl|public.events",
+        "n|sch|public",
+        "n|col|public.events.lat",
+        "n|col|public.events.lon"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "osm_places"
+      ],
+      "writes": [
+        "s|ck|public.osm_places.osm_places_named_or_pending",
+        "n|ck|public.osm_places.osm_places_named_or_pending",
+        "e|ck|public.osm_places.osm_places_named_or_pending",
+        "n|con|public.osm_places.osm_places_named_or_pending"
+      ],
+      "reads": [
+        "n|tbl|public.osm_places",
+        "n|sch|public",
+        "n|col|public.osm_places.name",
+        "n|col|public.osm_places.status"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "osm_places"
+      ],
+      "writes": [
+        "s|ck|public.osm_places.osm_places_generic_name_reason",
+        "n|ck|public.osm_places.osm_places_generic_name_reason",
+        "e|ck|public.osm_places.osm_places_generic_name_reason",
+        "n|con|public.osm_places.osm_places_generic_name_reason"
+      ],
+      "reads": [
+        "n|tbl|public.osm_places",
+        "n|sch|public",
+        "n|col|public.osm_places.generic_name",
+        "n|col|public.osm_places.status_reasons"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "places"
+      ],
+      "writes": [
+        "s|ck|public.places.places_named_or_pending",
+        "n|ck|public.places.places_named_or_pending",
+        "e|ck|public.places.places_named_or_pending",
+        "n|con|public.places.places_named_or_pending"
+      ],
+      "reads": [
+        "n|tbl|public.places",
+        "n|sch|public",
+        "n|col|public.places.name",
+        "n|col|public.places.status"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "places"
+      ],
+      "writes": [
+        "s|ck|public.places.places_generic_name_reason",
+        "n|ck|public.places.places_generic_name_reason",
+        "e|ck|public.places.places_generic_name_reason",
+        "n|con|public.places.places_generic_name_reason"
+      ],
+      "reads": [
+        "n|tbl|public.places",
+        "n|sch|public",
+        "n|col|public.places.generic_name",
+        "n|col|public.places.status_reasons"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "places"
+      ],
+      "writes": [
+        "s|ck|public.places.places_reasons_resolved_disjoint",
+        "n|ck|public.places.places_reasons_resolved_disjoint",
+        "e|ck|public.places.places_reasons_resolved_disjoint",
+        "n|con|public.places.places_reasons_resolved_disjoint"
+      ],
+      "reads": [
+        "n|tbl|public.places",
+        "n|sch|public",
+        "n|col|public.places.status_reasons_resolved",
+        "n|col|public.places.status_reasons"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "events",
+        "name": "events_coords_range",
+        "value": "\"lat\" between -90 and 90 and \"lon\" between -180 and 180",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "osm_places",
+        "name": "osm_places_named_or_pending",
+        "value": "\"name\" is not null or \"status\" = 'pendiente'",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "osm_places",
+        "name": "osm_places_generic_name_reason",
+        "value": "not \"generic_name\" or \"status_reasons\" && array['nombre_generico', 'sin_nombre']::status_reason[]",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "places",
+        "name": "places_named_or_pending",
+        "value": "\"name\" is not null or \"status\" = 'pendiente'",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "places",
+        "name": "places_generic_name_reason",
+        "value": "not \"generic_name\" or \"status_reasons\" && array['nombre_generico', 'sin_nombre']::status_reason[]",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "places",
+        "name": "places_reasons_resolved_disjoint",
+        "value": "not (\"status_reasons_resolved\" && \"status_reasons\")",
+        "entityType": "checks"
+      }
+    }
+  ]
+}

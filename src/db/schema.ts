@@ -122,6 +122,10 @@ const restriccionesLugar = (p: string, t: ColumnasLugar) => [
   // Sin categoría fiable o sin municipio, el lugar no puede estar habilitado.
   check(`${p}_enabled_complete`, sql`${t.status} = 'pendiente' or (${t.category} is not null and ${t.municipalityCode} is not null)`),
   check(`${p}_municipality_pair`, sql`(${t.municipalityCode} is null) = (${t.municipalityMethod} is null)`),
+  // Sin nombre, el lugar no puede estar habilitado (no se exige el nombre: «sin_nombre» es un motivo válido de un lugar pendiente).
+  check(`${p}_named_or_pending`, sql`${t.name} is not null or ${t.status} = 'pendiente'`),
+  // Un nombre genérico o ausente siempre lleva un motivo de nombre. La equivalencia inversa no es una regla (docs/AUDITORIA-BD.md §2).
+  check(`${p}_generic_name_reason`, sql`not ${t.genericName} or ${t.statusReasons} && array['nombre_generico', 'sin_nombre']::status_reason[]`),
   check(`${p}_address_coherent`, sql`${t.addressText} is not null or num_nonnulls(${t.street}, ${t.streetNumber}, ${t.neighborhood}, ${t.postalCode}) = 0`),
   check(`${p}_postal_code`, sql`${t.postalCode} ~ '^[0-9]{5}$'`),
   // Forma externa de contacts: objeto de listas de objetos con «value» de texto no vacío; a lo sumo un sitio web principal.
@@ -142,6 +146,8 @@ export const places = pgTable("places", {
 }, (t) => [
   ...restriccionesLugar("places", t),
   check("places_reasons_resolved_no_nulls", sql`array_position(${t.statusReasonsResolved}, null) is null`),
+  // Un motivo no puede estar a la vez pendiente y resuelto por una fusión.
+  check("places_reasons_resolved_disjoint", sql`not (${t.statusReasonsResolved} && ${t.statusReasons})`),
   check("places_conflicts_shape", sql`jsonb_typeof(${t.conflicts}) = 'array'`),
   index("places_municipality_idx").on(t.municipalityCode),
   index("places_category_idx").on(t.category, t.subcategory),
@@ -351,6 +357,7 @@ export const events = pgTable("events", {
   check("events_one_place_at_most", sql`num_nonnulls(${t.placeRecordId}, ${t.osmRecordId}) <= 1`),
   check("events_located", sql`num_nonnulls(${t.placeRecordId}, ${t.osmRecordId}) = 1 or (${t.venueName} is not null and ${t.municipalityCode} is not null)`),
   check("events_coords_pair", sql`(${t.lat} is null) = (${t.lon} is null)`),
+  check("events_coords_range", sql`${t.lat} between -90 and 90 and ${t.lon} between -180 and 180`),
   index("events_dates_idx").on(t.startsOn, t.endsOn),
   index("events_place_record_idx").on(t.placeRecordId),
   index("events_osm_record_idx").on(t.osmRecordId),
