@@ -2,8 +2,9 @@
 // pool y los tiempos. Uso: bun scripts/db/medir.ts
 import { crearDbLectura } from "@db/lectura";
 import { categories, osmPlaces, places } from "@db/schema";
-import { cargarCandidatos, cargarPorRef, cargarPuntosReferencia, type Filtro } from "@plan/datos";
 import { cobertura } from "@plan/dominio/cobertura";
+import { CatalogoRepositorio, type Filtro } from "@plan/repositorio";
+import { CatalogoServicio } from "@plan/servicio";
 
 let consultas: { query: string; params: unknown[] }[] = [];
 const db = crearDbLectura({ logger: { logQuery: (query, params) => void consultas.push({ query, params }) } });
@@ -14,7 +15,9 @@ console.log(`base: ${base}`);
 
 const subcategorias = (await db.select().from(categories)).filter((c) => c.defaultStatus === "recomendable").map((c) => c.subcategory);
 const todo: Filtro = { subcategorias, contextuales: ["arcade"] };
-const refs = (await cargarCandidatos(db, todo)).slice(0, 30).map((l) => l.ref);
+const repositorio = new CatalogoRepositorio(db);
+const servicio = new CatalogoServicio(repositorio);
+const refs = (await repositorio.cargarCandidatos(todo)).slice(0, 30).map((l) => l.ref);
 
 /** Tiempo total de la operación (todas sus consultas y su transformación) y el de la consulta más lenta en PostgreSQL. */
 async function medir(nombre: string, operacion: () => Promise<{ length?: number; size?: number }>, veces = 5) {
@@ -38,16 +41,16 @@ async function medir(nombre: string, operacion: () => Promise<{ length?: number;
   console.log(`${nombre}: ${filas} resultados, ${hechas.length} consultas · total ${ms(orden[Math.floor(veces / 2)]!)} (mediana), ${ms(orden.at(-1)!)} (máx.) · consulta más lenta ${ms(peor)}`);
 }
 
-await medir("candidatos, todas las ranuras", () => cargarCandidatos(db, todo));
-await medir("candidatos, un municipio (009)", () => cargarCandidatos(db, { ...todo, municipio: "009" }));
-await medir("candidatos, caja de ≈ 6 km", () => cargarCandidatos(db, { ...todo, caja: { sur: 22.22, norte: 22.274, oeste: -97.89, este: -97.832 } }));
-await medir("30 referencias", () => cargarPorRef(db, refs));
-await medir("puntos de referencia", () => cargarPuntosReferencia(db));
+await medir("candidatos, todas las ranuras", () => repositorio.cargarCandidatos(todo));
+await medir("candidatos, un municipio (009)", () => repositorio.cargarCandidatos({ ...todo, municipio: "009" }));
+await medir("candidatos, caja de ≈ 6 km", () => repositorio.cargarCandidatos({ ...todo, caja: { sur: 22.22, norte: 22.274, oeste: -97.89, este: -97.832 } }));
+await medir("30 referencias", () => repositorio.cargarPorRef(refs));
+await medir("puntos de referencia", () => servicio.puntosReferencia());
 
 // Concurrencia: cargas completas a la vez contra el pool.
 for (const n of [1, 5, 10, 20]) {
   const t = performance.now();
-  const r = await Promise.allSettled(Array.from({ length: n }, () => cargarCandidatos(db, todo)));
+  const r = await Promise.allSettled(Array.from({ length: n }, () => repositorio.cargarCandidatos(todo)));
   console.log(`${n} cargas completas a la vez: ${ms(performance.now() - t)}, ${r.filter((x) => x.status === "rejected").length} fallos`);
 }
 

@@ -1,14 +1,15 @@
-// Acceso a datos de la aplicación (src/features/plan/datos.ts) y su cliente de solo lectura, sobre la base de pruebas con
+// Repositorio del catálogo (src/features/plan/repositorio.ts) y su cliente de solo lectura, sobre la base de pruebas con
 // filas sintéticas. Se omite sin TEST_DATABASE_URL.
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/bun-sql";
 import { migrate } from "drizzle-orm/bun-sql/migrator";
-import { cargarCandidatos, cargarPorRef, cargarPuntosReferencia, type Filtro } from "@plan/datos";
 import { categories, openingHourDays, openingHours, openingHourSlots, osmPlaces, places, placeSources, prices } from "@db/schema";
-import { SUBCATEGORIAS_DE_REFERENCIA } from "@plan/dominio/referencias";
 import { crearDbLectura } from "@db/lectura";
 import { semanaAFilas, type Semana } from "@db/semana";
+import { SUBCATEGORIAS_DE_REFERENCIA } from "@plan/dominio/referencias";
+import { CatalogoRepositorio, type Filtro } from "@plan/repositorio";
+import { CatalogoServicio } from "@plan/servicio";
 import { guardaBasePruebas, vaciar } from "./fixtures-catalogo";
 
 const url = process.env.TEST_DATABASE_URL;
@@ -19,6 +20,9 @@ describe.skipIf(!url)("PostgreSQL: lectura del catálogo (base de pruebas)", () 
   const escritura = drizzle({ connection: { url: url! } });
   const ejecutadas: string[] = [];
   const db = crearDbLectura({ url: url!, logger: { logQuery: (q) => void ejecutadas.push(q) } });
+  const repositorio = new CatalogoRepositorio(db);
+  const soloPrincipal = new CatalogoRepositorio(db, ["principal"]);
+  const soloOsm = new CatalogoRepositorio(db, ["osm"]);
   const contar = async (f: () => Promise<unknown>) => { ejecutadas.length = 0; await f(); return ejecutadas.length; };
 
   const lugar = (id: string, o: Partial<typeof places.$inferInsert> = {}) => ({
@@ -66,43 +70,43 @@ describe.skipIf(!url)("PostgreSQL: lectura del catálogo (base de pruebas)", () 
   });
 
   const filtro: Filtro = { subcategorias: ["cafeteria_neveria", "arcade", "parque"] };
-  const refs = async (f: Filtro, catalogos?: ("principal" | "osm")[]) => (await cargarCandidatos(db, f, catalogos)).map((l) => l.ref);
+  const refs = async (f: Filtro, repo = repositorio) => (await repo.cargarCandidatos(f)).map((l) => l.ref);
 
   test("solo recomendables con coordenadas de las subcategorías pedidas, cada catálogo con su identidad", async () => {
-    const lugares = await cargarCandidatos(db, filtro);
+    const lugares = await repositorio.cargarCandidatos(filtro);
     expect(lugares.map((l) => [l.ref, l.catalogo])).toEqual([["denue:t1", "principal"], ["denue:t2", "principal"], ["osm:node/1", "osm"]]);
     expect(lugares[0]).toMatchObject({ nombre: "t-cafe", categoria: "cafe_postres", subcategoria: "cafeteria_neveria", estado: "recomendable", lat: 22.25, lon: -97.86, municipio: "038" });
   });
   test("los contextuales solo entran en las subcategorías que los autorizan", async () => {
-    expect(await refs({ ...filtro, contextuales: ["arcade"] }, ["principal"])).toEqual(["denue:t1", "denue:t2", "denue:t4"]);
+    expect(await refs({ ...filtro, contextuales: ["arcade"] }, soloPrincipal)).toEqual(["denue:t1", "denue:t2", "denue:t4"]);
   });
   test("municipio y caja acotan", async () => {
     expect(await refs({ ...filtro, municipio: "003" })).toEqual(["denue:t2"]);
-    expect(await refs({ ...filtro, caja: { sur: 22.2, norte: 22.3, oeste: -97.9, este: -97.8 } }, ["principal"])).toEqual(["denue:t1"]);
+    expect(await refs({ ...filtro, caja: { sur: 22.2, norte: 22.3, oeste: -97.9, este: -97.8 } }, soloPrincipal)).toEqual(["denue:t1"]);
   });
   test("un catálogo deshabilitado no se consulta", async () => {
-    expect(await refs(filtro, ["osm"])).toEqual(["osm:node/1"]);
-    expect(await contar(() => cargarCandidatos(db, filtro, []))).toBe(0);
+    expect(await refs(filtro, soloOsm)).toEqual(["osm:node/1"]);
+    expect(await contar(() => new CatalogoRepositorio(db, []).cargarCandidatos(filtro))).toBe(0);
   });
   test("horarios y precios de cualquier registro del lugar; sin datos quedan vacíos, nunca cerrado ni gratuito", async () => {
-    const porNombre = new Map((await cargarCandidatos(db, filtro)).map((l) => [l.nombre, l]));
+    const porNombre = new Map((await repositorio.cargarCandidatos(filtro)).map((l) => [l.nombre, l]));
     expect(porNombre.get("t-cafe")!.horarios).toEqual([{ fuente: "sic", consultado: "2026-12-05", semana: SEMANA }]);
     expect(porNombre.get("t-cafe")!.precios).toEqual([{ fuente: "sic", consultado: "2026-12-05", tipo: "publicado", minCentavos: 5000, maxCentavos: 8000, moneda: "MXN", unidad: "persona", condicion: null }]);
     expect(porNombre.get("osm-t1")!.horarios).toHaveLength(1);
     expect(porNombre.get("t-lejos")).toMatchObject({ horarios: [], precios: [] });
   });
   test("el número de consultas no depende de cuántos lugares haya (sin N+1)", async () => {
-    const uno = await contar(() => cargarCandidatos(db, { subcategorias: ["museo"] }, ["principal"]));
-    const varios = await contar(() => cargarCandidatos(db, { subcategorias: ["museo", "cafeteria_neveria"] }, ["principal"]));
+    const uno = await contar(() => soloPrincipal.cargarCandidatos({ subcategorias: ["museo"] }));
+    const varios = await contar(() => soloPrincipal.cargarCandidatos({ subcategorias: ["museo", "cafeteria_neveria"] }));
     expect([uno, varios]).toEqual([3, 3]);
-    expect(await contar(() => cargarCandidatos(db, filtro))).toBe(6);
-    expect(await contar(() => cargarPorRef(db, ["denue:t1", "sic:t3", "denue:t2", "osm:node/1"]))).toBe(6);
+    expect(await contar(() => repositorio.cargarCandidatos(filtro))).toBe(6);
+    expect(await contar(() => repositorio.cargarPorRef(["denue:t1", "sic:t3", "denue:t2", "osm:node/1"]))).toBe(6);
   });
   test("ninguna consulta cruza el catálogo principal con OSM", async () => {
     ejecutadas.length = 0;
-    await cargarCandidatos(db, filtro);
-    await cargarPorRef(db, ["denue:t1", "osm:node/1"]);
-    await cargarPuntosReferencia(db);
+    await repositorio.cargarCandidatos(filtro);
+    await repositorio.cargarPorRef(["denue:t1", "osm:node/1"]);
+    await repositorio.cargarPuntos(SUBCATEGORIAS_DE_REFERENCIA);
     // En SQL, las tablas van entre comillas; osm_record_id es una columna de las tablas de enriquecimiento.
     expect(ejecutadas.filter((q) => /"osm_places"/.test(q) && /"places"|"place_sources"/.test(q))).toEqual([]);
     expect(ejecutadas.length).toBeGreaterThan(0);
@@ -112,13 +116,13 @@ describe.skipIf(!url)("PostgreSQL: lectura del catálogo (base de pruebas)", () 
     expect(SUBCATEGORIAS_DE_REFERENCIA.filter((s) => !vocabulario.has(s))).toEqual([]);
   });
   test("dos referencias del mismo establecimiento resuelven al mismo lugar, con el ancla como identidad", async () => {
-    const m = await cargarPorRef(db, ["overture:t1b", "denue:t1", "denue:t5", "osm:node/1", "denue:no-existe", "osm:node/999"]);
+    const m = await repositorio.cargarPorRef(["overture:t1b", "denue:t1", "denue:t5", "osm:node/1", "denue:no-existe", "osm:node/999"]);
     expect([...m.keys()].sort()).toEqual(["denue:t1", "denue:t5", "osm:node/1", "overture:t1b"]);
     expect(m.get("overture:t1b")).toBe(m.get("denue:t1")!);
     expect(m.get("overture:t1b")!.ref).toBe("denue:t1");
     expect(m.get("overture:t1b")!.horarios).toHaveLength(1);
     expect(m.get("denue:t5")!.estado).toBe("pendiente"); // quien llama decide qué puede mostrar
-    expect((await cargarPorRef(db, ["denue:t1", "osm:node/1"], ["principal"])).has("osm:node/1")).toBe(false);
+    expect((await soloPrincipal.cargarPorRef(["denue:t1", "osm:node/1"])).has("osm:node/1")).toBe(false);
   });
   test("un punto de referencia no es lo mismo que un candidato a recomendar", async () => {
     await escritura.insert(places).values([
@@ -127,9 +131,10 @@ describe.skipIf(!url)("PostgreSQL: lectura del catálogo (base de pruebas)", () 
     ]);
     await escritura.insert(placeSources).values([registro("sic:t7", "t-biblioteca"), registro("denue:t8", "t-parque-pend")]);
     // La biblioteca contextual y el museo sirven de referencia; cafés, arcades y pendientes, no.
-    expect((await cargarPuntosReferencia(db)).map((p) => [p.ref, p.catalogo])).toEqual([["sic:t3", "principal"], ["sic:t7", "principal"], ["osm:node/1", "osm"]]);
+    const puntos = (repo: CatalogoRepositorio) => new CatalogoServicio(repo).puntosReferencia();
+    expect((await puntos(repositorio)).map((p) => [p.ref, p.catalogo])).toEqual([["osm:node/1", "osm"], ["sic:t3", "principal"], ["sic:t7", "principal"]]);
     expect(await refs({ subcategorias: ["biblioteca"] })).toEqual([]);
-    expect((await cargarPuntosReferencia(db, ["osm"])).map((p) => p.ref)).toEqual(["osm:node/1"]);
+    expect((await puntos(soloOsm)).map((p) => p.ref)).toEqual(["osm:node/1"]);
   });
   test("la conexión de la aplicación no puede escribir", async () => {
     const error = await db.delete(prices).then(() => null, (e) => e);

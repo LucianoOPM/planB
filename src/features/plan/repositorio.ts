@@ -1,5 +1,5 @@
-// Únicas consultas de la aplicación, de solo lectura. Cada catálogo se consulta por separado, con un número fijo de
-// consultas (lugares, horarios y precios) en serie: sin N+1.
+// Repositorio: único acceso de la aplicación a PostgreSQL, de solo lectura. Cada catálogo se consulta por separado, con un
+// número fijo de consultas (lugares, horarios y precios) en serie: sin N+1.
 // shortcut: en serie por el bloqueo de Bun SQL con Promise.all descrito en ARQUITECTURA §3; paralelizar solo si medir lo pide.
 import { and, between, eq, inArray, isNotNull, or } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
@@ -8,7 +8,7 @@ import type { DbLectura } from "@db/lectura";
 import { openingHourDays, openingHours, openingHourSlots, osmPlaces, places, placeSources, prices } from "@db/schema";
 import { filasASemana, type FilaFranja } from "@db/semana";
 import type { Catalogo, HorarioObservado, Lugar, PrecioObservado } from "./dominio/lugar";
-import { SUBCATEGORIAS_DE_REFERENCIA, unificarPuntos, type PuntoReferencia } from "./dominio/referencias";
+import type { PuntoReferencia } from "./dominio/referencias";
 
 export type Filtro = {
   /** Subcategorías (únicas en el vocabulario) que admiten las ranuras: entran sus lugares recomendables. */
@@ -100,66 +100,77 @@ async function completar(db: DbLectura, catalogo: Catalogo, filas: Fila[]): Prom
   }]));
 }
 
-export async function cargarCandidatos(db: DbLectura, filtro: Filtro, catalogos = CATALOGOS_HABILITADOS): Promise<Lugar[]> {
-  const lugares: Lugar[] = [];
-  if (catalogos.includes("principal")) {
-    const filas = await db.select({ clave: places.id, ref: placeSources.recordId, ...columnas(places) }).from(places)
-      .innerJoin(placeSources, and(eq(placeSources.placeId, places.id), placeSources.isAnchor))
-      .where(condicion(places, filtro)).orderBy(placeSources.recordId);
-    lugares.push(...(await completar(db, "principal", filas)).values());
-  }
-  if (catalogos.includes("osm")) {
-    const filas = await db.select({ clave: osmPlaces.recordId, ref: osmPlaces.recordId, ...columnas(osmPlaces) }).from(osmPlaces)
-      .where(condicion(osmPlaces, filtro)).orderBy(osmPlaces.recordId);
-    lugares.push(...(await completar(db, "osm", filas)).values());
-  }
-  return lugares;
-}
-
 const columnasPunto = (t: typeof places | typeof osmPlaces) => ({
   nombre: t.name, subcategoria: t.subcategory, municipio: t.municipalityCode, lat: t.lat, lon: t.lon,
 });
-const sirveDePunto = (t: typeof places | typeof osmPlaces) =>
-  and(inArray(t.status, ["recomendable", "contextual"]), inArray(t.subcategory, SUBCATEGORIAS_DE_REFERENCIA), isNotNull(t.lat));
+const sirveDePunto = (t: typeof places | typeof osmPlaces, subcategorias: string[]) =>
+  and(inArray(t.status, ["recomendable", "contextual"]), inArray(t.subcategory, subcategorias), isNotNull(t.lat));
 
-/** Lista acotada de puntos de referencia, una consulta por catálogo. */
-export async function cargarPuntosReferencia(db: DbLectura, catalogos = CATALOGOS_HABILITADOS): Promise<PuntoReferencia[]> {
-  const puntos: PuntoReferencia[] = [];
-  // Un lugar habilitado siempre tiene nombre, categoría y municipio (restricciones del esquema); las coordenadas se filtran.
-  const agregar = (catalogo: Catalogo, filas: { ref: string; nombre: string | null; subcategoria: string | null; municipio: string | null; lat: number | null; lon: number | null }[]) =>
-    puntos.push(...unificarPuntos(filas.map((f) => ({ ...f, catalogo }) as PuntoReferencia)));
-  if (catalogos.includes("principal")) {
-    agregar("principal", await db.select({ ref: placeSources.recordId, ...columnasPunto(places) }).from(places)
-      .innerJoin(placeSources, and(eq(placeSources.placeId, places.id), placeSources.isAnchor))
-      .where(sirveDePunto(places)));
-  }
-  if (catalogos.includes("osm")) {
-    agregar("osm", await db.select({ ref: osmPlaces.recordId, ...columnasPunto(osmPlaces) }).from(osmPlaces).where(sirveDePunto(osmPlaces)));
-  }
-  return puntos;
-}
+export class CatalogoRepositorio {
+  constructor(
+    private readonly db: DbLectura,
+    private readonly catalogos: readonly Catalogo[] = CATALOGOS_HABILITADOS,
+  ) {}
 
-/**
- * Resuelve cualquier record_id de un lugar a su identidad vigente. La clave del resultado es la referencia pedida; las que
- * no existen (o son de un catálogo deshabilitado) no aparecen. Devuelve cualquier estado: quien llama decide qué usar.
- */
-export async function cargarPorRef(db: DbLectura, refs: string[], catalogos = CATALOGOS_HABILITADOS): Promise<Map<string, Lugar>> {
-  const resultado = new Map<string, Lugar>();
-  const deOsm = refs.filter((r) => r.startsWith("osm:"));
-  const delPrincipal = refs.filter((r) => !r.startsWith("osm:"));
-  if (delPrincipal.length && catalogos.includes("principal")) {
-    const ancla = alias(placeSources, "ancla");
-    const filas = await db.select({ pedida: placeSources.recordId, clave: places.id, ref: ancla.recordId, ...columnas(places) }).from(placeSources)
-      .innerJoin(places, eq(places.id, placeSources.placeId))
-      .innerJoin(ancla, and(eq(ancla.placeId, places.id), ancla.isAnchor))
-      .where(inArray(placeSources.recordId, delPrincipal));
-    const lugares = await completar(db, "principal", filas.map(({ pedida: _, ...f }) => f));
-    for (const f of filas) resultado.set(f.pedida, lugares.get(f.clave)!);
+  async cargarCandidatos(filtro: Filtro): Promise<Lugar[]> {
+    const { db } = this;
+    const lugares: Lugar[] = [];
+    if (this.catalogos.includes("principal")) {
+      const filas = await db.select({ clave: places.id, ref: placeSources.recordId, ...columnas(places) }).from(places)
+        .innerJoin(placeSources, and(eq(placeSources.placeId, places.id), placeSources.isAnchor))
+        .where(condicion(places, filtro)).orderBy(placeSources.recordId);
+      lugares.push(...(await completar(db, "principal", filas)).values());
+    }
+    if (this.catalogos.includes("osm")) {
+      const filas = await db.select({ clave: osmPlaces.recordId, ref: osmPlaces.recordId, ...columnas(osmPlaces) }).from(osmPlaces)
+        .where(condicion(osmPlaces, filtro)).orderBy(osmPlaces.recordId);
+      lugares.push(...(await completar(db, "osm", filas)).values());
+    }
+    return lugares;
   }
-  if (deOsm.length && catalogos.includes("osm")) {
-    const filas = await db.select({ clave: osmPlaces.recordId, ref: osmPlaces.recordId, ...columnas(osmPlaces) }).from(osmPlaces)
-      .where(inArray(osmPlaces.recordId, deOsm));
-    for (const [clave, lugar] of await completar(db, "osm", filas)) resultado.set(clave, lugar);
+
+  /** Lugares de esas subcategorías que pueden orientar (recomendables o contextuales), una consulta por catálogo. */
+  async cargarPuntos(subcategorias: string[]): Promise<PuntoReferencia[]> {
+    const { db } = this;
+    const puntos: PuntoReferencia[] = [];
+    // Un lugar habilitado siempre tiene nombre, categoría y municipio (restricciones del esquema); las coordenadas se filtran.
+    const agregar = (catalogo: Catalogo, filas: { ref: string; nombre: string | null; subcategoria: string | null; municipio: string | null; lat: number | null; lon: number | null }[]) =>
+      puntos.push(...filas.map((f) => ({ ...f, catalogo }) as PuntoReferencia));
+    if (this.catalogos.includes("principal")) {
+      agregar("principal", await db.select({ ref: placeSources.recordId, ...columnasPunto(places) }).from(places)
+        .innerJoin(placeSources, and(eq(placeSources.placeId, places.id), placeSources.isAnchor))
+        .where(sirveDePunto(places, subcategorias)));
+    }
+    if (this.catalogos.includes("osm")) {
+      agregar("osm", await db.select({ ref: osmPlaces.recordId, ...columnasPunto(osmPlaces) }).from(osmPlaces)
+        .where(sirveDePunto(osmPlaces, subcategorias)));
+    }
+    return puntos;
   }
-  return resultado;
+
+  /**
+   * Resuelve cualquier record_id de un lugar a su identidad vigente. La clave del resultado es la referencia pedida; las que
+   * no existen (o son de un catálogo deshabilitado) no aparecen. Devuelve cualquier estado: quien llama decide qué usar.
+   */
+  async cargarPorRef(refs: string[]): Promise<Map<string, Lugar>> {
+    const { db } = this;
+    const resultado = new Map<string, Lugar>();
+    const deOsm = refs.filter((r) => r.startsWith("osm:"));
+    const delPrincipal = refs.filter((r) => !r.startsWith("osm:"));
+    if (delPrincipal.length && this.catalogos.includes("principal")) {
+      const ancla = alias(placeSources, "ancla");
+      const filas = await db.select({ pedida: placeSources.recordId, clave: places.id, ref: ancla.recordId, ...columnas(places) }).from(placeSources)
+        .innerJoin(places, eq(places.id, placeSources.placeId))
+        .innerJoin(ancla, and(eq(ancla.placeId, places.id), ancla.isAnchor))
+        .where(inArray(placeSources.recordId, delPrincipal));
+      const lugares = await completar(db, "principal", filas.map(({ pedida: _, ...f }) => f));
+      for (const f of filas) resultado.set(f.pedida, lugares.get(f.clave)!);
+    }
+    if (deOsm.length && this.catalogos.includes("osm")) {
+      const filas = await db.select({ clave: osmPlaces.recordId, ref: osmPlaces.recordId, ...columnas(osmPlaces) }).from(osmPlaces)
+        .where(inArray(osmPlaces.recordId, deOsm));
+      for (const [clave, lugar] of await completar(db, "osm", filas)) resultado.set(clave, lugar);
+    }
+    return resultado;
+  }
 }
