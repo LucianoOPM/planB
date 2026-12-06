@@ -6,29 +6,58 @@ Leyenda: **[C]** confirmada · **[P]** propuesta técnica · **[?]** pendiente d
 
 ## 1. Forma del sistema
 
-Monolito modular en un solo repositorio **[C]**: una aplicación Astro en modo servidor (páginas, Actions y endpoints), islas React solo donde haya interacción, PostgreSQL como persistencia y scripts de importación independientes ejecutados por un scheduler externo. Sin microservicios, sin API pública extensa, sin separar frontend y backend.
+Monolito modular en un solo repositorio **[C]**: una aplicación Astro en modo servidor (páginas y Astro Actions), una isla React principal para el flujo interactivo, PostgreSQL como persistencia (acceso de solo lectura desde la aplicación) y scripts de importación independientes ejecutados por un scheduler externo. Sin microservicios, sin backend aparte, sin API REST propia, sin separar frontend y backend, sin proveedor de rutas ni de IA en el MVP inicial ([PRODUCTO.md §1](PRODUCTO.md#1-alcance-del-mvp)).
 
 ```mermaid
 flowchart TD
     S[Fuentes externas autorizadas] --> I[Scripts de importación · Bun]
     I --> D[(PostgreSQL)]
-    U[Web responsive / PWA] --> A[Astro: Actions y endpoints]
-    A --> M[Motor de recomendaciones]
-    D --> M
-    M --> R[Proveedor de rutas]
-    M --> L[LLM opcional]
-    M --> V[Validación determinista]
-    V --> A
+    U[Navegador: isla React] --> A[Astro Actions]
+    A --> Q[datos.ts: consultas Drizzle de solo lectura]
+    Q --> D
+    A --> M[Dominio del plan: funciones puras]
+    Q --> M
+    U -. bajo demanda .-> T[Teselas del mapa]
 ```
 
-## 2. Módulos
+## 2. Módulos y fundaciones
 
-Estructura orientativa en [PROYECTO.md §8.2](../PROYECTO.md#82-estructura-orientativa) **[P]**. Reglas que sí son firmes **[C]**:
+Planificación técnica aprobada el 2026-12-06 en tres bloques: **A** fundaciones (esta sección), **B** motor ([§4](#4-motor-de-recomendaciones)) y **C** cliente e interfaces ([§5](#5-interfaces)). La separación responde a responsabilidades reales, no a patrones de diseño. Nada de lo descrito existe todavía en el repositorio: es el diseño que la implementación debe seguir ([ROADMAP §1](ROADMAP.md#1-fases-de-implementación-del-mvp)).
 
-- Las reglas de negocio (presupuesto, horarios, diversidad) son funciones puras en `src/features/*`, sin importar Astro ni la base de datos, para probarlas con `bun:test`.
-- Componentes y Actions solo orquestan: validan con Zod, llaman al dominio, devuelven resultado.
-- Sin repositorios genéricos, capas abstractas ni interfaces de proveedor hasta que exista un segundo proveedor real.
-- Tipos inferidos de Drizzle y Zod; no duplicarlos a mano.
+### 2.1 Estructura y reglas firmes [C]
+
+```text
+src/db/                       existente: esquema, cliente, contratos de datos estructurados
+src/config/                   configuración TypeScript versionada: plantillas, parámetros, mapa, entorno
+                              (referencias-economicas.ts ya existe)
+src/features/contratos/       esquemas Zod de los contratos cliente-servidor; independientes de Astro
+src/features/plan/dominio/    funciones puras del motor; sin Astro, React ni PostgreSQL
+src/features/plan/datos.ts    únicas consultas Drizzle de la aplicación (solo lectura)
+src/actions/                  Astro Actions: validan con Zod, llaman al dominio y a datos.ts
+src/pages/                    páginas (formulario y planificador, vista compartida, avisos)
+src/components/               islas React, componentes presentacionales y los .ts puros del cliente
+tests/                        pruebas con bun:test y fixtures sintéticos
+```
+
+Se conservan los módulos existentes de adquisición, importación y base de datos. La organización interna del dominio (contexto, geografía, tiempo, economía, evaluación, selección, combinación, tanda, alternativas) se deriva de responsabilidades concretas al implementar; **no se crea un archivo por responsabilidad ni abstracciones para completar una estructura**, y no hay `servicio.ts` salvo que exista coordinación compartida concreta.
+
+- **El dominio es independiente de Astro, React y PostgreSQL** (regla de arquitectura, también en [AGENTS.md](../AGENTS.md)); no hay una prueba automatizada de importaciones entre directorios.
+- Las Actions y los componentes solo orquestan: validan con Zod, llaman al dominio y devuelven el resultado. Los `.astro` se mantienen delgados y sin lógica de negocio.
+- Sin clases, repositorios genéricos, inyección de dependencias, DSL, plugins, interfaces de proveedor con un solo proveedor ni capas adicionales. Tipos inferidos de Drizzle y Zod; no se duplican.
+- La configuración se separa en pública, funcional versionada (plantillas, parámetros, mapa en `src/config/`), secretos del servidor y ejecución. Los módulos que leen `DATABASE_URL` y `ENLACES_SECRETO` son **exclusivos de servidor**, no deben entrar al paquete del cliente y fallan con claridad cuando falta una variable necesaria **en tiempo de ejecución** (la compilación no exige secretos de producción). Los secretos se leen con `process.env`, no con `import.meta.env` (Astro lo sustituye al compilar). `.env.example` sin valores reales.
+
+### 2.2 Runtime, dependencias y despliegue [C]
+
+- **Bun** es el runtime de desarrollo, compilación, pruebas y producción. Se mantiene el cliente existente `drizzle-orm/bun-sql`; no se cambia de driver ni se usan adaptadores comunitarios; Node solo es una alternativa contingente. Una prueba técnica desechable (2026-12-06, eliminada) comprobó en Windows con Bun 1.4.4: desarrollo, compilación y servidor compilado, una isla React, una Action con entrada válida e inválida, una consulta real de solo lectura con `bun-sql`, Zod y `bun:test`.
+- **Astro con el adaptador oficial** `@astrojs/node` en `mode: 'standalone'` y `output: 'server'`. Desarrollo y compilación **deben ejecutarse bajo Bun** (`bun --bun astro dev` y `bun --bun astro build`); sin `--bun` el proceso corre en Node y `bun-sql` falla. Producción: `bun --no-install ./dist/server/entry.mjs` (sin instalación automática de dependencias) con `HOST` y `PORT`.
+- **Sesiones de Astro desactivadas** (`session: false`): el servidor no guarda estado de búsquedas ni planes; comprobar al implementar que no se crea almacenamiento de sesiones. Límite bajo de cuerpo de las Actions (`security.actionBodySizeLimit`; una prueba con 64 KB devolvió 413); el valor definitivo se fija al medir.
+- **Dependencias** (versiones exactas, `bun.lock` versionado; base comprobada el 2026-12-06 en registros oficiales, **confirmar al empezar la implementación**; no se actualiza lo existente sin necesidad): `astro` 7.4.14, `@astrojs/node` 11.1.15, `@astrojs/react` 7.1.9, `react` y `react-dom` 19.3.1, `@types/react` 19.3.3, `@types/react-dom` 19.3.0, `zod` 4.6.7 (dependencia directa; es la misma copia que usa Astro, `^4.6.7`), `tailwindcss` y `@tailwindcss/vite` 4.3.5, `leaflet` 1.9.4 (estable, BSD-2-Clause; 2.0 solo alpha) y `@types/leaflet` 1.9.23. Ya instalados: `drizzle-orm` 1.0.0-rc.6 (RC autorizada), TypeScript 7.0.2 y `@types/bun` 1.4.4. **Sin comprobar todavía:** Tailwind y Leaflet con esta combinación, comportamiento en Docker y peso del paquete cliente; se comprueban en las fases de implementación, sin una prueba desechable más.
+- **Despliegue (conceptual):** Dockerfile multietapa con imagen de Bun de versión explícita y dependencias de producción en la imagen final; servicio de aplicación separado del de PostgreSQL; migraciones independientes del arranque; comprobación de salud solo si hace falta. No se modifica `compose.yaml` ni se crea el `Dockerfile` hasta la fase correspondiente. **Pendientes:** funcionamiento real dentro de una imagen Docker y en Linux (la prueba fue en Windows), hosting, TLS (la geolocalización exige HTTPS) y endpoint de salud.
+
+### 2.3 Limitación conocida: tipos en archivos `.astro` [C]
+
+`tsc` (TypeScript 7.0.2) **no comprueba los tipos de los archivos `.astro`** y no debe presentarse como una comprobación completa de ellos. `astro check` es incompatible con TypeScript 7.0.2; las alternativas (regresar a TypeScript 6 con `@astrojs/check`, o TypeScript 7.1 RC con una herramienta experimental) se rechazaron por ahora: ni regresión de versión, ni RC, ni herramientas experimentales. Se pospone la comprobación completa hasta disponer de herramientas estables compatibles; mientras tanto, los `.astro` son delgados y sin lógica, y la lógica vive en `.ts` y componentes React, que sí se comprueban.
+
 
 ## 3. Datos
 
@@ -39,7 +68,7 @@ Modelo conceptual en [PROYECTO.md §8.3](../PROYECTO.md#83-modelo-de-datos-preli
 - Índices en municipio, categoría, fechas de evento e identificadores externos; unicidad `(fuente, id_externo)` para importación idempotente.
 - Nada de tablas de usuarios, organizadores, pagos, reservaciones, boletos ni disponibilidad u ocupación en tiempo real ([PROYECTO.md §4](../PROYECTO.md#4-alcance-del-mvp)).
 - Ningún dato de precio u horario es obligatorio para que un lugar sea recomendable; el enriquecimiento es progresivo.
-- Solo se persisten datos externos cuyos términos lo permitan; aplica también a los snapshots de `shared_plans`.
+- Solo se persisten datos externos cuyos términos lo permitan; aplica también a lo que se incluya en los enlaces compartidos autocontenidos ([§5.3](#53-enlaces-compartidos-mvp-público)).
 
 Observaciones para la fase 2 **[P]**:
 
@@ -247,39 +276,89 @@ Los correos no se conservan: no se usan en la interfaz y en el SIC algunos son p
 
 ## 4. Motor de recomendaciones
 
-Pipeline en [PROYECTO.md §9](../PROYECTO.md#9-motor-de-recomendaciones-e-ia) **[C]**: validar → candidatos → combinaciones acotadas (greedy con semillas/plantillas; eventos de hora fija como anclas) → rutas → cálculo de costo y tiempo en código → puntuación y deduplicación → alternativas por actividad → IA opcional → revalidación.
+Diseño técnico aprobado del bloque B **[C]**; las reglas funcionales están en [PRODUCTO.md §3](PRODUCTO.md#3-reglas-de-negocio). Los parámetros de calibración ([PRODUCTO §5](PRODUCTO.md#5-parámetros-provisionales-y-pendientes)) y los tiempos de generación **no están medidos**: no se asume ninguna cifra.
 
-- Las alternativas se eligen con las mismas restricciones que la actividad original y pasan por la misma validación; cantidad y mecanismo de sustitución **[?]** se definen al diseñar el generador.
-- Horario desconocido y precio desconocido son incertidumbres que se muestran, no errores; el motor no consulta disponibilidad ni estado en tiempo real.
+**Flujo de una generación:** validación de la entrada → normalización del contexto (límite grupal en centavos, hora del servidor en `America/Monterrey`, origen) → carga de datos → elegibilidad por ranura → plantillas potencialmente viables → ordenación de candidatos → combinación acotada → evaluación completa → admisión → respuesta y memoria actualizada. Sin clases, sistemas genéricos de reglas, DSL, plugins ni optimizadores.
 
-- Límites de candidatos y combinaciones configurables, ajustados midiendo **[P]**.
-- La validación determinista es la última palabra: toda combinación, venga del algoritmo o de la IA, pasa por la misma función.
-- Regenerar/reemplazar es sin estado: el cliente reenvía restricciones, IDs bloqueados e IDs ya mostrados; el servidor revalida todo y recalcula precios **[C]**.
+- **Acceso a datos** (`datos.ts`, solo lectura): dos cargadores, `cargarCandidatos(filtro)` y `cargarPorRef(refs[])`. PostgreSQL aplica los filtros naturales (estado recomendable; contextual solo para las subcategorías autorizadas por ranura, como `arcade`; pares categoría/subcategoría de las ranuras; coordenadas no nulas; municipio o caja delimitadora como preselección aproximada); el resto es TypeScript, con Haversine como comprobación exacta del radio en línea recta. Horarios, precios y relaciones se cargan por lotes: sin consultas N+1 ni consultas dentro de los reintentos de combinación, sin catálogo permanente en memoria, sin cachés ni invalidación. No se fija un número de consultas antes de medir. No se trasladan reglas complejas del dominio a SQL. El rol de PostgreSQL de **solo lectura** para producción (separado de las credenciales de migración e importación) está previsto, **no creado**.
+- **Plantillas, ranuras y parámetros** en TypeScript versionado ([PRODUCTO §3.3](PRODUCTO.md#33-plantillas-y-ranuras-c)); sin tablas. La correspondencia entre actividades, categorías y subcategorías se comprueba contra los vocabularios reales. Las representaciones de candidato, ranura y plantilla se concretan al implementar.
+- **Catálogos:** separados; una configuración sencilla controla qué catálogos están habilitados, cuáles admite cada ranura y si pueden combinarse (tres modalidades: solo el principal, ambos en experiencias separadas, mezcla dentro de una experiencia). Esta configuración no resuelve la cuestión legal por sí misma ([PRODUCTO §3.4](PRODUCTO.md#34-selección-y-orden-de-candidatos)).
+- **Identidad:** `record_id` (`fuente:id_externo`) es la referencia pública en contratos, experiencias, alternativas y enlaces; acepta cualquier registro del lugar y se resuelve a la identidad vigente (el ancla), de modo que dos referencias al mismo lugar canónico cuentan como el mismo establecimiento. Internamente se pueden usar los identificadores del esquema (`places.id`, `osm_places.id`). La estabilidad de `record_id` entre ediciones de los proveedores **no está garantizada** ([§3](#identificadores-y-asociaciones-con-el-catálogo-c)).
+- **Ordenación:** tupla de niveles sin pesos (estado, afinidad, banda de proximidad, novedad, desempate). El desempate es un **hash determinista FNV-1a** (no criptográfico, nunca de seguridad) de `semilla de generación + ranura + ref`, con una semilla inicial y su derivación por generación y un orden final estable aunque haya colisiones. Las pruebas comprueban reproducibilidad con las mismas entradas, sin exigir que semillas distintas den resultados distintos.
+- **Combinación:** voraz con reintentos acotados (otra opcional, otro candidato, otra banda, otra ancla, contextuales). Se mantienen separados el ancla conceptual, el orden de resolución y el orden temporal. La proximidad a una actividad ya elegida no se convierte en una restricción que descarte combinaciones válidas según el itinerario definitivo, y **no se descarta una combinación parcial por una condición que solo puede evaluarse con el itinerario completo**; se reutilizan los predicados del evaluador cuando la comprobación parcial es aplicable.
+- **Evaluar y admitir:** `evaluar(experiencia, contexto)` determina la **validez** y los **hallazgos** de una experiencia completa (ranuras, elegibilidad, costos, horarios, duraciones, distancias, coherencia, restricciones de la solicitud); los hallazgos tienen gravedad (`incompatible`, `incierto`, `advertencia`, `info`) **y no se reducen a una puntuación numérica**, ni la gravedad sustituye el fundamento de la información. `admitir(experiencia, tanda, memoria)` decide la conveniencia como resultado nuevo (diversidad, afinidad, cobertura, novedad, repetición) y **solo se usa al generar**. Las modificaciones explícitas no pasan por la admisión. En los enlaces compartidos, los hallazgos se interpretan de forma informativa, sin rechazar una experiencia por haber perdido compatibilidad temporal.
+- **Validar una operación ≠ evaluar la combinación resultante.** Las operaciones comprueban primero sus precondiciones y después reutilizan `evaluar`: una bloqueada no se reemplaza ni retira sin desbloqueo; una obligatoria no se retira; una sustitución no cambia otras ranuras; una regeneración conserva las bloqueadas; un complemento retirado no reaparece. Sin otro motor ni arquitectura de comandos.
+- **Memoria de generación:** `{semilla, generación, experiencias[], anclas[]}`. El servidor devuelve la memoria actualizada y el cliente la conserva en memoria; las reglas de novedad existen solo en el servidor. El servidor valida y limita toda memoria recibida **sin eliminar en silencio referencias antiguas** que permitirían repetir combinaciones; no la toma como fuente de datos de establecimientos, costos u horarios (las combinaciones se resuelven y evalúan con datos del servidor). Al llegar al límite de generaciones o tamaño: se conservan las experiencias, se informa y se ofrece una búsqueda nueva. Sin persistencia, estructuras probabilísticas ni sesiones.
+- **Alternativas** bajo demanda con los mismos cargadores, selección por ranura y evaluación; misma actividad primero, luego mismo propósito; sin repetir el establecimiento actual ni otro de la experiencia; no consumen novedad. Los cambios aplicados registran la combinación resultante.
+- **Presupuesto de trabajo:** límite determinista que cuenta evaluaciones completas, intentos y exploraciones parciales, con comprobaciones cooperativas dentro de los bucles; un reloj de seguridad solo como último recurso (no se asume que interrumpa un cálculo síncrono). Sin workers, colas ni procesamiento distribuido. Bun ejecuta en un solo hilo: una generación larga puede bloquear otras solicitudes, por lo que se **mide** antes de fijar límites.
+- **Estados de respuesta**, siempre diferenciados: tanda completa; tanda con menos experiencias; ausencia de resultados; agotamiento comprobado; presupuesto de búsqueda alcanzado; falta de variedad; límite de memoria o generaciones; error técnico. No se afirma que no existe una experiencia viable si solo se agotaron los intentos; las causas se comunican solo cuando están fundamentadas; no se persisten diagnósticos por solicitud. No encontrar experiencias no es un error interno.
 
 ## 5. Interfaces
 
-- Astro Actions: generar, regenerar, reemplazar, compartir **[P]**.
-- Páginas/endpoints: plan compartido **[P]**. Agenda de eventos: pospuesta.
-- Contrato orientativo `PlanRequest` en [PROYECTO.md §8.4](../PROYECTO.md#84-interfaces-funcionales); el esquema Zod será la fuente de verdad.
+Diseño técnico aprobado del bloque C **[C]**. Un solo mecanismo cliente-servidor: **Astro Actions**, con contratos Zod estrictos en `src/features/contratos/`. Sin API REST propia.
+
+### 5.1 Actions
+
+El plan viaja como `PlanRef = { plantilla, actividades: [{ ranura, ref }] }` con `record_id`. El servidor es la autoridad: ignora precios, totales o cálculos del cliente y revalida todo.
+
+| Action | Operación | Versión |
+|---|---|---|
+| `generar` | Primera tanda o «Generar más» (solicitud, memoria opcional) | Primera versión funcional |
+| `alternativas` | Alternativas de una actividad de una experiencia | Primera versión funcional |
+| `puntosReferencia` | Lista acotada de puntos de referencia, bajo demanda | Primera versión funcional |
+| `reevaluar` | Reevalúa una experiencia con el momento actual | MVP público (puede adelantarse) |
+| `modificar` | Reemplaza **o** retira una actividad; distingue ambas operaciones de forma explícita (**la ausencia de `nuevaRef` no significa retirada**) | MVP público |
+| `regenerar` | Regeneración parcial conservando las bloqueadas | MVP público |
+| `compartir` | Valida y firma el enlace | MVP público |
+
+Bloquear y desbloquear son **cambios locales del estado del cliente**; el servidor los comprueba cuando recibe una operación que debe respetarlos. Son una **regla funcional**, no una autorización de seguridad: no hay persistencia para protegerse de un cliente manipulado. Ubicación en la solicitud: `{tipo:'gps', lat, lon}`, `{tipo:'punto', ref}` o `{tipo:'municipio', codigo}`. «Hoy, desde ahora» usa el reloj del servidor. Los mensajes de error se asignan por `issues` (ruta y código), no por el texto de Zod.
+
+### 5.2 Cliente
+
+- **Una isla React principal** (`Planificador`, `client:load`) en `/`: cabecera de ubicación, formulario, resultados y detalle, con estado compartido; **otra isla pequeña** en `/p/[codigo]`. `Detalle` es presentacional y reutilizable (no importa `astro:actions`).
+- **Estado con lo nativo de React:** `useState` (ubicación y borrador del formulario), un hook de vista basado en `history.pushState` y `popstate`, y **un `useReducer` acotado solo a la búsqueda** (acciones: nueva, agregarTanda, reemplazarExperiencia, bloquear, desbloquear, restaurar, reevaluada; reducer puro en un `.ts`), no un controlador general de la interfaz. Estado local para interacciones independientes. Sin Context, bibliotecas de estado, formularios, consultas o navegación, ni `localStorage` o `sessionStorage`.
+- **Navegación:** la URL no lleva parámetros ni coordenadas; `history.state` no guarda solicitudes, resultados ni coordenadas; `scrollRestoration` manual; la restauración del foco no debe interferir con la del scroll; se contemplan Atrás y Adelante. Recargar pierde la búsqueda (decisión explícita).
+- **Concurrencia:** una época de búsqueda y un `rev` por experiencia descartan respuestas obsoletas; guardias contra duplicados; las operaciones que **modifican la búsqueda o su memoria se serializan de forma sencilla** (sin colas) para no sobrescribir referencias registradas por otra operación; las consultas independientes pueden ir en paralelo. Descartar una respuesta no cancela el trabajo del servidor.
+- **Formulario frente a solicitud activa:** editar no ejecuta; la comparación de cambios efectivos usa parámetros normalizados; se avisa al perder experiencias modificadas o bloqueadas.
+- **Puntos de referencia:** lista acotada cargada bajo demanda, búsqueda de texto en el cliente, solo información pública necesaria.
+- **Restauración del original:** limpia bloqueos y retiradas solo si la revalidación tiene éxito, y se comunica antes de aplicar; si falla se conserva íntegro el estado actual.
+- **Errores:** un error técnico no destruye resultados existentes ni se presenta como ausencia de experiencias; mensajes comprensibles en español.
+
+### 5.3 Enlaces compartidos (MVP público)
+
+- Formato **autocontenido y versionado**: `/p/<carga>.<firma>`, carga en base64url y firma **HMAC-SHA256 con Web Crypto nativa** (sin JWT, cifrado ni dependencias), con el secreto `ENLACES_SECRETO` solo en el servidor; las funciones puras reciben la clave. La firma protege la **integridad**, no la confidencialidad, no impide copiar el enlace y **no sustituye la validación del contenido**.
+- **Emitir:** `compartir` valida el contenido antes de firmar; no se firma cualquier cosa que envíe el cliente.
+- **Abrir:** límite de tamaño → firma → decodificar → Zod estricto (identificadores, plantillas y ranuras existentes, orden coherente, fechas y duraciones razonables, sin texto libre) → consulta por lotes → evaluación informativa. `noindex`, que **no equivale a privacidad**. Distingue integridad y estructura de la compatibilidad actual.
+- **Contenido:** plantilla, referencias y ranuras, orden, fecha prevista, **inicio y duración orientativos de cada actividad** (conservables sin reconstruir un itinerario distinto, incluidas esperas y márgenes entre actividades), participantes, fecha de creación y versión; **sin traslado inicial**. Las duraciones mostradas se validaron al emitir; al abrir enlaces antiguos no se rechazan por cambios posteriores de parámetros. No se afirma que se comprobó el presupuesto original. Excluidos: origen, coordenadas, presupuesto, menores, intereses, semilla, memoria, bloqueos, original e historial.
+- **DTO públicos explícitos:** sin filas crudas, sin información interna de normalización, conflictos, coincidencias ni identificadores canónicos; no se publican pendientes ni excluidos no aptos.
+- La longitud máxima (1,024 caracteres) es una hipótesis hasta medir con referencias reales. Sin persistencia, caducidad ni revocación; sin promesa de permanencia.
+
+### 5.4 Mapa (Leaflet 1.9.4)
+
+API directa (sin `react-leaflet` ni plugins), cargada **dinámicamente y bajo demanda** (`import()` con `try/catch`). Al desmontar se limpia la instancia, capas y eventos (`map.remove()`), y **si el componente se desmonta mientras resuelve la importación no se crea una instancia sobre un contenedor inexistente**. Marcadores numerados con `L.divIcon`, agrupados solo con coordenadas idénticas; el contenido de los marcadores es seguro (no se inserta HTML de nombres o direcciones sin tratamiento). Las teselas OSM estándar son **provisionales**: la URL y la atribución son configurables en `src/config/mapa.ts` sin interfaces de proveedor, fábricas, conmutación, proxies ni cachés. La política de referencia (`strict-origin-when-cross-origin`) **no está aprobada**: se comprueba con Leaflet 1.9.4 y el proveedor definitivo (OSM advierte no alterarla para sus teselas; la opción `referrerPolicy` de 1.9.4 está por confirmar). El proveedor recibe la IP y conoce la zona visualizada; nunca el origen del usuario.
 
 ## 6. Integraciones
 
-| Integración | Uso | Fallback obligatorio | Estado |
-|---|---|---|---|
-| Rutas (OpenRouteService u otro) | Distancia/tiempo para candidatos relevantes | Haversine + velocidad supuesta, rotulado como estimación | [?] proveedor |
-| LLM | Combinaciones extra y textos | Planes del algoritmo sin IA | [?] proveedor |
-| Teselas para Leaflet | Mapa | Lista sin mapa | [?] proveedor |
-| Fuentes de catálogo | Importación por scripts | Conservar catálogo previo si falla | [?] ver [VIABILIDAD.md](VIABILIDAD.md) |
+| Integración | Uso | Estado |
+|---|---|---|
+| Rutas | **Ninguna** en el MVP: Haversine (línea recta) y reservas orientativas de traslado | [X] proveedor externo pospuesto |
+| IA | **Ninguna** en el MVP inicial; el motor convencional funciona de forma independiente | [X] |
+| Teselas para Leaflet | OSM estándar solo para prototipos y pruebas moderadas, cumpliendo su política vigente; no se aprueba como proveedor de producción. CARTO, OpenFreeMap y otros quedan como alternativas por evaluar ante una necesidad concreta; sin autoalojar teselas | [?] proveedor definitivo: condiciones de uso, uso comercial, atribuciones, límites, disponibilidad, costos, privacidad e identificación/referencia, verificados en las fuentes oficiales antes del lanzamiento |
+| Mapas externos | Enlace por establecimiento con solo el destino (sin coordenadas del usuario, itinerario ni navegación) | [?] formato y compatibilidad Android/iOS/escritorio |
+| Firma de enlaces | HMAC-SHA256 con Web Crypto | [C] |
+| Fuentes de catálogo | Importación por scripts; conservar el catálogo previo si falla ([VIABILIDAD.md](VIABILIDAD.md)) | Existente |
 
 Coordenadas precisas del usuario: solo en memoria durante la solicitud; nunca a la IA, a registros ni a enlaces **[C]**.
 
-## 7. Operación
+## 7. Operación y pruebas
 
-- Desarrollo: Astro vía Bun; PostgreSQL en Docker Compose **[C]**.
-- Producción: Dockerfile + PostgreSQL persistente; adaptador Node de Astro **[P]** (Bun como runtime de Astro no está decidido; verificar compatibilidad antes de instalar).
-- Actualización de datos **[C]**: una tarea programada centralizada (scheduler externo o del hosting) decide qué fuentes toca actualizar según su frecuencia configurable (eventos 24 h; precios específicos y horarios 30 días) y ejecuta sus scripts independientes; ante un fallo conserva la última información válida. El motor nunca hace scraping ni consulta fuentes durante la generación de planes. Un candado (por ejemplo `pg_try_advisory_lock`) evita ejecuciones simultáneas del mismo script **[P]**.
-- Límites de abuso: sin Redis. Un limitador en memoria solo es válido con una única instancia; si se escala, usar el de la plataforma **[P]**.
-- Respaldos de PostgreSQL y retención de planes compartidos: definir antes del lanzamiento **[?]**.
+- **Desarrollo:** `bun --bun astro dev` (cuando exista la aplicación); PostgreSQL en Docker Compose **[C]**. **Producción:** [§2.2](#22-runtime-dependencias-y-despliegue-c).
+- **Actualización de datos [C]:** una tarea programada centralizada (scheduler externo o del hosting) decide qué fuentes toca actualizar según su frecuencia configurable (eventos 24 h; precios específicos y horarios 30 días) y ejecuta sus scripts independientes; ante un fallo conserva la última información válida. La tarea programada (fase 6 del enriquecimiento) sigue **pendiente**. El motor nunca hace scraping ni consulta fuentes durante la generación de planes. Un candado (por ejemplo `pg_try_advisory_lock`) evita ejecuciones simultáneas del mismo script **[P]**.
+- **Privacidad y registros [C]:** coordenadas fuera de URLs, enlaces, registros y persistencia; solo en el cuerpo de las solicitudes que las necesitan. No se registran coordenadas, solicitudes completas ni *payloads*, tampoco en los logs de error; se evita registrar la carga completa de los enlaces en los logs de acceso (se prefiere una referencia genérica de la ruta). Comprobar luego los registros de Astro, Bun, el proxy y el hosting. Sin persistencia de búsquedas ni seguimiento.
+- **Protección contra abuso [C]:** validaciones estrictas, límites de cuerpo y de arreglos, presupuesto de trabajo, límite global de concurrencia, límite del pool de conexiones y *statement timeout*; sin Redis, colas ni cachés. El límite de concurrencia **no sustituye un límite de frecuencia**: antes del lanzamiento público se verifica la protección frente a solicitudes repetidas, preferentemente la del despliegue (un limitador en memoria solo sirve con una sola instancia). Los límites concretos se fijan con mediciones.
+- **Pruebas [C]:** `bun:test` como estrategia principal, en tres grupos separados: **puras** (dominio y contratos, con fixtures sintéticos), **de integración** con PostgreSQL en `hangout_test` (fixtures pequeños y controlados; la base vacía es aceptable; no se duplica el catálogo) y **mediciones de solo lectura** con el catálogo real (script aparte, sin cantidades fijas como aserciones). Se contemplan: referencias distintas del mismo establecimiento, colisiones de desempate, reproducibilidad sin depender del orden de iteración, operaciones que incumplen bloqueos, ranuras obligatorias, complementos retirados, memoria y repeticiones, agotamiento frente a límite de trabajo, validación final tras una comprobación parcial, experiencias compartidas antiguas o incompatibles, enlaces manipulados, respuestas fuera de orden, operaciones concurrentes que actualizan la memoria, restauración fallida, limpieza del mapa, Atrás y Adelante, geolocalización denegada, errores de red y duplicados. Sin Vitest ni Playwright; las comprobaciones manuales de interfaz pueden bastar para la primera versión.
+- **Pendientes de producción [?]:** Docker real, hosting, TLS, endpoint de salud, rol de solo lectura, protección contra abuso, revisión de logs, respaldos de PostgreSQL (ver [RESPALDOS.md](RESPALDOS.md)) y que no se creen sesiones.
+
 
 ## 8. Registro de decisiones
 
@@ -290,17 +369,17 @@ Formato ligero: fecha, decisión, estado, motivo. Añadir al final; no reescribi
 | 2026-12-03 | Monolito modular Astro + React + TypeScript + Bun + PostgreSQL + Drizzle | [C] | PROYECTO.md §8 |
 | 2026-12-03 | Sin cuentas, sin portal comercial, sin tablas para funciones futuras | [C] | PROYECTO.md §3 |
 | 2026-12-03 | Montos en centavos enteros | [C] | PROYECTO.md §6.2 |
-| 2026-12-03 | Regla conservadora de presupuesto (suma de máximos) | [P] | PROYECTO.md §6.2; validar con escenarios de fase 0 |
-| 2026-12-03 | Adaptador Node para producción | [P] | PROYECTO.md §8.1; verificar en fase 1 |
+| 2026-12-03 | Regla conservadora de presupuesto (suma de máximos) | Sustituida (2026-12-06: tres estados de compatibilidad económica, [PRODUCTO §3.5](PRODUCTO.md#35-economía)) | PROYECTO.md §6.2; validar con escenarios de fase 0 |
+| 2026-12-03 | Adaptador Node para producción | Sustituida (2026-12-06: adaptador oficial en modo standalone ejecutado bajo Bun, [§2.2](#22-runtime-dependencias-y-despliegue-c)) | PROYECTO.md §8.1; verificar en fase 1 |
 | 2026-12-03 | Scripts de fase 0 sin dependencias (solo `fetch` y APIs de Bun), desechables | [P] | Evitar instalar dependencias antes de la fase 1 |
 | 2026-12-03 | Las muestras crudas de fase 0 no se versionan | [P] | Términos de reutilización aún no verificados |
-| 2026-12-03 | Proveedores de rutas, IA, teselas y hosting | [?] | Fase 0 / fase 3 |
+| 2026-12-03 | Proveedores de rutas, IA, teselas y hosting | Rutas e IA sustituidas (2026-12-06: fuera del MVP inicial); teselas y hosting siguen [?] | Fase 0 / fase 3 |
 | 2026-12-03 | Nombre técnico `hangout-app`; nombre provisional del producto «¿Qué hacer?» | [C] | Aprobado por el usuario |
 | 2026-12-03 | Término «bloquear actividad» | [C] | Aprobado por el usuario |
 | 2026-12-03 | Eventos se actualizan una vez al día inicialmente | [C] | Aprobado; sustituye la propuesta de 1–3 h de PROYECTO.md §7.2 |
 | 2026-12-03 | Zona horaria como constante `America/Monterrey` | [C] | Aprobado por el usuario |
 | 2026-12-03 | Archivos versionados para datos manuales, solo auxiliares | [C] | Aprobado; la operación habitual debe automatizarse |
-| 2026-12-03 | IA desde el MVP como complemento (recopilación y combinación), sujeta a validación de fase 0 | [C] | Aprobado por el usuario |
+| 2026-12-03 | IA desde el MVP como complemento (recopilación y combinación), sujeta a validación de fase 0 | Sustituida (2026-12-06: IA fuera del MVP inicial) | Aprobado por el usuario |
 | 2026-12-03 | La zona se evalúa como un único área metropolitana | [C] | Aprobado por el usuario |
 | 2026-12-03 | Se evalúan servicios gratuitos y de pago; ninguna contratación sin autorización | [C] | Aprobado por el usuario |
 | 2026-12-03 | Repositorio git inicializado en fase 0 | [C] | Aprobado por el usuario |
@@ -334,7 +413,7 @@ Formato ligero: fecha, decisión, estado, motivo. Añadir al final; no reescribi
 | 2026-12-05 | Horarios opcionales, nunca asignados por categoría; eventos con fecha conocida y ubicación identificable, hora y precio opcionales | [C] | Aprobado por el usuario; PROYECTO.md §6.3 y §6.5 |
 | 2026-12-05 | Adquisición: datos abiertos, APIs gratuitas y scraping ligero de fuentes con reutilización permitida; sin convenios ni contacto con establecimientos; procedencia y fecha de comprobación; vigente/desactualizado/desconocido; sin scraping durante la generación de planes | [C] | Aprobado por el usuario; PROYECTO.md §7. Sustituye «acuerdos con recintos» (ROADMAP R2) |
 | 2026-12-05 | Actualización automatizada: eventos cada 24 h, precios específicos y horarios cada 30 días, frecuencias configurables por fuente, tarea programada centralizada y última información válida ante fallos | [C] | Aprobado por el usuario; PROYECTO.md §7.2. Sustituye «precios y horarios: frecuencia pendiente» y el scheduler por importador |
-| 2026-12-05 | Cierre de la adquisición experimental: All The Places (CC0) y SIC como primeras fuentes productivas de horarios y precios; sin nueva ronda de scraping masivo; extractor gastronómico pospuesto; referencias económicas propias por subcategoría con evidencia, en configuración versionada, y solo validadas en producción (provisionales solo en desarrollo y pruebas); precios y horarios desconocidos permitidos; eventos soportados sin proveedor activo al lanzamiento; sin incorporación automática de datos con permiso de reutilización sin confirmar; procedencia y fecha real de comprobación, nunca renovada al reutilizar datos antiguos | [C] | Aprobado por el usuario; [ROADMAP §0](ROADMAP.md#0-estado-actual-2026-12-05) con las fases 1–7 del enriquecimiento |
+| 2026-12-05 | Cierre de la adquisición experimental: All The Places (CC0) y SIC como primeras fuentes productivas de horarios y precios; sin nueva ronda de scraping masivo; extractor gastronómico pospuesto; referencias económicas propias por subcategoría con evidencia, en configuración versionada, y solo validadas en producción (provisionales solo en desarrollo y pruebas); precios y horarios desconocidos permitidos; eventos soportados sin proveedor activo al lanzamiento; sin incorporación automática de datos con permiso de reutilización sin confirmar; procedencia y fecha real de comprobación, nunca renovada al reutilizar datos antiguos | [C] | Aprobado por el usuario; [ROADMAP §0](ROADMAP.md#0-estado-actual-2026-12-06) con las fases 1–7 del enriquecimiento |
 | 2026-12-05 | Calidad del catálogo: correcciones manuales como excepciones versionadas por ID de registro de origen (estable por fuente) aplicadas en la consolidación, con evidencia, sin modificar `data/normalized/`; fallan si el nombre o el dato corregido cambian en la fuente. Duplicados confirmados con fusión explícita, validada por licencia compatible, mismo municipio y categoría compatible; nunca con OSM (catálogo aparte). La distancia ≤ 500 m es una salvaguarda, no un criterio suficiente de coincidencia: un espacio geográficamente extenso puede justificar una excepción explícita a ese límite con evidencia suficiente. Los casos ambiguos se conservan para una revisión posterior. Una fusión cambia el `lugar-` del grupo cuando cambia el ancla (D3, fase 2) | [C] | Aprobado por el usuario el 2026-12-05 (fase 1 del enriquecimiento); [VIABILIDAD.md §12](VIABILIDAD.md#12-fase-1-calidad-del-catálogo-2026-12-05) |
 | 2026-12-05 | Protección del catálogo y de sus asociaciones (D2/D3): asociaciones por registro de origen (`place_sources.record_id` u `osm_places.record_id`) con `ON DELETE NO ACTION/RESTRICT`, nunca por id de lugar; `db:import` inserta o actualiza y borra solo lo que ya no existe, y se bloquea si una asociación se perdería o no cumple la regla. Sustituye «Importación por recarga completa… sin ON CONFLICT» (los ID repetidos se rechazan antes de escribir) | [C] | Aprobado por el usuario el 2026-12-05 (fase 2 del enriquecimiento); [§3](#identificadores-y-asociaciones-con-el-catálogo-c) |
 | 2026-12-05 | *(Horario en 7 posiciones reemplazado por días y franjas el 2026-12-06; el resto vigente.)* Almacenamiento del enriquecimiento: `opening_hours`, `prices` y `events` asociadas por registro de origen (`ON DELETE RESTRICT`); sin fila = desconocido (nunca cerrado ni gratuito); horario semanal local en 7 posiciones validado en código; precios en centavos con tipo, unidad y condición; eventos con fechas locales y, si la fuente publica hora, instantes coherentes con ellas; procedencia, `checked_on` y frecuencia por fuente (`data_sources.enrichment_refresh_days`) | [C] | Aprobado por el usuario (etapas 3.1 y 3.2); §3 |
@@ -345,3 +424,14 @@ Formato ligero: fecha, decisión, estado, motivo. Añadir al final; no reescribi
 | 2026-12-06 | `place_source_datasets.id` es un identificador sustituto que se regenera cuando `db:import` reconstruye el catálogo (la tabla se vacía y se vuelve a llenar dentro de la misma transacción). Ninguna tabla lo referencia; la identidad funcional es `(record_id, dataset, provider_record_id)` (único, con NULL como valor comparable). No se conserva con sincronización incremental ni otro mecanismo: nada lo necesita | [C] | Aprobado por el usuario (etapa 3) |
 | 2026-12-06 | **Rediseño relacional del modelo de datos, cerrado** (hito `milestone/relational-data-ready`): 18 tablas y 1 vista, 2 migraciones iniciales, 5 JSONB justificados y 4 arreglos de enumeraciones (ver §3 «Modelo relacional vigente»); sin `drizzle-kit push`. Equivalencia semántica con el modelo anterior comprobada dominio por dominio con las diferencias aprobadas (21 códigos postales recuperados y 23 inválidos a `NULL`; 6 duplicados exactos de datasets; fechas civiles sin zona; texto de licencia del SIC unificado; atribución oficial de OSM; dos textos descriptivos de `data_sources.overture` que citan la estructura nueva). Evidencia en [rediseno-equivalencia.md](rediseno-equivalencia.md) | [C] | Aprobado por el usuario (etapas 1 a 5 del rediseño) |
 | 2026-12-06 | **Auditoría de la base de datos, cerrada** ([AUDITORIA-BD](AUDITORIA-BD.md)): el diseño relacional no cambia. Importador sin reescrituras inútiles (upsert condicional, `TRUNCATE` de las tres tablas hijas, anclas y fuentes solo si cambian) y tercera migración `*_integrity-checks` con seis `CHECK` (`named_or_pending` y `generic_name_reason` en `places` y `osm_places`, `places_reasons_resolved_disjoint`, `events_coords_range`). Descartadas y pospuestas: ver el documento | [C] | Aprobado por el usuario; `src/db/schema.ts`, `scripts/db/importar.ts` |
+| 2026-12-06 | **Planificación funcional del MVP**: plantillas de experiencias compuestas por ranuras (configuración TypeScript, sin tablas), selección por niveles discretos con desempate reproducible, combinación voraz acotada, tres estados de compatibilidad económica y horaria, reservas orientativas de traslado, escalera de novedad, alternativas bajo demanda, personalización estricta y mapa complementario. Sustituye el criterio anterior de «plan ajustado», el servicio de rutas y la IA desde el MVP | [C] | Aprobado por el usuario; [PRODUCTO.md §2–§3](PRODUCTO.md#2-flujos). Parámetros numéricos: hipótesis [P] |
+| 2026-12-06 | IA y proveedores externos de rutas fuera del MVP inicial; Haversine rotulado como línea recta | [C] | Aprobado por el usuario; sustituye la entrada de IA del 2026-12-03 y el uso de rutas de [PROYECTO.md §6.3](../PROYECTO.md#63-tiempo-horarios-y-desplazamiento) |
+| 2026-12-06 | Planes compartidos sin persistencia: enlace autocontenido y versionado, referencias por `record_id`, firma HMAC-SHA256 nativa; sin `shared_plans`, sin tablas nuevas, sin caducidad ni revocación | [C] | Aprobado por el usuario; sustituye el identificador aleatorio persistido y el *snapshot* de PRODUCTO §2.3 y de PROYECTO §8.3. Formato condicionado a la estabilidad de referencias y a la revisión legal |
+| 2026-12-06 | Bun como runtime de desarrollo, compilación, pruebas y producción, con el adaptador oficial `@astrojs/node` (standalone, `output: 'server'`) y `drizzle-orm/bun-sql`; comandos de Astro con `bun --bun`; sin sesiones de Astro | [C] | Aprobado tras una prueba técnica desechable (Windows, Bun 1.4.4; sandbox eliminado). Docker real pendiente |
+| 2026-12-06 | TypeScript 7.0.2 con `tsc`; sin `astro check`, sin regresión a TS 6, sin RC ni herramientas experimentales; limitación de los `.astro` registrada | [C] | Aprobado por el usuario (opción 1); [§2.3](#23-limitación-conocida-tipos-en-archivos-astro-c) |
+| 2026-12-06 | Zod 4.6.7 como dependencia directa para contratos independientes de Astro; estructura `src/{db,config,features/contratos,features/plan,actions,pages,components}`; dominio independiente de Astro, React y PostgreSQL | [C] | Aprobado por el usuario; [§2](#2-módulos-y-fundaciones) |
+| 2026-12-06 | Motor: cargadores `cargarCandidatos` y `cargarPorRef`, `evaluar` separado de `admitir`, validación de operaciones distinta de la evaluación de su resultado, hash FNV-1a para el desempate, presupuesto determinista de trabajo y estados de respuesta diferenciados | [C] | Aprobado por el usuario (bloque B); [§4](#4-motor-de-recomendaciones) |
+| 2026-12-06 | Cliente: una isla React principal con `useState` y un `useReducer` acotado a la búsqueda, historial con `pushState`/`popstate` sin datos en `history.state`, siete Actions, serialización de las operaciones que modifican la memoria; sin librerías de estado, formularios o navegación y sin almacenamiento del navegador | [C] | Aprobado por el usuario (bloque C); [§5](#5-interfaces) |
+| 2026-12-06 | Mapa: Leaflet 1.9.4 con API directa y carga bajo demanda; teselas OSM estándar solo provisionales; sin abstracciones de proveedor | [C] | Aprobado por el usuario; proveedor definitivo y política de referencia pendientes |
+| 2026-12-06 | Dirección visual: sobria, cálida y utilitaria; tipografía del sistema (texto principal de 18 px, secundario de 16 px); paleta propia con tokens semánticos en `@theme` de Tailwind; sin sistema de diseño, UI kit, biblioteca de componentes ni dependencias nuevas | [C] | Aprobado por el usuario; [DESIGN.md](DESIGN.md). Valores concretos por comprobar al implementar |
+| 2026-12-06 | Consolidación documental y roadmap de nueve fases (F1–F9): F4 depende funcionalmente de F3 (reutiliza el evaluador); condiciones de lanzamiento clasificadas (legal, teselas, abuso, Docker real, interfaz y accesibilidad, calibración suficiente y límites validados; decisión expresa sobre la cobertura económica; aceptación explícita del riesgo de `record_id` antes de publicar compartir; tipos en `.astro` no bloqueante); WIP retirado; PROYECTO §2 ajustado (personas y menores; márgenes orientativos de traslado) | [C] | Aprobado por el usuario; [ROADMAP §1 y §3](ROADMAP.md#1-fases-de-implementación-del-mvp) |
