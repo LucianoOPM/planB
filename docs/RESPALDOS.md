@@ -9,6 +9,8 @@ Los datos no se versionan (`.gitignore`). Git conserva solo sus sumas SHA-256, p
 |---|---|
 | `data/respaldos/hangout_antes_fase2_2026-12-05.dump` | Base de desarrollo antes de la fase 2 (catálogo anterior a la fase 1: 14,405 lugares, 16,014 registros, 361 OSM) |
 | `data/respaldos/hangout_catalog-ready_2026-12-05.dump` | Base de desarrollo del hito: 14,342 lugares (7,231 recomendables, 2,439 contextuales, 4,672 pendientes), 15,974 registros, 357 OSM, datos de referencia y 3 migraciones. Restauración comprobada en una base temporal |
+| `data/respaldos/hangout_antes_fase3_2026-12-05.dump` | Base de desarrollo antes de aplicar las migraciones del enriquecimiento (mismo catálogo del hito, 3 migraciones, sin tablas de enriquecimiento) |
+| `data/respaldos/hangout_fase3-esquema_2026-12-05.dump` | Base de desarrollo tras aplicar las 5 migraciones: catálogo idéntico al del hito más las tablas `opening_hours`, `prices` y `events` vacías y las fuentes `alltheplaces` y frecuencias. Restauración comprobada en una base temporal |
 
 Las rutas son relativas a la raíz del repositorio. Copiar `data/raw/`, `data/normalized/`, `data/deduplication/`, `data/consolidated/` y `data/respaldos/` a un medio independiente; `data/raw/` es lo único que no se puede volver a descargar igual (OSM se consulta en vivo, la versión 2026-11-18.0 de Overture puede retirarse y el DENUE se actualiza).
 
