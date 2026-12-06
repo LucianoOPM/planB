@@ -1,0 +1,4841 @@
+{
+  "type": "base",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "01d16014-e9ea-4698-8e44-24c6a88f7649",
+  "prevIds": [
+    "00000000-0000-0000-0000-000000000000"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "municipality_method"
+      ],
+      "writes": [
+        "s|enum|public.municipality_method",
+        "n|enum|public.municipality_method",
+        "e|enum|public.municipality_method",
+        "n|type|public.municipality_method"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "place_field"
+      ],
+      "writes": [
+        "s|enum|public.place_field",
+        "n|enum|public.place_field",
+        "e|enum|public.place_field",
+        "n|type|public.place_field"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "price_kind"
+      ],
+      "writes": [
+        "s|enum|public.price_kind",
+        "n|enum|public.price_kind",
+        "e|enum|public.price_kind",
+        "n|type|public.price_kind"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "price_unit"
+      ],
+      "writes": [
+        "s|enum|public.price_unit",
+        "n|enum|public.price_unit",
+        "e|enum|public.price_unit",
+        "n|type|public.price_unit"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "status_reason"
+      ],
+      "writes": [
+        "s|enum|public.status_reason",
+        "n|enum|public.status_reason",
+        "e|enum|public.status_reason",
+        "n|type|public.status_reason"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "usage_status"
+      ],
+      "writes": [
+        "s|enum|public.usage_status",
+        "n|enum|public.usage_status",
+        "e|enum|public.usage_status",
+        "n|type|public.usage_status"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "activities"
+      ],
+      "writes": [
+        "s|tbl|public.activities",
+        "n|tbl|public.activities",
+        "e|tbl|public.activities",
+        "n|rel|public.activities",
+        "n|type|public.activities",
+        "n|rel|public.activities_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "categories"
+      ],
+      "writes": [
+        "s|tbl|public.categories",
+        "n|tbl|public.categories",
+        "e|tbl|public.categories",
+        "n|rel|public.categories",
+        "n|type|public.categories",
+        "n|rel|public.categories_pkey"
+      ],
+      "reads": [
+        "n|sch|public",
+        "n|enum|public.usage_status"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "category_activities"
+      ],
+      "writes": [
+        "s|tbl|public.category_activities",
+        "n|tbl|public.category_activities",
+        "e|tbl|public.category_activities",
+        "n|rel|public.category_activities",
+        "n|type|public.category_activities",
+        "n|rel|public.category_activities_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "category_interests"
+      ],
+      "writes": [
+        "s|tbl|public.category_interests",
+        "n|tbl|public.category_interests",
+        "e|tbl|public.category_interests",
+        "n|rel|public.category_interests",
+        "n|type|public.category_interests",
+        "n|rel|public.category_interests_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "data_sources"
+      ],
+      "writes": [
+        "s|tbl|public.data_sources",
+        "n|tbl|public.data_sources",
+        "e|tbl|public.data_sources",
+        "n|rel|public.data_sources",
+        "n|type|public.data_sources",
+        "n|rel|public.data_sources_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "events"
+      ],
+      "writes": [
+        "s|tbl|public.events",
+        "n|tbl|public.events",
+        "e|tbl|public.events",
+        "n|rel|public.events",
+        "n|type|public.events",
+        "n|rel|public.events_pkey",
+        "n|rel|public.events_source_ref_uq"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "interests"
+      ],
+      "writes": [
+        "s|tbl|public.interests",
+        "n|tbl|public.interests",
+        "e|tbl|public.interests",
+        "n|rel|public.interests",
+        "n|type|public.interests",
+        "n|rel|public.interests_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "municipalities"
+      ],
+      "writes": [
+        "s|tbl|public.municipalities",
+        "n|tbl|public.municipalities",
+        "e|tbl|public.municipalities",
+        "n|rel|public.municipalities",
+        "n|type|public.municipalities",
+        "n|rel|public.municipalities_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "opening_hour_days"
+      ],
+      "writes": [
+        "s|tbl|public.opening_hour_days",
+        "n|tbl|public.opening_hour_days",
+        "e|tbl|public.opening_hour_days",
+        "n|rel|public.opening_hour_days",
+        "n|type|public.opening_hour_days",
+        "n|rel|public.opening_hour_days_pkey",
+        "n|rel|public.opening_hour_days_closed_uq"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "opening_hour_slots"
+      ],
+      "writes": [
+        "s|tbl|public.opening_hour_slots",
+        "n|tbl|public.opening_hour_slots",
+        "e|tbl|public.opening_hour_slots",
+        "n|rel|public.opening_hour_slots",
+        "n|type|public.opening_hour_slots",
+        "n|rel|public.opening_hour_slots_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "opening_hours"
+      ],
+      "writes": [
+        "s|tbl|public.opening_hours",
+        "n|tbl|public.opening_hours",
+        "e|tbl|public.opening_hours",
+        "n|rel|public.opening_hours",
+        "n|type|public.opening_hours",
+        "n|rel|public.opening_hours_pkey",
+        "n|rel|public.opening_hours_source_ref_uq"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "osm_place_activities"
+      ],
+      "writes": [
+        "s|tbl|public.osm_place_activities",
+        "n|tbl|public.osm_place_activities",
+        "e|tbl|public.osm_place_activities",
+        "n|rel|public.osm_place_activities",
+        "n|type|public.osm_place_activities",
+        "n|rel|public.osm_place_activities_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "osm_places"
+      ],
+      "writes": [
+        "s|tbl|public.osm_places",
+        "n|tbl|public.osm_places",
+        "e|tbl|public.osm_places",
+        "n|rel|public.osm_places",
+        "n|type|public.osm_places",
+        "n|rel|public.osm_places_pkey",
+        "n|rel|public.osm_places_record_id_key"
+      ],
+      "reads": [
+        "n|sch|public",
+        "n|enum|public.usage_status",
+        "n|enum|public.status_reason",
+        "n|enum|public.municipality_method"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "place_field_sources"
+      ],
+      "writes": [
+        "s|tbl|public.place_field_sources",
+        "n|tbl|public.place_field_sources",
+        "e|tbl|public.place_field_sources",
+        "n|rel|public.place_field_sources",
+        "n|type|public.place_field_sources",
+        "n|rel|public.place_field_sources_pkey"
+      ],
+      "reads": [
+        "n|sch|public",
+        "n|enum|public.place_field"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "place_source_datasets"
+      ],
+      "writes": [
+        "s|tbl|public.place_source_datasets",
+        "n|tbl|public.place_source_datasets",
+        "e|tbl|public.place_source_datasets",
+        "n|rel|public.place_source_datasets",
+        "n|type|public.place_source_datasets",
+        "n|rel|public.place_source_datasets_pkey",
+        "n|rel|public.place_source_datasets_uq"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "place_sources"
+      ],
+      "writes": [
+        "s|tbl|public.place_sources",
+        "n|tbl|public.place_sources",
+        "e|tbl|public.place_sources",
+        "n|rel|public.place_sources",
+        "n|type|public.place_sources",
+        "n|rel|public.place_sources_pkey",
+        "n|rel|public.place_sources_source_external_uq",
+        "n|rel|public.place_sources_record_place_uq"
+      ],
+      "reads": [
+        "n|sch|public",
+        "n|enum|public.usage_status",
+        "n|enum|public.status_reason"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "places"
+      ],
+      "writes": [
+        "s|tbl|public.places",
+        "n|tbl|public.places",
+        "e|tbl|public.places",
+        "n|rel|public.places",
+        "n|type|public.places",
+        "n|rel|public.places_pkey"
+      ],
+      "reads": [
+        "n|sch|public",
+        "n|enum|public.usage_status",
+        "n|enum|public.status_reason",
+        "n|enum|public.municipality_method",
+        "n|enum|public.status_reason"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "prices"
+      ],
+      "writes": [
+        "s|tbl|public.prices",
+        "n|tbl|public.prices",
+        "e|tbl|public.prices",
+        "n|rel|public.prices",
+        "n|type|public.prices",
+        "n|rel|public.prices_pkey",
+        "n|rel|public.prices_source_ref_uq"
+      ],
+      "reads": [
+        "n|sch|public",
+        "n|enum|public.price_kind",
+        "n|enum|public.price_unit"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "events",
+        "events_dates_idx"
+      ],
+      "writes": [
+        "s|idx|public.events_dates_idx",
+        "n|idx|public.events_dates_idx",
+        "e|idx|public.events_dates_idx",
+        "n|rel|public.events_dates_idx"
+      ],
+      "reads": [
+        "n|tbl|public.events",
+        "n|sch|public",
+        "n|col|public.events.starts_on",
+        "n|col|public.events.ends_on"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "events",
+        "events_place_record_idx"
+      ],
+      "writes": [
+        "s|idx|public.events_place_record_idx",
+        "n|idx|public.events_place_record_idx",
+        "e|idx|public.events_place_record_idx",
+        "n|rel|public.events_place_record_idx"
+      ],
+      "reads": [
+        "n|tbl|public.events",
+        "n|sch|public",
+        "n|col|public.events.place_record_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "events",
+        "events_osm_record_idx"
+      ],
+      "writes": [
+        "s|idx|public.events_osm_record_idx",
+        "n|idx|public.events_osm_record_idx",
+        "e|idx|public.events_osm_record_idx",
+        "n|rel|public.events_osm_record_idx"
+      ],
+      "reads": [
+        "n|tbl|public.events",
+        "n|sch|public",
+        "n|col|public.events.osm_record_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "opening_hours",
+        "opening_hours_place_record_idx"
+      ],
+      "writes": [
+        "s|idx|public.opening_hours_place_record_idx",
+        "n|idx|public.opening_hours_place_record_idx",
+        "e|idx|public.opening_hours_place_record_idx",
+        "n|rel|public.opening_hours_place_record_idx"
+      ],
+      "reads": [
+        "n|tbl|public.opening_hours",
+        "n|sch|public",
+        "n|col|public.opening_hours.place_record_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "opening_hours",
+        "opening_hours_osm_record_idx"
+      ],
+      "writes": [
+        "s|idx|public.opening_hours_osm_record_idx",
+        "n|idx|public.opening_hours_osm_record_idx",
+        "e|idx|public.opening_hours_osm_record_idx",
+        "n|rel|public.opening_hours_osm_record_idx"
+      ],
+      "reads": [
+        "n|tbl|public.opening_hours",
+        "n|sch|public",
+        "n|col|public.opening_hours.osm_record_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "place_sources",
+        "place_sources_one_anchor_uq"
+      ],
+      "writes": [
+        "s|idx|public.place_sources_one_anchor_uq",
+        "n|idx|public.place_sources_one_anchor_uq",
+        "e|idx|public.place_sources_one_anchor_uq",
+        "n|rel|public.place_sources_one_anchor_uq"
+      ],
+      "reads": [
+        "n|tbl|public.place_sources",
+        "n|sch|public",
+        "n|col|public.place_sources.place_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "place_sources",
+        "place_sources_place_idx"
+      ],
+      "writes": [
+        "s|idx|public.place_sources_place_idx",
+        "n|idx|public.place_sources_place_idx",
+        "e|idx|public.place_sources_place_idx",
+        "n|rel|public.place_sources_place_idx"
+      ],
+      "reads": [
+        "n|tbl|public.place_sources",
+        "n|sch|public",
+        "n|col|public.place_sources.place_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "place_sources",
+        "place_sources_category_idx"
+      ],
+      "writes": [
+        "s|idx|public.place_sources_category_idx",
+        "n|idx|public.place_sources_category_idx",
+        "e|idx|public.place_sources_category_idx",
+        "n|rel|public.place_sources_category_idx"
+      ],
+      "reads": [
+        "n|tbl|public.place_sources",
+        "n|sch|public",
+        "n|col|public.place_sources.category",
+        "n|col|public.place_sources.subcategory"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "places",
+        "places_municipality_idx"
+      ],
+      "writes": [
+        "s|idx|public.places_municipality_idx",
+        "n|idx|public.places_municipality_idx",
+        "e|idx|public.places_municipality_idx",
+        "n|rel|public.places_municipality_idx"
+      ],
+      "reads": [
+        "n|tbl|public.places",
+        "n|sch|public",
+        "n|col|public.places.municipality_code"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "places",
+        "places_category_idx"
+      ],
+      "writes": [
+        "s|idx|public.places_category_idx",
+        "n|idx|public.places_category_idx",
+        "e|idx|public.places_category_idx",
+        "n|rel|public.places_category_idx"
+      ],
+      "reads": [
+        "n|tbl|public.places",
+        "n|sch|public",
+        "n|col|public.places.category",
+        "n|col|public.places.subcategory"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "prices",
+        "prices_place_record_idx"
+      ],
+      "writes": [
+        "s|idx|public.prices_place_record_idx",
+        "n|idx|public.prices_place_record_idx",
+        "e|idx|public.prices_place_record_idx",
+        "n|rel|public.prices_place_record_idx"
+      ],
+      "reads": [
+        "n|tbl|public.prices",
+        "n|sch|public",
+        "n|col|public.prices.place_record_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "prices",
+        "prices_osm_record_idx"
+      ],
+      "writes": [
+        "s|idx|public.prices_osm_record_idx",
+        "n|idx|public.prices_osm_record_idx",
+        "e|idx|public.prices_osm_record_idx",
+        "n|rel|public.prices_osm_record_idx"
+      ],
+      "reads": [
+        "n|tbl|public.prices",
+        "n|sch|public",
+        "n|col|public.prices.osm_record_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "prices",
+        "prices_event_idx"
+      ],
+      "writes": [
+        "s|idx|public.prices_event_idx",
+        "n|idx|public.prices_event_idx",
+        "e|idx|public.prices_event_idx",
+        "n|rel|public.prices_event_idx"
+      ],
+      "reads": [
+        "n|tbl|public.prices",
+        "n|sch|public",
+        "n|col|public.prices.event_id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "category_activities"
+      ],
+      "writes": [
+        "s|fk|public.category_activities.category_activities_activity_activities_key_fkey",
+        "n|fk|public.category_activities.category_activities_activity_activities_key_fkey",
+        "e|fk|public.category_activities.category_activities_activity_activities_key_fkey",
+        "n|con|public.category_activities.category_activities_activity_activities_key_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.category_activities",
+        "n|sch|public",
+        "n|tbl|public.activities",
+        "n|sch|public",
+        "n|col|public.category_activities.activity",
+        "n|col|public.activities.key",
+        "e|uniqueness|public.activities.key"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "category_activities"
+      ],
+      "writes": [
+        "s|fk|public.category_activities.category_activities_category_fk",
+        "n|fk|public.category_activities.category_activities_category_fk",
+        "e|fk|public.category_activities.category_activities_category_fk",
+        "n|con|public.category_activities.category_activities_category_fk"
+      ],
+      "reads": [
+        "n|tbl|public.category_activities",
+        "n|sch|public",
+        "n|tbl|public.categories",
+        "n|sch|public",
+        "n|col|public.category_activities.category",
+        "n|col|public.category_activities.subcategory",
+        "n|col|public.categories.category",
+        "n|col|public.categories.subcategory",
+        "e|uniqueness|public.categories.category.subcategory"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "category_interests"
+      ],
+      "writes": [
+        "s|fk|public.category_interests.category_interests_interest_interests_key_fkey",
+        "n|fk|public.category_interests.category_interests_interest_interests_key_fkey",
+        "e|fk|public.category_interests.category_interests_interest_interests_key_fkey",
+        "n|con|public.category_interests.category_interests_interest_interests_key_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.category_interests",
+        "n|sch|public",
+        "n|tbl|public.interests",
+        "n|sch|public",
+        "n|col|public.category_interests.interest",
+        "n|col|public.interests.key",
+        "e|uniqueness|public.interests.key"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "category_interests"
+      ],
+      "writes": [
+        "s|fk|public.category_interests.category_interests_category_fk",
+        "n|fk|public.category_interests.category_interests_category_fk",
+        "e|fk|public.category_interests.category_interests_category_fk",
+        "n|con|public.category_interests.category_interests_category_fk"
+      ],
+      "reads": [
+        "n|tbl|public.category_interests",
+        "n|sch|public",
+        "n|tbl|public.categories",
+        "n|sch|public",
+        "n|col|public.category_interests.category",
+        "n|col|public.category_interests.subcategory",
+        "n|col|public.categories.category",
+        "n|col|public.categories.subcategory",
+        "e|uniqueness|public.categories.category.subcategory"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "events"
+      ],
+      "writes": [
+        "s|fk|public.events.events_place_record_id_place_sources_record_id_fkey",
+        "n|fk|public.events.events_place_record_id_place_sources_record_id_fkey",
+        "e|fk|public.events.events_place_record_id_place_sources_record_id_fkey",
+        "n|con|public.events.events_place_record_id_place_sources_record_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.events",
+        "n|sch|public",
+        "n|tbl|public.place_sources",
+        "n|sch|public",
+        "n|col|public.events.place_record_id",
+        "n|col|public.place_sources.record_id",
+        "e|uniqueness|public.place_sources.record_id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "events"
+      ],
+      "writes": [
+        "s|fk|public.events.events_osm_record_id_osm_places_record_id_fkey",
+        "n|fk|public.events.events_osm_record_id_osm_places_record_id_fkey",
+        "e|fk|public.events.events_osm_record_id_osm_places_record_id_fkey",
+        "n|con|public.events.events_osm_record_id_osm_places_record_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.events",
+        "n|sch|public",
+        "n|tbl|public.osm_places",
+        "n|sch|public",
+        "n|col|public.events.osm_record_id",
+        "n|col|public.osm_places.record_id",
+        "e|uniqueness|public.osm_places.record_id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "events"
+      ],
+      "writes": [
+        "s|fk|public.events.events_municipality_code_municipalities_code_fkey",
+        "n|fk|public.events.events_municipality_code_municipalities_code_fkey",
+        "e|fk|public.events.events_municipality_code_municipalities_code_fkey",
+        "n|con|public.events.events_municipality_code_municipalities_code_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.events",
+        "n|sch|public",
+        "n|tbl|public.municipalities",
+        "n|sch|public",
+        "n|col|public.events.municipality_code",
+        "n|col|public.municipalities.code",
+        "e|uniqueness|public.municipalities.code"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "events"
+      ],
+      "writes": [
+        "s|fk|public.events.events_source_id_data_sources_id_fkey",
+        "n|fk|public.events.events_source_id_data_sources_id_fkey",
+        "e|fk|public.events.events_source_id_data_sources_id_fkey",
+        "n|con|public.events.events_source_id_data_sources_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.events",
+        "n|sch|public",
+        "n|tbl|public.data_sources",
+        "n|sch|public",
+        "n|col|public.events.source_id",
+        "n|col|public.data_sources.id",
+        "e|uniqueness|public.data_sources.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "opening_hour_days"
+      ],
+      "writes": [
+        "s|fk|public.opening_hour_days.opening_hour_days_opening_hour_id_opening_hours_id_fkey",
+        "n|fk|public.opening_hour_days.opening_hour_days_opening_hour_id_opening_hours_id_fkey",
+        "e|fk|public.opening_hour_days.opening_hour_days_opening_hour_id_opening_hours_id_fkey",
+        "n|con|public.opening_hour_days.opening_hour_days_opening_hour_id_opening_hours_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.opening_hour_days",
+        "n|sch|public",
+        "n|tbl|public.opening_hours",
+        "n|sch|public",
+        "n|col|public.opening_hour_days.opening_hour_id",
+        "n|col|public.opening_hours.id",
+        "e|uniqueness|public.opening_hours.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "opening_hour_slots"
+      ],
+      "writes": [
+        "s|fk|public.opening_hour_slots.opening_hour_slots_day_fk",
+        "n|fk|public.opening_hour_slots.opening_hour_slots_day_fk",
+        "e|fk|public.opening_hour_slots.opening_hour_slots_day_fk",
+        "n|con|public.opening_hour_slots.opening_hour_slots_day_fk"
+      ],
+      "reads": [
+        "n|tbl|public.opening_hour_slots",
+        "n|sch|public",
+        "n|tbl|public.opening_hour_days",
+        "n|sch|public",
+        "n|col|public.opening_hour_slots.opening_hour_id",
+        "n|col|public.opening_hour_slots.weekday",
+        "n|col|public.opening_hour_slots.day_is_closed",
+        "n|col|public.opening_hour_days.opening_hour_id",
+        "n|col|public.opening_hour_days.weekday",
+        "n|col|public.opening_hour_days.is_closed",
+        "e|uniqueness|public.opening_hour_days.is_closed.opening_hour_id.weekday"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "opening_hours"
+      ],
+      "writes": [
+        "s|fk|public.opening_hours.opening_hours_place_record_id_place_sources_record_id_fkey",
+        "n|fk|public.opening_hours.opening_hours_place_record_id_place_sources_record_id_fkey",
+        "e|fk|public.opening_hours.opening_hours_place_record_id_place_sources_record_id_fkey",
+        "n|con|public.opening_hours.opening_hours_place_record_id_place_sources_record_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.opening_hours",
+        "n|sch|public",
+        "n|tbl|public.place_sources",
+        "n|sch|public",
+        "n|col|public.opening_hours.place_record_id",
+        "n|col|public.place_sources.record_id",
+        "e|uniqueness|public.place_sources.record_id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "opening_hours"
+      ],
+      "writes": [
+        "s|fk|public.opening_hours.opening_hours_osm_record_id_osm_places_record_id_fkey",
+        "n|fk|public.opening_hours.opening_hours_osm_record_id_osm_places_record_id_fkey",
+        "e|fk|public.opening_hours.opening_hours_osm_record_id_osm_places_record_id_fkey",
+        "n|con|public.opening_hours.opening_hours_osm_record_id_osm_places_record_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.opening_hours",
+        "n|sch|public",
+        "n|tbl|public.osm_places",
+        "n|sch|public",
+        "n|col|public.opening_hours.osm_record_id",
+        "n|col|public.osm_places.record_id",
+        "e|uniqueness|public.osm_places.record_id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "opening_hours"
+      ],
+      "writes": [
+        "s|fk|public.opening_hours.opening_hours_source_id_data_sources_id_fkey",
+        "n|fk|public.opening_hours.opening_hours_source_id_data_sources_id_fkey",
+        "e|fk|public.opening_hours.opening_hours_source_id_data_sources_id_fkey",
+        "n|con|public.opening_hours.opening_hours_source_id_data_sources_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.opening_hours",
+        "n|sch|public",
+        "n|tbl|public.data_sources",
+        "n|sch|public",
+        "n|col|public.opening_hours.source_id",
+        "n|col|public.data_sources.id",
+        "e|uniqueness|public.data_sources.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "osm_place_activities"
+      ],
+      "writes": [
+        "s|fk|public.osm_place_activities.osm_place_activities_osm_place_id_osm_places_id_fkey",
+        "n|fk|public.osm_place_activities.osm_place_activities_osm_place_id_osm_places_id_fkey",
+        "e|fk|public.osm_place_activities.osm_place_activities_osm_place_id_osm_places_id_fkey",
+        "n|con|public.osm_place_activities.osm_place_activities_osm_place_id_osm_places_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.osm_place_activities",
+        "n|sch|public",
+        "n|tbl|public.osm_places",
+        "n|sch|public",
+        "n|col|public.osm_place_activities.osm_place_id",
+        "n|col|public.osm_places.id",
+        "e|uniqueness|public.osm_places.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "osm_place_activities"
+      ],
+      "writes": [
+        "s|fk|public.osm_place_activities.osm_place_activities_activity_activities_key_fkey",
+        "n|fk|public.osm_place_activities.osm_place_activities_activity_activities_key_fkey",
+        "e|fk|public.osm_place_activities.osm_place_activities_activity_activities_key_fkey",
+        "n|con|public.osm_place_activities.osm_place_activities_activity_activities_key_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.osm_place_activities",
+        "n|sch|public",
+        "n|tbl|public.activities",
+        "n|sch|public",
+        "n|col|public.osm_place_activities.activity",
+        "n|col|public.activities.key",
+        "e|uniqueness|public.activities.key"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "osm_places"
+      ],
+      "writes": [
+        "s|fk|public.osm_places.osm_places_municipality_code_municipalities_code_fkey",
+        "n|fk|public.osm_places.osm_places_municipality_code_municipalities_code_fkey",
+        "e|fk|public.osm_places.osm_places_municipality_code_municipalities_code_fkey",
+        "n|con|public.osm_places.osm_places_municipality_code_municipalities_code_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.osm_places",
+        "n|sch|public",
+        "n|tbl|public.municipalities",
+        "n|sch|public",
+        "n|col|public.osm_places.municipality_code",
+        "n|col|public.municipalities.code",
+        "e|uniqueness|public.municipalities.code"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "osm_places"
+      ],
+      "writes": [
+        "s|fk|public.osm_places.osm_places_category_fk",
+        "n|fk|public.osm_places.osm_places_category_fk",
+        "e|fk|public.osm_places.osm_places_category_fk",
+        "n|con|public.osm_places.osm_places_category_fk"
+      ],
+      "reads": [
+        "n|tbl|public.osm_places",
+        "n|sch|public",
+        "n|tbl|public.categories",
+        "n|sch|public",
+        "n|col|public.osm_places.category",
+        "n|col|public.osm_places.subcategory",
+        "n|col|public.categories.category",
+        "n|col|public.categories.subcategory",
+        "e|uniqueness|public.categories.category.subcategory"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "place_field_sources"
+      ],
+      "writes": [
+        "s|fk|public.place_field_sources.place_field_sources_record_fk",
+        "n|fk|public.place_field_sources.place_field_sources_record_fk",
+        "e|fk|public.place_field_sources.place_field_sources_record_fk",
+        "n|con|public.place_field_sources.place_field_sources_record_fk"
+      ],
+      "reads": [
+        "n|tbl|public.place_field_sources",
+        "n|sch|public",
+        "n|tbl|public.place_sources",
+        "n|sch|public",
+        "n|col|public.place_field_sources.record_id",
+        "n|col|public.place_field_sources.place_id",
+        "n|col|public.place_sources.record_id",
+        "n|col|public.place_sources.place_id",
+        "e|uniqueness|public.place_sources.place_id.record_id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "place_source_datasets"
+      ],
+      "writes": [
+        "s|fk|public.place_source_datasets.place_source_datasets_record_id_place_sources_record_id_fkey",
+        "n|fk|public.place_source_datasets.place_source_datasets_record_id_place_sources_record_id_fkey",
+        "e|fk|public.place_source_datasets.place_source_datasets_record_id_place_sources_record_id_fkey",
+        "n|con|public.place_source_datasets.place_source_datasets_record_id_place_sources_record_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.place_source_datasets",
+        "n|sch|public",
+        "n|tbl|public.place_sources",
+        "n|sch|public",
+        "n|col|public.place_source_datasets.record_id",
+        "n|col|public.place_sources.record_id",
+        "e|uniqueness|public.place_sources.record_id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "place_sources"
+      ],
+      "writes": [
+        "s|fk|public.place_sources.place_sources_place_id_places_id_fkey",
+        "n|fk|public.place_sources.place_sources_place_id_places_id_fkey",
+        "e|fk|public.place_sources.place_sources_place_id_places_id_fkey",
+        "n|con|public.place_sources.place_sources_place_id_places_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.place_sources",
+        "n|sch|public",
+        "n|tbl|public.places",
+        "n|sch|public",
+        "n|col|public.place_sources.place_id",
+        "n|col|public.places.id",
+        "e|uniqueness|public.places.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "place_sources"
+      ],
+      "writes": [
+        "s|fk|public.place_sources.place_sources_source_id_data_sources_id_fkey",
+        "n|fk|public.place_sources.place_sources_source_id_data_sources_id_fkey",
+        "e|fk|public.place_sources.place_sources_source_id_data_sources_id_fkey",
+        "n|con|public.place_sources.place_sources_source_id_data_sources_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.place_sources",
+        "n|sch|public",
+        "n|tbl|public.data_sources",
+        "n|sch|public",
+        "n|col|public.place_sources.source_id",
+        "n|col|public.data_sources.id",
+        "e|uniqueness|public.data_sources.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "place_sources"
+      ],
+      "writes": [
+        "s|fk|public.place_sources.place_sources_category_fk",
+        "n|fk|public.place_sources.place_sources_category_fk",
+        "e|fk|public.place_sources.place_sources_category_fk",
+        "n|con|public.place_sources.place_sources_category_fk"
+      ],
+      "reads": [
+        "n|tbl|public.place_sources",
+        "n|sch|public",
+        "n|tbl|public.categories",
+        "n|sch|public",
+        "n|col|public.place_sources.category",
+        "n|col|public.place_sources.subcategory",
+        "n|col|public.categories.category",
+        "n|col|public.categories.subcategory",
+        "e|uniqueness|public.categories.category.subcategory"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "places"
+      ],
+      "writes": [
+        "s|fk|public.places.places_municipality_code_municipalities_code_fkey",
+        "n|fk|public.places.places_municipality_code_municipalities_code_fkey",
+        "e|fk|public.places.places_municipality_code_municipalities_code_fkey",
+        "n|con|public.places.places_municipality_code_municipalities_code_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.places",
+        "n|sch|public",
+        "n|tbl|public.municipalities",
+        "n|sch|public",
+        "n|col|public.places.municipality_code",
+        "n|col|public.municipalities.code",
+        "e|uniqueness|public.municipalities.code"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "places"
+      ],
+      "writes": [
+        "s|fk|public.places.places_category_fk",
+        "n|fk|public.places.places_category_fk",
+        "e|fk|public.places.places_category_fk",
+        "n|con|public.places.places_category_fk"
+      ],
+      "reads": [
+        "n|tbl|public.places",
+        "n|sch|public",
+        "n|tbl|public.categories",
+        "n|sch|public",
+        "n|col|public.places.category",
+        "n|col|public.places.subcategory",
+        "n|col|public.categories.category",
+        "n|col|public.categories.subcategory",
+        "e|uniqueness|public.categories.category.subcategory"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "prices"
+      ],
+      "writes": [
+        "s|fk|public.prices.prices_place_record_id_place_sources_record_id_fkey",
+        "n|fk|public.prices.prices_place_record_id_place_sources_record_id_fkey",
+        "e|fk|public.prices.prices_place_record_id_place_sources_record_id_fkey",
+        "n|con|public.prices.prices_place_record_id_place_sources_record_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.prices",
+        "n|sch|public",
+        "n|tbl|public.place_sources",
+        "n|sch|public",
+        "n|col|public.prices.place_record_id",
+        "n|col|public.place_sources.record_id",
+        "e|uniqueness|public.place_sources.record_id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "prices"
+      ],
+      "writes": [
+        "s|fk|public.prices.prices_osm_record_id_osm_places_record_id_fkey",
+        "n|fk|public.prices.prices_osm_record_id_osm_places_record_id_fkey",
+        "e|fk|public.prices.prices_osm_record_id_osm_places_record_id_fkey",
+        "n|con|public.prices.prices_osm_record_id_osm_places_record_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.prices",
+        "n|sch|public",
+        "n|tbl|public.osm_places",
+        "n|sch|public",
+        "n|col|public.prices.osm_record_id",
+        "n|col|public.osm_places.record_id",
+        "e|uniqueness|public.osm_places.record_id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "prices"
+      ],
+      "writes": [
+        "s|fk|public.prices.prices_event_id_events_id_fkey",
+        "n|fk|public.prices.prices_event_id_events_id_fkey",
+        "e|fk|public.prices.prices_event_id_events_id_fkey",
+        "n|con|public.prices.prices_event_id_events_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.prices",
+        "n|sch|public",
+        "n|tbl|public.events",
+        "n|sch|public",
+        "n|col|public.prices.event_id",
+        "n|col|public.events.id",
+        "e|uniqueness|public.events.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "prices"
+      ],
+      "writes": [
+        "s|fk|public.prices.prices_source_id_data_sources_id_fkey",
+        "n|fk|public.prices.prices_source_id_data_sources_id_fkey",
+        "e|fk|public.prices.prices_source_id_data_sources_id_fkey",
+        "n|con|public.prices.prices_source_id_data_sources_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.prices",
+        "n|sch|public",
+        "n|tbl|public.data_sources",
+        "n|sch|public",
+        "n|col|public.prices.source_id",
+        "n|col|public.data_sources.id",
+        "e|uniqueness|public.data_sources.id"
+      ]
+    },
+    {
+      "statementType": "create_view",
+      "statementTarget": [
+        "view",
+        "public",
+        "place_source_licensing"
+      ],
+      "writes": [
+        "s|view|public.place_source_licensing",
+        "n|view|public.place_source_licensing",
+        "e|view|public.place_source_licensing",
+        "n|rel|public.place_source_licensing",
+        "n|type|public.place_source_licensing"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    }
+  ],
+  "ddl": [
+    {
+      "schema": "public",
+      "name": "activities",
+      "isRlsEnabled": false,
+      "entityType": "tables"
+    },
+    {
+      "schema": "public",
+      "name": "categories",
+      "isRlsEnabled": false,
+      "entityType": "tables"
+    },
+    {
+      "schema": "public",
+      "name": "category_activities",
+      "isRlsEnabled": false,
+      "entityType": "tables"
+    },
+    {
+      "schema": "public",
+      "name": "category_interests",
+      "isRlsEnabled": false,
+      "entityType": "tables"
+    },
+    {
+      "schema": "public",
+      "name": "data_sources",
+      "isRlsEnabled": false,
+      "entityType": "tables"
+    },
+    {
+      "schema": "public",
+      "name": "events",
+      "isRlsEnabled": false,
+      "entityType": "tables"
+    },
+    {
+      "schema": "public",
+      "name": "interests",
+      "isRlsEnabled": false,
+      "entityType": "tables"
+    },
+    {
+      "schema": "public",
+      "name": "municipalities",
+      "isRlsEnabled": false,
+      "entityType": "tables"
+    },
+    {
+      "schema": "public",
+      "name": "opening_hour_days",
+      "isRlsEnabled": false,
+      "entityType": "tables"
+    },
+    {
+      "schema": "public",
+      "name": "opening_hour_slots",
+      "isRlsEnabled": false,
+      "entityType": "tables"
+    },
+    {
+      "schema": "public",
+      "name": "opening_hours",
+      "isRlsEnabled": false,
+      "entityType": "tables"
+    },
+    {
+      "schema": "public",
+      "name": "osm_place_activities",
+      "isRlsEnabled": false,
+      "entityType": "tables"
+    },
+    {
+      "schema": "public",
+      "name": "osm_places",
+      "isRlsEnabled": false,
+      "entityType": "tables"
+    },
+    {
+      "schema": "public",
+      "name": "place_field_sources",
+      "isRlsEnabled": false,
+      "entityType": "tables"
+    },
+    {
+      "schema": "public",
+      "name": "place_source_datasets",
+      "isRlsEnabled": false,
+      "entityType": "tables"
+    },
+    {
+      "schema": "public",
+      "name": "place_sources",
+      "isRlsEnabled": false,
+      "entityType": "tables"
+    },
+    {
+      "schema": "public",
+      "name": "places",
+      "isRlsEnabled": false,
+      "entityType": "tables"
+    },
+    {
+      "schema": "public",
+      "name": "prices",
+      "isRlsEnabled": false,
+      "entityType": "tables"
+    },
+    {
+      "schema": "public",
+      "name": "municipality_method",
+      "values": [
+        "poligono",
+        "tolerancia_costera"
+      ],
+      "entityType": "enums"
+    },
+    {
+      "schema": "public",
+      "name": "place_field",
+      "values": [
+        "nombre",
+        "categoria",
+        "coordenadas",
+        "direccion",
+        "sitio_web"
+      ],
+      "entityType": "enums"
+    },
+    {
+      "schema": "public",
+      "name": "price_kind",
+      "values": [
+        "publicado",
+        "estimado"
+      ],
+      "entityType": "enums"
+    },
+    {
+      "schema": "public",
+      "name": "price_unit",
+      "values": [
+        "persona",
+        "entrada",
+        "partida",
+        "mesa",
+        "hora",
+        "grupo",
+        "otra"
+      ],
+      "entityType": "enums"
+    },
+    {
+      "schema": "public",
+      "name": "status_reason",
+      "values": [
+        "acceso_restringido",
+        "categoria_ambigua",
+        "categoria_ruidosa_overture",
+        "clasificacion_dudosa_overture",
+        "clasificacion_incorrecta",
+        "confianza_baja",
+        "fuera_de_zona",
+        "nombre_generico",
+        "posible_no_publico",
+        "respaldo_patrimonial_sic",
+        "sin_actividad_publica",
+        "sin_coordenadas",
+        "sin_nombre",
+        "subcategoria",
+        "templo_sin_respaldo_patrimonial"
+      ],
+      "entityType": "enums"
+    },
+    {
+      "schema": "public",
+      "name": "usage_status",
+      "values": [
+        "recomendable",
+        "contextual",
+        "pendiente"
+      ],
+      "entityType": "enums"
+    },
+    {
+      "schema": "public",
+      "table": "activities",
+      "name": "key",
+      "type": "text",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "categories",
+      "name": "category",
+      "type": "text",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "categories",
+      "name": "subcategory",
+      "type": "text",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "categories",
+      "name": "default_status",
+      "type": "usage_status",
+      "typeSchema": "public",
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "category_activities",
+      "name": "category",
+      "type": "text",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "category_activities",
+      "name": "subcategory",
+      "type": "text",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "category_activities",
+      "name": "activity",
+      "type": "text",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "category_interests",
+      "name": "category",
+      "type": "text",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "category_interests",
+      "name": "subcategory",
+      "type": "text",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "category_interests",
+      "name": "interest",
+      "type": "text",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "data_sources",
+      "name": "id",
+      "type": "text",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "data_sources",
+      "name": "name",
+      "type": "text",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "data_sources",
+      "name": "edition",
+      "type": "text",
+      "typeSchema": null,
+      "notNull": false,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "data_sources",
+      "name": "retrieved_on",
+      "type": "date",
+      "typeSchema": null,
+      "notNull": false,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "data_sources",
+      "name": "license",
+      "type": "text",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "data_sources",
+      "name": "license_url",
+      "type": "text",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "data_sources",
+      "name": "attribution",
+      "type": "text",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "data_sources",
+      "name": "notes",
+      "type": "text",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "data_sources",
+      "name": "enrichment_refresh_days",
+      "type": "integer",
+      "typeSchema": null,
+      "notNull": false,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "events",
+      "name": "id",
+      "type": "integer",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": {
+        "type": "always",
+        "name": "events_id_seq",
+        "increment": "1",
+        "startWith": "1",
+        "minValue": "1",
+        "maxValue": "2147483647",
+        "cache": 1,
+        "cycle": false
+      },
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "events",
+      "name": "title",
+      "type": "text",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "events",
+      "name": "starts_on",
+      "type": "date",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "events",
+      "name": "ends_on",
+      "type": "date",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "events",
+      "name": "starts_at",
+      "type": "timestamp with time zone",
+      "typeSchema": null,
+      "notNull": false,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "events",
+      "name": "ends_at",
+      "type": "timestamp with time zone",
+      "typeSchema": null,
+      "notNull": false,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "events",
+      "name": "cancelled",
+      "type": "boolean",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": "false",
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "events",
+      "name": "official_url",
+      "type": "text",
+      "typeSchema": null,
+      "notNull": false,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "events",
+      "name": "place_record_id",
+      "type": "text",
+      "typeSchema": null,
+      "notNull": false,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "events",
+      "name": "osm_record_id",
+      "type": "text",
+      "typeSchema": null,
+      "notNull": false,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "events",
+      "name": "venue_name",
+      "type": "text",
+      "typeSchema": null,
+      "notNull": false,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "events",
+      "name": "municipality_code",
+      "type": "text",
+      "typeSchema": null,
+      "notNull": false,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "events",
+      "name": "lat",
+      "type": "double precision",
+      "typeSchema": null,
+      "notNull": false,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "events",
+      "name": "lon",
+      "type": "double precision",
+      "typeSchema": null,
+      "notNull": false,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "events",
+      "name": "source_id",
+      "type": "text",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "events",
+      "name": "source_ref",
+      "type": "text",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "events",
+      "name": "source_url",
+      "type": "text",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "events",
+      "name": "source_date",
+      "type": "date",
+      "typeSchema": null,
+      "notNull": false,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "events",
+      "name": "checked_on",
+      "type": "date",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "interests",
+      "name": "key",
+      "type": "text",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "municipalities",
+      "name": "code",
+      "type": "text",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "municipalities",
+      "name": "name",
+      "type": "text",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "opening_hour_days",
+      "name": "opening_hour_id",
+      "type": "integer",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "opening_hour_days",
+      "name": "weekday",
+      "type": "smallint",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "opening_hour_days",
+      "name": "is_closed",
+      "type": "boolean",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "opening_hour_slots",
+      "name": "opening_hour_id",
+      "type": "integer",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "opening_hour_slots",
+      "name": "weekday",
+      "type": "smallint",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "opening_hour_slots",
+      "name": "day_is_closed",
+      "type": "boolean",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": "false",
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "opening_hour_slots",
+      "name": "opens_at",
+      "type": "time(0)",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "opening_hour_slots",
+      "name": "closes_at",
+      "type": "time(0)",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "opening_hour_slots",
+      "name": "closes_next_day",
+      "type": "boolean",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": "false",
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "opening_hours",
+      "name": "id",
+      "type": "integer",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": {
+        "type": "always",
+        "name": "opening_hours_id_seq",
+        "increment": "1",
+        "startWith": "1",
+        "minValue": "1",
+        "maxValue": "2147483647",
+        "cache": 1,
+        "cycle": false
+      },
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "opening_hours",
+      "name": "place_record_id",
+      "type": "text",
+      "typeSchema": null,
+      "notNull": false,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "opening_hours",
+      "name": "osm_record_id",
+      "type": "text",
+      "typeSchema": null,
+      "notNull": false,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "opening_hours",
+      "name": "original_text",
+      "type": "text",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "opening_hours",
+      "name": "match",
+      "type": "jsonb",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "opening_hours",
+      "name": "source_id",
+      "type": "text",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "opening_hours",
+      "name": "source_ref",
+      "type": "text",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "opening_hours",
+      "name": "source_url",
+      "type": "text",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "opening_hours",
+      "name": "source_date",
+      "type": "date",
+      "typeSchema": null,
+      "notNull": false,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "opening_hours",
+      "name": "checked_on",
+      "type": "date",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "osm_place_activities",
+      "name": "osm_place_id",
+      "type": "text",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "osm_place_activities",
+      "name": "activity",
+      "type": "text",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "osm_place_activities",
+      "name": "evidence",
+      "type": "text",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "osm_places",
+      "name": "id",
+      "type": "text",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "osm_places",
+      "name": "name",
+      "type": "text",
+      "typeSchema": null,
+      "notNull": false,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "osm_places",
+      "name": "generic_name",
+      "type": "boolean",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "osm_places",
+      "name": "category",
+      "type": "text",
+      "typeSchema": null,
+      "notNull": false,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "osm_places",
+      "name": "subcategory",
+      "type": "text",
+      "typeSchema": null,
+      "notNull": false,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "osm_places",
+      "name": "status",
+      "type": "usage_status",
+      "typeSchema": "public",
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "osm_places",
+      "name": "status_reasons",
+      "type": "status_reason",
+      "typeSchema": "public",
+      "notNull": true,
+      "dimensions": 1,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "osm_places",
+      "name": "lat",
+      "type": "double precision",
+      "typeSchema": null,
+      "notNull": false,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "osm_places",
+      "name": "lon",
+      "type": "double precision",
+      "typeSchema": null,
+      "notNull": false,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "osm_places",
+      "name": "municipality_code",
+      "type": "text",
+      "typeSchema": null,
+      "notNull": false,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "osm_places",
+      "name": "municipality_method",
+      "type": "municipality_method",
+      "typeSchema": "public",
+      "notNull": false,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "osm_places",
+      "name": "address_text",
+      "type": "text",
+      "typeSchema": null,
+      "notNull": false,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "osm_places",
+      "name": "street",
+      "type": "text",
+      "typeSchema": null,
+      "notNull": false,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "osm_places",
+      "name": "street_number",
+      "type": "text",
+      "typeSchema": null,
+      "notNull": false,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "osm_places",
+      "name": "neighborhood",
+      "type": "text",
+      "typeSchema": null,
+      "notNull": false,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "osm_places",
+      "name": "postal_code",
+      "type": "text",
+      "typeSchema": null,
+      "notNull": false,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "osm_places",
+      "name": "contacts",
+      "type": "jsonb",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": "'{}'",
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "osm_places",
+      "name": "record_id",
+      "type": "text",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "osm_places",
+      "name": "activity_evidence",
+      "type": "text",
+      "typeSchema": null,
+      "notNull": false,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "place_field_sources",
+      "name": "place_id",
+      "type": "text",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "place_field_sources",
+      "name": "field",
+      "type": "place_field",
+      "typeSchema": "public",
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "place_field_sources",
+      "name": "record_id",
+      "type": "text",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "place_source_datasets",
+      "name": "id",
+      "type": "integer",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": {
+        "type": "always",
+        "name": "place_source_datasets_id_seq",
+        "increment": "1",
+        "startWith": "1",
+        "minValue": "1",
+        "maxValue": "2147483647",
+        "cache": 1,
+        "cycle": false
+      },
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "place_source_datasets",
+      "name": "record_id",
+      "type": "text",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "place_source_datasets",
+      "name": "dataset",
+      "type": "text",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "place_source_datasets",
+      "name": "provider_record_id",
+      "type": "text",
+      "typeSchema": null,
+      "notNull": false,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "place_source_datasets",
+      "name": "license",
+      "type": "text",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "place_source_datasets",
+      "name": "update_time",
+      "type": "timestamp with time zone",
+      "typeSchema": null,
+      "notNull": false,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "place_source_datasets",
+      "name": "update_date",
+      "type": "date",
+      "typeSchema": null,
+      "notNull": false,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "place_sources",
+      "name": "record_id",
+      "type": "text",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "place_sources",
+      "name": "place_id",
+      "type": "text",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "place_sources",
+      "name": "source_id",
+      "type": "text",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "place_sources",
+      "name": "external_id",
+      "type": "text",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "place_sources",
+      "name": "is_anchor",
+      "type": "boolean",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "place_sources",
+      "name": "name",
+      "type": "text",
+      "typeSchema": null,
+      "notNull": false,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "place_sources",
+      "name": "category",
+      "type": "text",
+      "typeSchema": null,
+      "notNull": false,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "place_sources",
+      "name": "subcategory",
+      "type": "text",
+      "typeSchema": null,
+      "notNull": false,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "place_sources",
+      "name": "record_status",
+      "type": "usage_status",
+      "typeSchema": "public",
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "place_sources",
+      "name": "record_status_reasons",
+      "type": "status_reason",
+      "typeSchema": "public",
+      "notNull": true,
+      "dimensions": 1,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "place_sources",
+      "name": "activity_evidence",
+      "type": "text",
+      "typeSchema": null,
+      "notNull": false,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "places",
+      "name": "id",
+      "type": "text",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "places",
+      "name": "name",
+      "type": "text",
+      "typeSchema": null,
+      "notNull": false,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "places",
+      "name": "generic_name",
+      "type": "boolean",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "places",
+      "name": "category",
+      "type": "text",
+      "typeSchema": null,
+      "notNull": false,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "places",
+      "name": "subcategory",
+      "type": "text",
+      "typeSchema": null,
+      "notNull": false,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "places",
+      "name": "status",
+      "type": "usage_status",
+      "typeSchema": "public",
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "places",
+      "name": "status_reasons",
+      "type": "status_reason",
+      "typeSchema": "public",
+      "notNull": true,
+      "dimensions": 1,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "places",
+      "name": "lat",
+      "type": "double precision",
+      "typeSchema": null,
+      "notNull": false,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "places",
+      "name": "lon",
+      "type": "double precision",
+      "typeSchema": null,
+      "notNull": false,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "places",
+      "name": "municipality_code",
+      "type": "text",
+      "typeSchema": null,
+      "notNull": false,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "places",
+      "name": "municipality_method",
+      "type": "municipality_method",
+      "typeSchema": "public",
+      "notNull": false,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "places",
+      "name": "address_text",
+      "type": "text",
+      "typeSchema": null,
+      "notNull": false,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "places",
+      "name": "street",
+      "type": "text",
+      "typeSchema": null,
+      "notNull": false,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "places",
+      "name": "street_number",
+      "type": "text",
+      "typeSchema": null,
+      "notNull": false,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "places",
+      "name": "neighborhood",
+      "type": "text",
+      "typeSchema": null,
+      "notNull": false,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "places",
+      "name": "postal_code",
+      "type": "text",
+      "typeSchema": null,
+      "notNull": false,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "places",
+      "name": "contacts",
+      "type": "jsonb",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": "'{}'",
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "places",
+      "name": "status_reasons_resolved",
+      "type": "status_reason",
+      "typeSchema": "public",
+      "notNull": true,
+      "dimensions": 1,
+      "default": "'{}'",
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "places",
+      "name": "conflicts",
+      "type": "jsonb",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": "'[]'",
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "prices",
+      "name": "id",
+      "type": "integer",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": {
+        "type": "always",
+        "name": "prices_id_seq",
+        "increment": "1",
+        "startWith": "1",
+        "minValue": "1",
+        "maxValue": "2147483647",
+        "cache": 1,
+        "cycle": false
+      },
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "prices",
+      "name": "place_record_id",
+      "type": "text",
+      "typeSchema": null,
+      "notNull": false,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "prices",
+      "name": "osm_record_id",
+      "type": "text",
+      "typeSchema": null,
+      "notNull": false,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "prices",
+      "name": "event_id",
+      "type": "integer",
+      "typeSchema": null,
+      "notNull": false,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "prices",
+      "name": "kind",
+      "type": "price_kind",
+      "typeSchema": "public",
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "prices",
+      "name": "min_cents",
+      "type": "integer",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "prices",
+      "name": "max_cents",
+      "type": "integer",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "prices",
+      "name": "currency",
+      "type": "text",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": "'MXN'",
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "prices",
+      "name": "unit",
+      "type": "price_unit",
+      "typeSchema": "public",
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "prices",
+      "name": "condition",
+      "type": "text",
+      "typeSchema": null,
+      "notNull": false,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "prices",
+      "name": "original_text",
+      "type": "text",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "prices",
+      "name": "match",
+      "type": "jsonb",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "prices",
+      "name": "source_id",
+      "type": "text",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "prices",
+      "name": "source_ref",
+      "type": "text",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "prices",
+      "name": "source_url",
+      "type": "text",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "prices",
+      "name": "source_date",
+      "type": "date",
+      "typeSchema": null,
+      "notNull": false,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "prices",
+      "name": "checked_on",
+      "type": "date",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "events",
+      "name": "events_dates_idx",
+      "nameExplicit": true,
+      "columns": [
+        {
+          "value": "starts_on",
+          "isExpression": false,
+          "asc": true,
+          "nullsFirst": false,
+          "opclass": null
+        },
+        {
+          "value": "ends_on",
+          "isExpression": false,
+          "asc": true,
+          "nullsFirst": false,
+          "opclass": null
+        }
+      ],
+      "isUnique": false,
+      "where": null,
+      "with": "",
+      "method": "btree",
+      "entityType": "indexes"
+    },
+    {
+      "schema": "public",
+      "table": "events",
+      "name": "events_place_record_idx",
+      "nameExplicit": true,
+      "columns": [
+        {
+          "value": "place_record_id",
+          "isExpression": false,
+          "asc": true,
+          "nullsFirst": false,
+          "opclass": null
+        }
+      ],
+      "isUnique": false,
+      "where": null,
+      "with": "",
+      "method": "btree",
+      "entityType": "indexes"
+    },
+    {
+      "schema": "public",
+      "table": "events",
+      "name": "events_osm_record_idx",
+      "nameExplicit": true,
+      "columns": [
+        {
+          "value": "osm_record_id",
+          "isExpression": false,
+          "asc": true,
+          "nullsFirst": false,
+          "opclass": null
+        }
+      ],
+      "isUnique": false,
+      "where": null,
+      "with": "",
+      "method": "btree",
+      "entityType": "indexes"
+    },
+    {
+      "schema": "public",
+      "table": "opening_hours",
+      "name": "opening_hours_place_record_idx",
+      "nameExplicit": true,
+      "columns": [
+        {
+          "value": "place_record_id",
+          "isExpression": false,
+          "asc": true,
+          "nullsFirst": false,
+          "opclass": null
+        }
+      ],
+      "isUnique": false,
+      "where": null,
+      "with": "",
+      "method": "btree",
+      "entityType": "indexes"
+    },
+    {
+      "schema": "public",
+      "table": "opening_hours",
+      "name": "opening_hours_osm_record_idx",
+      "nameExplicit": true,
+      "columns": [
+        {
+          "value": "osm_record_id",
+          "isExpression": false,
+          "asc": true,
+          "nullsFirst": false,
+          "opclass": null
+        }
+      ],
+      "isUnique": false,
+      "where": null,
+      "with": "",
+      "method": "btree",
+      "entityType": "indexes"
+    },
+    {
+      "schema": "public",
+      "table": "place_sources",
+      "name": "place_sources_one_anchor_uq",
+      "nameExplicit": true,
+      "columns": [
+        {
+          "value": "place_id",
+          "isExpression": false,
+          "asc": true,
+          "nullsFirst": false,
+          "opclass": null
+        }
+      ],
+      "isUnique": true,
+      "where": "\"is_anchor\"",
+      "with": "",
+      "method": "btree",
+      "entityType": "indexes"
+    },
+    {
+      "schema": "public",
+      "table": "place_sources",
+      "name": "place_sources_place_idx",
+      "nameExplicit": true,
+      "columns": [
+        {
+          "value": "place_id",
+          "isExpression": false,
+          "asc": true,
+          "nullsFirst": false,
+          "opclass": null
+        }
+      ],
+      "isUnique": false,
+      "where": null,
+      "with": "",
+      "method": "btree",
+      "entityType": "indexes"
+    },
+    {
+      "schema": "public",
+      "table": "place_sources",
+      "name": "place_sources_category_idx",
+      "nameExplicit": true,
+      "columns": [
+        {
+          "value": "category",
+          "isExpression": false,
+          "asc": true,
+          "nullsFirst": false,
+          "opclass": null
+        },
+        {
+          "value": "subcategory",
+          "isExpression": false,
+          "asc": true,
+          "nullsFirst": false,
+          "opclass": null
+        }
+      ],
+      "isUnique": false,
+      "where": null,
+      "with": "",
+      "method": "btree",
+      "entityType": "indexes"
+    },
+    {
+      "schema": "public",
+      "table": "places",
+      "name": "places_municipality_idx",
+      "nameExplicit": true,
+      "columns": [
+        {
+          "value": "municipality_code",
+          "isExpression": false,
+          "asc": true,
+          "nullsFirst": false,
+          "opclass": null
+        }
+      ],
+      "isUnique": false,
+      "where": null,
+      "with": "",
+      "method": "btree",
+      "entityType": "indexes"
+    },
+    {
+      "schema": "public",
+      "table": "places",
+      "name": "places_category_idx",
+      "nameExplicit": true,
+      "columns": [
+        {
+          "value": "category",
+          "isExpression": false,
+          "asc": true,
+          "nullsFirst": false,
+          "opclass": null
+        },
+        {
+          "value": "subcategory",
+          "isExpression": false,
+          "asc": true,
+          "nullsFirst": false,
+          "opclass": null
+        }
+      ],
+      "isUnique": false,
+      "where": null,
+      "with": "",
+      "method": "btree",
+      "entityType": "indexes"
+    },
+    {
+      "schema": "public",
+      "table": "prices",
+      "name": "prices_place_record_idx",
+      "nameExplicit": true,
+      "columns": [
+        {
+          "value": "place_record_id",
+          "isExpression": false,
+          "asc": true,
+          "nullsFirst": false,
+          "opclass": null
+        }
+      ],
+      "isUnique": false,
+      "where": null,
+      "with": "",
+      "method": "btree",
+      "entityType": "indexes"
+    },
+    {
+      "schema": "public",
+      "table": "prices",
+      "name": "prices_osm_record_idx",
+      "nameExplicit": true,
+      "columns": [
+        {
+          "value": "osm_record_id",
+          "isExpression": false,
+          "asc": true,
+          "nullsFirst": false,
+          "opclass": null
+        }
+      ],
+      "isUnique": false,
+      "where": null,
+      "with": "",
+      "method": "btree",
+      "entityType": "indexes"
+    },
+    {
+      "schema": "public",
+      "table": "prices",
+      "name": "prices_event_idx",
+      "nameExplicit": true,
+      "columns": [
+        {
+          "value": "event_id",
+          "isExpression": false,
+          "asc": true,
+          "nullsFirst": false,
+          "opclass": null
+        }
+      ],
+      "isUnique": false,
+      "where": null,
+      "with": "",
+      "method": "btree",
+      "entityType": "indexes"
+    },
+    {
+      "schema": "public",
+      "table": "category_activities",
+      "name": "category_activities_activity_activities_key_fkey",
+      "nameExplicit": false,
+      "columns": [
+        "activity"
+      ],
+      "schemaTo": "public",
+      "tableTo": "activities",
+      "columnsTo": [
+        "key"
+      ],
+      "onUpdate": "NO ACTION",
+      "onDelete": "NO ACTION",
+      "entityType": "fks"
+    },
+    {
+      "schema": "public",
+      "table": "category_activities",
+      "name": "category_activities_category_fk",
+      "nameExplicit": true,
+      "columns": [
+        "category",
+        "subcategory"
+      ],
+      "schemaTo": "public",
+      "tableTo": "categories",
+      "columnsTo": [
+        "category",
+        "subcategory"
+      ],
+      "onUpdate": "NO ACTION",
+      "onDelete": "NO ACTION",
+      "entityType": "fks"
+    },
+    {
+      "schema": "public",
+      "table": "category_interests",
+      "name": "category_interests_interest_interests_key_fkey",
+      "nameExplicit": false,
+      "columns": [
+        "interest"
+      ],
+      "schemaTo": "public",
+      "tableTo": "interests",
+      "columnsTo": [
+        "key"
+      ],
+      "onUpdate": "NO ACTION",
+      "onDelete": "NO ACTION",
+      "entityType": "fks"
+    },
+    {
+      "schema": "public",
+      "table": "category_interests",
+      "name": "category_interests_category_fk",
+      "nameExplicit": true,
+      "columns": [
+        "category",
+        "subcategory"
+      ],
+      "schemaTo": "public",
+      "tableTo": "categories",
+      "columnsTo": [
+        "category",
+        "subcategory"
+      ],
+      "onUpdate": "NO ACTION",
+      "onDelete": "NO ACTION",
+      "entityType": "fks"
+    },
+    {
+      "schema": "public",
+      "table": "events",
+      "name": "events_place_record_id_place_sources_record_id_fkey",
+      "nameExplicit": false,
+      "columns": [
+        "place_record_id"
+      ],
+      "schemaTo": "public",
+      "tableTo": "place_sources",
+      "columnsTo": [
+        "record_id"
+      ],
+      "onUpdate": "NO ACTION",
+      "onDelete": "RESTRICT",
+      "entityType": "fks"
+    },
+    {
+      "schema": "public",
+      "table": "events",
+      "name": "events_osm_record_id_osm_places_record_id_fkey",
+      "nameExplicit": false,
+      "columns": [
+        "osm_record_id"
+      ],
+      "schemaTo": "public",
+      "tableTo": "osm_places",
+      "columnsTo": [
+        "record_id"
+      ],
+      "onUpdate": "NO ACTION",
+      "onDelete": "RESTRICT",
+      "entityType": "fks"
+    },
+    {
+      "schema": "public",
+      "table": "events",
+      "name": "events_municipality_code_municipalities_code_fkey",
+      "nameExplicit": false,
+      "columns": [
+        "municipality_code"
+      ],
+      "schemaTo": "public",
+      "tableTo": "municipalities",
+      "columnsTo": [
+        "code"
+      ],
+      "onUpdate": "NO ACTION",
+      "onDelete": "NO ACTION",
+      "entityType": "fks"
+    },
+    {
+      "schema": "public",
+      "table": "events",
+      "name": "events_source_id_data_sources_id_fkey",
+      "nameExplicit": false,
+      "columns": [
+        "source_id"
+      ],
+      "schemaTo": "public",
+      "tableTo": "data_sources",
+      "columnsTo": [
+        "id"
+      ],
+      "onUpdate": "NO ACTION",
+      "onDelete": "NO ACTION",
+      "entityType": "fks"
+    },
+    {
+      "schema": "public",
+      "table": "opening_hour_days",
+      "name": "opening_hour_days_opening_hour_id_opening_hours_id_fkey",
+      "nameExplicit": false,
+      "columns": [
+        "opening_hour_id"
+      ],
+      "schemaTo": "public",
+      "tableTo": "opening_hours",
+      "columnsTo": [
+        "id"
+      ],
+      "onUpdate": "NO ACTION",
+      "onDelete": "CASCADE",
+      "entityType": "fks"
+    },
+    {
+      "schema": "public",
+      "table": "opening_hour_slots",
+      "name": "opening_hour_slots_day_fk",
+      "nameExplicit": true,
+      "columns": [
+        "opening_hour_id",
+        "weekday",
+        "day_is_closed"
+      ],
+      "schemaTo": "public",
+      "tableTo": "opening_hour_days",
+      "columnsTo": [
+        "opening_hour_id",
+        "weekday",
+        "is_closed"
+      ],
+      "onUpdate": "NO ACTION",
+      "onDelete": "CASCADE",
+      "entityType": "fks"
+    },
+    {
+      "schema": "public",
+      "table": "opening_hours",
+      "name": "opening_hours_place_record_id_place_sources_record_id_fkey",
+      "nameExplicit": false,
+      "columns": [
+        "place_record_id"
+      ],
+      "schemaTo": "public",
+      "tableTo": "place_sources",
+      "columnsTo": [
+        "record_id"
+      ],
+      "onUpdate": "NO ACTION",
+      "onDelete": "RESTRICT",
+      "entityType": "fks"
+    },
+    {
+      "schema": "public",
+      "table": "opening_hours",
+      "name": "opening_hours_osm_record_id_osm_places_record_id_fkey",
+      "nameExplicit": false,
+      "columns": [
+        "osm_record_id"
+      ],
+      "schemaTo": "public",
+      "tableTo": "osm_places",
+      "columnsTo": [
+        "record_id"
+      ],
+      "onUpdate": "NO ACTION",
+      "onDelete": "RESTRICT",
+      "entityType": "fks"
+    },
+    {
+      "schema": "public",
+      "table": "opening_hours",
+      "name": "opening_hours_source_id_data_sources_id_fkey",
+      "nameExplicit": false,
+      "columns": [
+        "source_id"
+      ],
+      "schemaTo": "public",
+      "tableTo": "data_sources",
+      "columnsTo": [
+        "id"
+      ],
+      "onUpdate": "NO ACTION",
+      "onDelete": "NO ACTION",
+      "entityType": "fks"
+    },
+    {
+      "schema": "public",
+      "table": "osm_place_activities",
+      "name": "osm_place_activities_osm_place_id_osm_places_id_fkey",
+      "nameExplicit": false,
+      "columns": [
+        "osm_place_id"
+      ],
+      "schemaTo": "public",
+      "tableTo": "osm_places",
+      "columnsTo": [
+        "id"
+      ],
+      "onUpdate": "NO ACTION",
+      "onDelete": "CASCADE",
+      "entityType": "fks"
+    },
+    {
+      "schema": "public",
+      "table": "osm_place_activities",
+      "name": "osm_place_activities_activity_activities_key_fkey",
+      "nameExplicit": false,
+      "columns": [
+        "activity"
+      ],
+      "schemaTo": "public",
+      "tableTo": "activities",
+      "columnsTo": [
+        "key"
+      ],
+      "onUpdate": "NO ACTION",
+      "onDelete": "NO ACTION",
+      "entityType": "fks"
+    },
+    {
+      "schema": "public",
+      "table": "osm_places",
+      "name": "osm_places_municipality_code_municipalities_code_fkey",
+      "nameExplicit": false,
+      "columns": [
+        "municipality_code"
+      ],
+      "schemaTo": "public",
+      "tableTo": "municipalities",
+      "columnsTo": [
+        "code"
+      ],
+      "onUpdate": "NO ACTION",
+      "onDelete": "NO ACTION",
+      "entityType": "fks"
+    },
+    {
+      "schema": "public",
+      "table": "osm_places",
+      "name": "osm_places_category_fk",
+      "nameExplicit": true,
+      "columns": [
+        "category",
+        "subcategory"
+      ],
+      "schemaTo": "public",
+      "tableTo": "categories",
+      "columnsTo": [
+        "category",
+        "subcategory"
+      ],
+      "onUpdate": "NO ACTION",
+      "onDelete": "NO ACTION",
+      "entityType": "fks"
+    },
+    {
+      "schema": "public",
+      "table": "place_field_sources",
+      "name": "place_field_sources_record_fk",
+      "nameExplicit": true,
+      "columns": [
+        "record_id",
+        "place_id"
+      ],
+      "schemaTo": "public",
+      "tableTo": "place_sources",
+      "columnsTo": [
+        "record_id",
+        "place_id"
+      ],
+      "onUpdate": "NO ACTION",
+      "onDelete": "CASCADE",
+      "entityType": "fks"
+    },
+    {
+      "schema": "public",
+      "table": "place_source_datasets",
+      "name": "place_source_datasets_record_id_place_sources_record_id_fkey",
+      "nameExplicit": false,
+      "columns": [
+        "record_id"
+      ],
+      "schemaTo": "public",
+      "tableTo": "place_sources",
+      "columnsTo": [
+        "record_id"
+      ],
+      "onUpdate": "NO ACTION",
+      "onDelete": "CASCADE",
+      "entityType": "fks"
+    },
+    {
+      "schema": "public",
+      "table": "place_sources",
+      "name": "place_sources_place_id_places_id_fkey",
+      "nameExplicit": false,
+      "columns": [
+        "place_id"
+      ],
+      "schemaTo": "public",
+      "tableTo": "places",
+      "columnsTo": [
+        "id"
+      ],
+      "onUpdate": "NO ACTION",
+      "onDelete": "CASCADE",
+      "entityType": "fks"
+    },
+    {
+      "schema": "public",
+      "table": "place_sources",
+      "name": "place_sources_source_id_data_sources_id_fkey",
+      "nameExplicit": false,
+      "columns": [
+        "source_id"
+      ],
+      "schemaTo": "public",
+      "tableTo": "data_sources",
+      "columnsTo": [
+        "id"
+      ],
+      "onUpdate": "NO ACTION",
+      "onDelete": "NO ACTION",
+      "entityType": "fks"
+    },
+    {
+      "schema": "public",
+      "table": "place_sources",
+      "name": "place_sources_category_fk",
+      "nameExplicit": true,
+      "columns": [
+        "category",
+        "subcategory"
+      ],
+      "schemaTo": "public",
+      "tableTo": "categories",
+      "columnsTo": [
+        "category",
+        "subcategory"
+      ],
+      "onUpdate": "NO ACTION",
+      "onDelete": "NO ACTION",
+      "entityType": "fks"
+    },
+    {
+      "schema": "public",
+      "table": "places",
+      "name": "places_municipality_code_municipalities_code_fkey",
+      "nameExplicit": false,
+      "columns": [
+        "municipality_code"
+      ],
+      "schemaTo": "public",
+      "tableTo": "municipalities",
+      "columnsTo": [
+        "code"
+      ],
+      "onUpdate": "NO ACTION",
+      "onDelete": "NO ACTION",
+      "entityType": "fks"
+    },
+    {
+      "schema": "public",
+      "table": "places",
+      "name": "places_category_fk",
+      "nameExplicit": true,
+      "columns": [
+        "category",
+        "subcategory"
+      ],
+      "schemaTo": "public",
+      "tableTo": "categories",
+      "columnsTo": [
+        "category",
+        "subcategory"
+      ],
+      "onUpdate": "NO ACTION",
+      "onDelete": "NO ACTION",
+      "entityType": "fks"
+    },
+    {
+      "schema": "public",
+      "table": "prices",
+      "name": "prices_place_record_id_place_sources_record_id_fkey",
+      "nameExplicit": false,
+      "columns": [
+        "place_record_id"
+      ],
+      "schemaTo": "public",
+      "tableTo": "place_sources",
+      "columnsTo": [
+        "record_id"
+      ],
+      "onUpdate": "NO ACTION",
+      "onDelete": "RESTRICT",
+      "entityType": "fks"
+    },
+    {
+      "schema": "public",
+      "table": "prices",
+      "name": "prices_osm_record_id_osm_places_record_id_fkey",
+      "nameExplicit": false,
+      "columns": [
+        "osm_record_id"
+      ],
+      "schemaTo": "public",
+      "tableTo": "osm_places",
+      "columnsTo": [
+        "record_id"
+      ],
+      "onUpdate": "NO ACTION",
+      "onDelete": "RESTRICT",
+      "entityType": "fks"
+    },
+    {
+      "schema": "public",
+      "table": "prices",
+      "name": "prices_event_id_events_id_fkey",
+      "nameExplicit": false,
+      "columns": [
+        "event_id"
+      ],
+      "schemaTo": "public",
+      "tableTo": "events",
+      "columnsTo": [
+        "id"
+      ],
+      "onUpdate": "NO ACTION",
+      "onDelete": "RESTRICT",
+      "entityType": "fks"
+    },
+    {
+      "schema": "public",
+      "table": "prices",
+      "name": "prices_source_id_data_sources_id_fkey",
+      "nameExplicit": false,
+      "columns": [
+        "source_id"
+      ],
+      "schemaTo": "public",
+      "tableTo": "data_sources",
+      "columnsTo": [
+        "id"
+      ],
+      "onUpdate": "NO ACTION",
+      "onDelete": "NO ACTION",
+      "entityType": "fks"
+    },
+    {
+      "schema": "public",
+      "table": "categories",
+      "name": "categories_pkey",
+      "columns": [
+        "category",
+        "subcategory"
+      ],
+      "nameExplicit": false,
+      "entityType": "pks"
+    },
+    {
+      "schema": "public",
+      "table": "category_activities",
+      "name": "category_activities_pkey",
+      "columns": [
+        "category",
+        "subcategory",
+        "activity"
+      ],
+      "nameExplicit": false,
+      "entityType": "pks"
+    },
+    {
+      "schema": "public",
+      "table": "category_interests",
+      "name": "category_interests_pkey",
+      "columns": [
+        "category",
+        "subcategory",
+        "interest"
+      ],
+      "nameExplicit": false,
+      "entityType": "pks"
+    },
+    {
+      "schema": "public",
+      "table": "opening_hour_days",
+      "name": "opening_hour_days_pkey",
+      "columns": [
+        "opening_hour_id",
+        "weekday"
+      ],
+      "nameExplicit": false,
+      "entityType": "pks"
+    },
+    {
+      "schema": "public",
+      "table": "opening_hour_slots",
+      "name": "opening_hour_slots_pkey",
+      "columns": [
+        "opening_hour_id",
+        "weekday",
+        "opens_at"
+      ],
+      "nameExplicit": false,
+      "entityType": "pks"
+    },
+    {
+      "schema": "public",
+      "table": "osm_place_activities",
+      "name": "osm_place_activities_pkey",
+      "columns": [
+        "osm_place_id",
+        "activity"
+      ],
+      "nameExplicit": false,
+      "entityType": "pks"
+    },
+    {
+      "schema": "public",
+      "table": "place_field_sources",
+      "name": "place_field_sources_pkey",
+      "columns": [
+        "place_id",
+        "field"
+      ],
+      "nameExplicit": false,
+      "entityType": "pks"
+    },
+    {
+      "schema": "public",
+      "table": "activities",
+      "name": "activities_pkey",
+      "columns": [
+        "key"
+      ],
+      "nameExplicit": false,
+      "entityType": "pks"
+    },
+    {
+      "schema": "public",
+      "table": "data_sources",
+      "name": "data_sources_pkey",
+      "columns": [
+        "id"
+      ],
+      "nameExplicit": false,
+      "entityType": "pks"
+    },
+    {
+      "schema": "public",
+      "table": "events",
+      "name": "events_pkey",
+      "columns": [
+        "id"
+      ],
+      "nameExplicit": false,
+      "entityType": "pks"
+    },
+    {
+      "schema": "public",
+      "table": "interests",
+      "name": "interests_pkey",
+      "columns": [
+        "key"
+      ],
+      "nameExplicit": false,
+      "entityType": "pks"
+    },
+    {
+      "schema": "public",
+      "table": "municipalities",
+      "name": "municipalities_pkey",
+      "columns": [
+        "code"
+      ],
+      "nameExplicit": false,
+      "entityType": "pks"
+    },
+    {
+      "schema": "public",
+      "table": "opening_hours",
+      "name": "opening_hours_pkey",
+      "columns": [
+        "id"
+      ],
+      "nameExplicit": false,
+      "entityType": "pks"
+    },
+    {
+      "schema": "public",
+      "table": "osm_places",
+      "name": "osm_places_pkey",
+      "columns": [
+        "id"
+      ],
+      "nameExplicit": false,
+      "entityType": "pks"
+    },
+    {
+      "schema": "public",
+      "table": "place_source_datasets",
+      "name": "place_source_datasets_pkey",
+      "columns": [
+        "id"
+      ],
+      "nameExplicit": false,
+      "entityType": "pks"
+    },
+    {
+      "schema": "public",
+      "table": "place_sources",
+      "name": "place_sources_pkey",
+      "columns": [
+        "record_id"
+      ],
+      "nameExplicit": false,
+      "entityType": "pks"
+    },
+    {
+      "schema": "public",
+      "table": "places",
+      "name": "places_pkey",
+      "columns": [
+        "id"
+      ],
+      "nameExplicit": false,
+      "entityType": "pks"
+    },
+    {
+      "schema": "public",
+      "table": "prices",
+      "name": "prices_pkey",
+      "columns": [
+        "id"
+      ],
+      "nameExplicit": false,
+      "entityType": "pks"
+    },
+    {
+      "schema": "public",
+      "table": "events",
+      "name": "events_source_ref_uq",
+      "nameExplicit": true,
+      "columns": [
+        "source_id",
+        "source_ref"
+      ],
+      "nullsNotDistinct": false,
+      "entityType": "uniques"
+    },
+    {
+      "schema": "public",
+      "table": "opening_hour_days",
+      "name": "opening_hour_days_closed_uq",
+      "nameExplicit": true,
+      "columns": [
+        "opening_hour_id",
+        "weekday",
+        "is_closed"
+      ],
+      "nullsNotDistinct": false,
+      "entityType": "uniques"
+    },
+    {
+      "schema": "public",
+      "table": "opening_hours",
+      "name": "opening_hours_source_ref_uq",
+      "nameExplicit": true,
+      "columns": [
+        "source_id",
+        "source_ref"
+      ],
+      "nullsNotDistinct": false,
+      "entityType": "uniques"
+    },
+    {
+      "schema": "public",
+      "table": "place_source_datasets",
+      "name": "place_source_datasets_uq",
+      "nameExplicit": true,
+      "columns": [
+        "record_id",
+        "dataset",
+        "provider_record_id"
+      ],
+      "nullsNotDistinct": true,
+      "entityType": "uniques"
+    },
+    {
+      "schema": "public",
+      "table": "place_sources",
+      "name": "place_sources_source_external_uq",
+      "nameExplicit": true,
+      "columns": [
+        "source_id",
+        "external_id"
+      ],
+      "nullsNotDistinct": false,
+      "entityType": "uniques"
+    },
+    {
+      "schema": "public",
+      "table": "place_sources",
+      "name": "place_sources_record_place_uq",
+      "nameExplicit": true,
+      "columns": [
+        "record_id",
+        "place_id"
+      ],
+      "nullsNotDistinct": false,
+      "entityType": "uniques"
+    },
+    {
+      "schema": "public",
+      "table": "prices",
+      "name": "prices_source_ref_uq",
+      "nameExplicit": true,
+      "columns": [
+        "source_id",
+        "source_ref",
+        "unit",
+        "condition"
+      ],
+      "nullsNotDistinct": true,
+      "entityType": "uniques"
+    },
+    {
+      "schema": "public",
+      "table": "osm_places",
+      "name": "osm_places_record_id_key",
+      "nameExplicit": false,
+      "columns": [
+        "record_id"
+      ],
+      "nullsNotDistinct": false,
+      "entityType": "uniques"
+    },
+    {
+      "schema": "public",
+      "table": "data_sources",
+      "name": "data_sources_refresh_days_positive",
+      "value": "\"enrichment_refresh_days\" is null or \"enrichment_refresh_days\" > 0",
+      "entityType": "checks"
+    },
+    {
+      "schema": "public",
+      "table": "events",
+      "name": "events_title_present",
+      "value": "length(trim(\"title\")) > 0",
+      "entityType": "checks"
+    },
+    {
+      "schema": "public",
+      "table": "events",
+      "name": "events_dates_ordered",
+      "value": "\"ends_on\" >= \"starts_on\"",
+      "entityType": "checks"
+    },
+    {
+      "schema": "public",
+      "table": "events",
+      "name": "events_starts_at_local_date",
+      "value": "\"starts_at\" is null or (\"starts_at\" at time zone 'America/Monterrey')::date = \"starts_on\"",
+      "entityType": "checks"
+    },
+    {
+      "schema": "public",
+      "table": "events",
+      "name": "events_ends_at_consistent",
+      "value": "\"ends_at\" is null or (\"starts_at\" is not null and \"ends_at\" >= \"starts_at\" and (\"ends_at\" at time zone 'America/Monterrey')::date = \"ends_on\")",
+      "entityType": "checks"
+    },
+    {
+      "schema": "public",
+      "table": "events",
+      "name": "events_one_place_at_most",
+      "value": "num_nonnulls(\"place_record_id\", \"osm_record_id\") <= 1",
+      "entityType": "checks"
+    },
+    {
+      "schema": "public",
+      "table": "events",
+      "name": "events_located",
+      "value": "num_nonnulls(\"place_record_id\", \"osm_record_id\") = 1 or (\"venue_name\" is not null and \"municipality_code\" is not null)",
+      "entityType": "checks"
+    },
+    {
+      "schema": "public",
+      "table": "events",
+      "name": "events_coords_pair",
+      "value": "(\"lat\" is null) = (\"lon\" is null)",
+      "entityType": "checks"
+    },
+    {
+      "schema": "public",
+      "table": "opening_hour_days",
+      "name": "opening_hour_days_weekday",
+      "value": "\"weekday\" between 1 and 7",
+      "entityType": "checks"
+    },
+    {
+      "schema": "public",
+      "table": "opening_hour_slots",
+      "name": "opening_hour_slots_day_open",
+      "value": "not \"day_is_closed\"",
+      "entityType": "checks"
+    },
+    {
+      "schema": "public",
+      "table": "opening_hour_slots",
+      "name": "opening_hour_slots_opens_before_24",
+      "value": "\"opens_at\" < time '24:00'",
+      "entityType": "checks"
+    },
+    {
+      "schema": "public",
+      "table": "opening_hour_slots",
+      "name": "opening_hour_slots_whole_minutes",
+      "value": "extract(second from \"opens_at\") = 0 and extract(second from \"closes_at\") = 0",
+      "entityType": "checks"
+    },
+    {
+      "schema": "public",
+      "table": "opening_hour_slots",
+      "name": "opening_hour_slots_order",
+      "value": "(not \"closes_next_day\" and \"closes_at\" > \"opens_at\")\n    or (\"closes_next_day\" and \"closes_at\" <= \"opens_at\" and \"closes_at\" > time '00:00')",
+      "entityType": "checks"
+    },
+    {
+      "schema": "public",
+      "table": "opening_hours",
+      "name": "opening_hours_one_target",
+      "value": "num_nonnulls(\"place_record_id\", \"osm_record_id\") = 1",
+      "entityType": "checks"
+    },
+    {
+      "schema": "public",
+      "table": "opening_hours",
+      "name": "opening_hours_match_shape",
+      "value": "jsonb_typeof(\"match\") = 'object' and \"match\"->>'metodo' in ('identificador', 'proximidad_nombre')",
+      "entityType": "checks"
+    },
+    {
+      "schema": "public",
+      "table": "osm_places",
+      "name": "osm_places_category_pair",
+      "value": "(\"category\" is null) = (\"subcategory\" is null)",
+      "entityType": "checks"
+    },
+    {
+      "schema": "public",
+      "table": "osm_places",
+      "name": "osm_places_coords_pair",
+      "value": "(\"lat\" is null) = (\"lon\" is null)",
+      "entityType": "checks"
+    },
+    {
+      "schema": "public",
+      "table": "osm_places",
+      "name": "osm_places_coords_range",
+      "value": "\"lat\" between -90 and 90 and \"lon\" between -180 and 180",
+      "entityType": "checks"
+    },
+    {
+      "schema": "public",
+      "table": "osm_places",
+      "name": "osm_places_reasons_present",
+      "value": "cardinality(\"status_reasons\") > 0 and array_position(\"status_reasons\", null) is null",
+      "entityType": "checks"
+    },
+    {
+      "schema": "public",
+      "table": "osm_places",
+      "name": "osm_places_enabled_complete",
+      "value": "\"status\" = 'pendiente' or (\"category\" is not null and \"municipality_code\" is not null)",
+      "entityType": "checks"
+    },
+    {
+      "schema": "public",
+      "table": "osm_places",
+      "name": "osm_places_municipality_pair",
+      "value": "(\"municipality_code\" is null) = (\"municipality_method\" is null)",
+      "entityType": "checks"
+    },
+    {
+      "schema": "public",
+      "table": "osm_places",
+      "name": "osm_places_address_coherent",
+      "value": "\"address_text\" is not null or num_nonnulls(\"street\", \"street_number\", \"neighborhood\", \"postal_code\") = 0",
+      "entityType": "checks"
+    },
+    {
+      "schema": "public",
+      "table": "osm_places",
+      "name": "osm_places_postal_code",
+      "value": "\"postal_code\" ~ '^[0-9]{5}$'",
+      "entityType": "checks"
+    },
+    {
+      "schema": "public",
+      "table": "osm_places",
+      "name": "osm_places_contacts_shape",
+      "value": "jsonb_typeof(\"contacts\") = 'object'\n    and not jsonb_path_exists(\"contacts\", 'strict $.* ? (@.type() != \"array\" || @.size() == 0)', '{}', true)\n    and not jsonb_path_exists(\"contacts\", '$.*[*] ? (!exists(@.value))', '{}', true)\n    and not jsonb_path_exists(\"contacts\", '$.*[*] ? (@.value.type() != \"string\" || @.value == \"\")', '{}', true)\n    and jsonb_array_length(jsonb_path_query_array(\"contacts\", '$.website[*] ? (@.primary == true)', '{}', true)) <= 1",
+      "entityType": "checks"
+    },
+    {
+      "schema": "public",
+      "table": "osm_places",
+      "name": "osm_places_record_id_format",
+      "value": "\"record_id\" ~ '^osm:(node|way|relation)/[0-9]+$'",
+      "entityType": "checks"
+    },
+    {
+      "schema": "public",
+      "table": "place_source_datasets",
+      "name": "place_source_datasets_one_time",
+      "value": "num_nonnulls(\"update_time\", \"update_date\") <= 1",
+      "entityType": "checks"
+    },
+    {
+      "schema": "public",
+      "table": "place_sources",
+      "name": "place_sources_main_catalog",
+      "value": "\"source_id\" in ('denue', 'overture', 'sic')",
+      "entityType": "checks"
+    },
+    {
+      "schema": "public",
+      "table": "place_sources",
+      "name": "place_sources_record_id_format",
+      "value": "length(\"external_id\") > 0 and \"record_id\" = \"source_id\" || ':' || \"external_id\"",
+      "entityType": "checks"
+    },
+    {
+      "schema": "public",
+      "table": "place_sources",
+      "name": "place_sources_category_pair",
+      "value": "(\"category\" is null) = (\"subcategory\" is null)",
+      "entityType": "checks"
+    },
+    {
+      "schema": "public",
+      "table": "place_sources",
+      "name": "place_sources_reasons_no_nulls",
+      "value": "array_position(\"record_status_reasons\", null) is null",
+      "entityType": "checks"
+    },
+    {
+      "schema": "public",
+      "table": "places",
+      "name": "places_category_pair",
+      "value": "(\"category\" is null) = (\"subcategory\" is null)",
+      "entityType": "checks"
+    },
+    {
+      "schema": "public",
+      "table": "places",
+      "name": "places_coords_pair",
+      "value": "(\"lat\" is null) = (\"lon\" is null)",
+      "entityType": "checks"
+    },
+    {
+      "schema": "public",
+      "table": "places",
+      "name": "places_coords_range",
+      "value": "\"lat\" between -90 and 90 and \"lon\" between -180 and 180",
+      "entityType": "checks"
+    },
+    {
+      "schema": "public",
+      "table": "places",
+      "name": "places_reasons_present",
+      "value": "cardinality(\"status_reasons\") > 0 and array_position(\"status_reasons\", null) is null",
+      "entityType": "checks"
+    },
+    {
+      "schema": "public",
+      "table": "places",
+      "name": "places_enabled_complete",
+      "value": "\"status\" = 'pendiente' or (\"category\" is not null and \"municipality_code\" is not null)",
+      "entityType": "checks"
+    },
+    {
+      "schema": "public",
+      "table": "places",
+      "name": "places_municipality_pair",
+      "value": "(\"municipality_code\" is null) = (\"municipality_method\" is null)",
+      "entityType": "checks"
+    },
+    {
+      "schema": "public",
+      "table": "places",
+      "name": "places_address_coherent",
+      "value": "\"address_text\" is not null or num_nonnulls(\"street\", \"street_number\", \"neighborhood\", \"postal_code\") = 0",
+      "entityType": "checks"
+    },
+    {
+      "schema": "public",
+      "table": "places",
+      "name": "places_postal_code",
+      "value": "\"postal_code\" ~ '^[0-9]{5}$'",
+      "entityType": "checks"
+    },
+    {
+      "schema": "public",
+      "table": "places",
+      "name": "places_contacts_shape",
+      "value": "jsonb_typeof(\"contacts\") = 'object'\n    and not jsonb_path_exists(\"contacts\", 'strict $.* ? (@.type() != \"array\" || @.size() == 0)', '{}', true)\n    and not jsonb_path_exists(\"contacts\", '$.*[*] ? (!exists(@.value))', '{}', true)\n    and not jsonb_path_exists(\"contacts\", '$.*[*] ? (@.value.type() != \"string\" || @.value == \"\")', '{}', true)\n    and jsonb_array_length(jsonb_path_query_array(\"contacts\", '$.website[*] ? (@.primary == true)', '{}', true)) <= 1",
+      "entityType": "checks"
+    },
+    {
+      "schema": "public",
+      "table": "places",
+      "name": "places_reasons_resolved_no_nulls",
+      "value": "array_position(\"status_reasons_resolved\", null) is null",
+      "entityType": "checks"
+    },
+    {
+      "schema": "public",
+      "table": "places",
+      "name": "places_conflicts_shape",
+      "value": "jsonb_typeof(\"conflicts\") = 'array'",
+      "entityType": "checks"
+    },
+    {
+      "schema": "public",
+      "table": "prices",
+      "name": "prices_one_target",
+      "value": "num_nonnulls(\"place_record_id\", \"osm_record_id\", \"event_id\") = 1",
+      "entityType": "checks"
+    },
+    {
+      "schema": "public",
+      "table": "prices",
+      "name": "prices_amounts",
+      "value": "\"min_cents\" >= 0 and \"min_cents\" <= \"max_cents\"",
+      "entityType": "checks"
+    },
+    {
+      "schema": "public",
+      "table": "prices",
+      "name": "prices_estimate_not_free",
+      "value": "\"kind\" = 'publicado' or \"min_cents\" > 0",
+      "entityType": "checks"
+    },
+    {
+      "schema": "public",
+      "table": "prices",
+      "name": "prices_currency_code",
+      "value": "\"currency\" ~ '^[A-Z]{3}$'",
+      "entityType": "checks"
+    },
+    {
+      "schema": "public",
+      "table": "prices",
+      "name": "prices_match_shape",
+      "value": "jsonb_typeof(\"match\") = 'object' and \"match\"->>'metodo' in ('identificador', 'proximidad_nombre')",
+      "entityType": "checks"
+    },
+    {
+      "schema": "public",
+      "name": "place_source_licensing",
+      "definition": "\n  select ps.record_id,\n    case when ps.source_id = 'overture'\n      then (select array_agg(distinct d.license order by d.license) from place_source_datasets d where d.record_id = ps.record_id)\n      else array[ds.license] end as licenses,\n    case when ps.source_id = 'overture'\n      then '© Overture Maps Foundation, Places ' || ds.edition || ' (datasets: ' ||\n        (select string_agg(dataset, ', ' order by dataset = 'Overture', lower(dataset) collate \"C\")\n           from (select distinct dataset from place_source_datasets where record_id = ps.record_id) x) || ')'\n      else ds.attribution end as attribution\n  from place_sources ps join data_sources ds on ds.id = ps.source_id",
+      "with": null,
+      "withNoData": null,
+      "using": null,
+      "tablespace": null,
+      "materialized": false,
+      "entityType": "views"
+    }
+  ]
+}

@@ -244,7 +244,7 @@ export function normalizarSic(geo: Geo, ejemplos: string[]): Resultado {
         sitio_web: texto(r.pagina_web) ?? texto(r.pagina_web2) ?? texto(r.pagina_web3),
         redes: lista(r.facebook, r.instagram, r.twitter),
         horario_fuente: null,
-        licencia: "Datos abiertos del SIC: uso libre, incluso comercial, citando la fuente",
+        licencia: "Uso de los datos del SIC: uso libre, incluso comercial, citando la fuente",
         atribucion: "Fuente: Sistema de Información Cultural, Secretaría de Cultura",
         extra: Object.fromEntries(Object.entries({
           link_sic: texto(r.link_sic), adscripcion: p("adscripcion"), localidad: texto(r.nom_loc),

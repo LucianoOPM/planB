@@ -47,7 +47,8 @@ export const licenciasRegistro = (r: Registro): string[] =>
 /** Solo DENUE (términos INEGI), SIC (uso libre citando) y Overture con licencias permisivas sin datos OSM pueden fusionarse. */
 export function licenciaCompatible(r: Registro): boolean {
   if (r.fuente === "denue") return r.licencia.startsWith("Términos de Libre Uso de la Información del INEGI");
-  if (r.fuente === "sic") return r.licencia.startsWith("Datos abiertos del SIC");
+  // El texto vigente es el de data_sources y LICENCIAS.md; «Datos abiertos del SIC» es el de los archivos normalizados antes del 2026-12-06.
+  if (r.fuente === "sic") return /^(Uso de los datos del SIC|Datos abiertos del SIC)/.test(r.licencia);
   if (r.fuente !== "overture") return false; // OSM (ODbL) nunca se fusiona
   const fuentes: { dataset: string; license: string }[] = r.extra?.sources ?? [];
   return fuentes.length > 0 && fuentes.every((s) => LICENCIAS_OVERTURE.has(s.license) && !/openstreetmap|osm/i.test(s.dataset));
