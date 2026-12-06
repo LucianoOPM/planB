@@ -1,33 +1,33 @@
 # Plan B · `hangout-app`
 
-Plataforma web mobile-first (instalable como PWA) de descubrimiento, recomendación y planificación de actividades recreativas, gastronómicas, sociales, culturales y de entretenimiento. Responde a «¿qué puedo hacer con mi tiempo libre, considerando mi presupuesto, ubicación, compañía y preferencias, y qué alternativas tengo si algo no sale como esperaba?». Cobertura inicial: Tampico, Ciudad Madero y Altamira (Tamaulipas, México).
+Plataforma web mobile-first de descubrimiento, recomendación y planificación de actividades recreativas, gastronómicas, sociales, culturales y de entretenimiento. Responde a «¿qué puedo hacer con mi tiempo libre, considerando mi presupuesto, ubicación, compañía y preferencias, y qué alternativas tengo si algo no sale como esperaba?». Cobertura inicial: Tampico, Ciudad Madero y Altamira (Tamaulipas, México).
 
 Da recomendaciones, no garantías: cada plan incluye alternativas compatibles para cuando algo esté cerrado, lleno o no convenza. No es un directorio exhaustivo, una alternativa a Google Maps, un sistema de reservaciones ni una cartelera de eventos; no vende, no reserva y no garantiza precios, horarios ni disponibilidad.
 
 ## Estado
 
-**Datos y base de datos completados.** Catálogo consolidado de lugares (DENUE, Overture y SIC; OSM aparte) importado en PostgreSQL con Drizzle sobre un **modelo relacional de 18 tablas y una vista** (rediseño cerrado el 2026-12-06, hito `milestone/relational-data-ready`; ver [docs/ARQUITECTURA.md §3](docs/ARQUITECTURA.md#3-datos)), con 2 migraciones iniciales y datos de referencia versionados. Aún no hay interfaz web, endpoints ni motor de recomendaciones. El enriquecimiento (horarios y precios publicados) está almacenado, normalizado e importado en forma manual: 42 horarios y 7 precios, con procedencia y fecha de comprobación; sin eventos ni referencias económicas validadas, y la tarea programada de actualización sigue pendiente. La base está lista para comenzar el desarrollo funcional. Ver [docs/ROADMAP.md](docs/ROADMAP.md) y [docs/VIABILIDAD.md §14](docs/VIABILIDAD.md#14-fases-3-a-5-almacenamiento-normalización-e-importación-del-enriquecimiento-2026-12-05).
+**Datos y base de datos completados.** Catálogo consolidado de lugares (DENUE, Overture y SIC; OSM aparte) importado en PostgreSQL con Drizzle sobre un **modelo relacional de 18 tablas y una vista** (rediseño cerrado el 2026-12-06, hito `milestone/relational-data-ready`; ver [docs/ARQUITECTURA.md §3](docs/ARQUITECTURA.md#3-datos)), con 2 migraciones iniciales y datos de referencia versionados. La planificación funcional, técnica y visual del MVP está aprobada y consolidada en la documentación (2026-12-06), pero **su implementación no ha comenzado**: aún no hay interfaz web, Actions ni motor de recomendaciones; las fases están en [docs/ROADMAP.md §1](docs/ROADMAP.md#1-fases-de-implementación-del-mvp). El enriquecimiento (horarios y precios publicados) está almacenado, normalizado e importado en forma manual: 42 horarios y 7 precios, con procedencia y fecha de comprobación; sin eventos ni referencias económicas validadas, y la tarea programada de actualización sigue pendiente. La base está lista para comenzar el desarrollo funcional. Ver [docs/ROADMAP.md](docs/ROADMAP.md#0-estado-actual-2026-12-06) y [docs/VIABILIDAD.md §14](docs/VIABILIDAD.md#14-fases-3-a-5-almacenamiento-normalización-e-importación-del-enriquecimiento-2026-12-05).
 
 ## Alcance
 
 La definición oficial del producto está en [PROYECTO.md §2](PROYECTO.md#2-definición-del-producto), que es la fuente de verdad de las decisiones. El alcance del MVP, lo excluido y las reglas de negocio resumidas están en [docs/PRODUCTO.md](docs/PRODUCTO.md).
 
-## Stack propuesto
+## Stack
 
-Monolito modular: Astro (modo servidor) + islas React, TypeScript estricto, Bun (paquetes, scripts y pruebas con `bun:test`), Tailwind CSS, PostgreSQL + Drizzle ORM, Zod, Leaflet y Docker Compose para la base de datos local. Detalle y justificación en [docs/ARQUITECTURA.md](docs/ARQUITECTURA.md).
+Monolito modular: Astro (modo servidor, Astro Actions) + islas React, TypeScript estricto, Bun (runtime, paquetes, scripts y pruebas con `bun:test`), Tailwind CSS, PostgreSQL + Drizzle ORM, Zod, Leaflet y Docker Compose. Hoy solo existen los datos y las herramientas de base de datos; la aplicación se construye por fases. Versiones, detalle y justificación en [docs/ARQUITECTURA.md §2](docs/ARQUITECTURA.md#2-módulos-y-fundaciones).
 
 ## Documentación
 
 | Archivo | Contenido |
 |---|---|
 | [PROYECTO.md](PROYECTO.md) | Documento maestro: definición del producto, decisiones y restricciones |
-| [docs/PRODUCTO.md](docs/PRODUCTO.md) | Flujos, alcance MVP, reglas de negocio, criterios de aceptación |
+| [docs/PRODUCTO.md](docs/PRODUCTO.md) | Flujos, alcance de la primera versión y del MVP público, reglas de negocio, criterios de aceptación y parámetros provisionales |
 | [docs/ARQUITECTURA.md](docs/ARQUITECTURA.md) | Diseño modular, datos, motor, integraciones y registro de decisiones |
-| [docs/VIABILIDAD.md](docs/VIABILIDAD.md) | Investigación de fuentes de datos |
+| [docs/VIABILIDAD.md](docs/VIABILIDAD.md) | Registro histórico de la investigación de fuentes de datos |
 | [docs/LICENCIAS.md](docs/LICENCIAS.md) | Licencias y atribución de los datos, incluidos los extractos de terceros de este repositorio |
 | [docs/RESPALDOS.md](docs/RESPALDOS.md) | Respaldos, sumas SHA-256 y restauración de datos y PostgreSQL |
-| [docs/ROADMAP.md](docs/ROADMAP.md) | Estado, fases, criterios de salida, riesgos, pendientes y auditoría de alcance |
-| [docs/DESIGN.md](docs/DESIGN.md) | Principios de UI, pantallas, estados y accesibilidad |
+| [docs/ROADMAP.md](docs/ROADMAP.md) | Estado, fases de implementación del MVP, condiciones de lanzamiento y pendientes, riesgos y auditoría de alcance |
+| [docs/DESIGN.md](docs/DESIGN.md) | Dirección visual aprobada, pantallas, estados y accesibilidad |
 | [AGENTS.md](AGENTS.md) | Instrucciones para agentes de desarrollo |
 
 ## Arranque local

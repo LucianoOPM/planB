@@ -1,5 +1,7 @@
 # Viabilidad de fuentes de datos (fase 0)
 
+> **Registro histórico de investigación.** Describe lo evaluado antes de la planificación del MVP; **no define el producto**. Donde mencione IA, rutas externas, eventos dentro de los planes o `shared_plans`, vigen las decisiones del 2026-12-06 de [PRODUCTO.md](PRODUCTO.md), [ARQUITECTURA.md](ARQUITECTURA.md) y [ROADMAP.md §4](ROADMAP.md#4-inconsistencias-detectadas-en-proyectomd): esas integraciones quedaron fuera del MVP inicial y los planes compartidos no se almacenan.
+>
 > **Estado (2026-12-05):** pasos 1 (revisión documental), 2 (descarga de datos base) y 3 (normalización, deduplicación y consolidación de lugares) completados. Paso 4 (adquisición experimental de precios, horarios y eventos): cerrado y aprobado; resultados en [§11](#11-adquisición-experimental-de-precios-horarios-y-eventos-2026-12-05), con los criterios de [PROYECTO.md §6–§7](../PROYECTO.md#62-precios). Lo que no se ha medido figura como *hipótesis* o «no verificado». No es asesoría legal; las conclusiones sobre términos requieren revisión jurídica antes del lanzamiento.
 
 Base: [PROYECTO.md §7](../PROYECTO.md#7-datos-estrategia-y-fase-de-viabilidad).

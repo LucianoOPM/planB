@@ -2,7 +2,9 @@
 
 Base: [PROYECTO.md §13](../PROYECTO.md#13-roadmap-por-fases). Se trabaja una fase a la vez; cada fase termina con aprobación del usuario y documenta decisiones, supuestos, limitaciones y pasos para reproducirla. No se implementa nada de fases futuras para anticiparse. Las fases se evalúan por su aporte a la [definición del producto](../PROYECTO.md#2-definición-del-producto): planes útiles con alternativas, no catálogo exhaustivo.
 
-## 0. Estado actual (2026-12-05)
+Este documento es la fuente de verdad del **estado**, las **fases de implementación**, las **condiciones de lanzamiento** y los **pendientes**. Las reglas funcionales están en [PRODUCTO.md](PRODUCTO.md), el diseño técnico y el registro de decisiones en [ARQUITECTURA.md](ARQUITECTURA.md) y la dirección visual en [DESIGN.md](DESIGN.md).
+
+## 0. Estado actual (2026-12-06)
 
 | Etapa | Estado |
 |---|---|
@@ -14,8 +16,10 @@ Base: [PROYECTO.md §13](../PROYECTO.md#13-roadmap-por-fases). Se trabaja una fa
 | Implementación del enriquecimiento, fase 1: calidad del catálogo | **Cerrada y aprobada** (2026-12-05). Ver [§0.2](#02-plan-de-implementación-del-enriquecimiento) y [VIABILIDAD.md §12](VIABILIDAD.md#12-fase-1-calidad-del-catálogo-2026-12-05) |
 | Implementación del enriquecimiento, fase 2: protección de identificadores y asociaciones | **Cerrada y aprobada** (2026-12-05). Catálogo corregido de la fase 1 importado en la base de desarrollo |
 | Implementación del enriquecimiento, fases 3 a 5 y 7: almacenamiento, normalización e importación manual de horarios y precios | **Cerradas técnicamente** (2026-12-05); sin cobertura ampliada, sin eventos, sin referencias económicas validadas y sin tarea programada. Resultados en [VIABILIDAD.md §14](VIABILIDAD.md#14-fases-3-a-5-almacenamiento-normalización-e-importación-del-enriquecimiento-2026-12-05); pendientes en [§0.3](#03-pendientes-del-enriquecimiento) |
+| Planificación funcional, técnica y visual del MVP | **Aprobada y consolidada en la documentación** (2026-12-06): [PROYECTO.md](../PROYECTO.md), [PRODUCTO.md](PRODUCTO.md), [ARQUITECTURA.md](ARQUITECTURA.md) y [DESIGN.md](DESIGN.md). La parte de la prueba técnica de compatibilidad (desechable, ya eliminada) está registrada en [ARQUITECTURA §2.2](ARQUITECTURA.md#22-runtime-dependencias-y-despliegue-c) |
+| Implementación del MVP | **No iniciada.** No existen interfaz web, Actions, motor de recomendaciones ni la aplicación Astro. Empieza con la [fase F1](#1-fases-de-implementación-del-mvp), tras la aprobación del usuario |
 
-Las fases del enriquecimiento ([§0.2](#02-plan-de-implementación-del-enriquecimiento)) están aprobadas como planificación y se ejecutan una a una, con aprobación entre fases. La base de datos queda lista para comenzar el desarrollo funcional (los pendientes de [§0.3](#03-pendientes-del-enriquecimiento) no lo bloquean). Criterios: [PROYECTO.md §6.2, §6.3, §6.5 y §7](../PROYECTO.md#62-precios); frecuencias: [PROYECTO.md §7.2](../PROYECTO.md#72-actualización).
+Las fases del enriquecimiento ([§0.2](#02-plan-de-implementación-del-enriquecimiento)) están aprobadas como planificación y se ejecutan una a una, con aprobación entre fases; **no se retoman** mientras no exista una necesidad concreta del MVP. La base de datos queda lista para comenzar el desarrollo funcional (los pendientes de [§0.3](#03-pendientes-del-enriquecimiento) no lo bloquean). Criterios: [PROYECTO.md §6.2, §6.3, §6.5 y §7](../PROYECTO.md#62-precios); frecuencias: [PROYECTO.md §7.2](../PROYECTO.md#72-actualización).
 
 ### 0.1 Decisiones del cierre de la investigación [C]
 
@@ -25,7 +29,7 @@ Aprobadas por el usuario el 2026-12-05 (registro en [ARQUITECTURA.md §8](ARQUIT
 - Sin nueva ronda de scraping masivo; el extractor gastronómico (menús) queda pospuesto.
 - Gastronomía: referencias económicas propias por subcategoría, respaldadas por evidencia y mantenidas en configuración versionada. En producción solo se usan referencias validadas; las provisionales, solo en desarrollo y pruebas.
 - Precios y horarios desconocidos permitidos: un lugar sin ellos sigue siendo recomendable, con la incertidumbre visible.
-- Eventos soportados por el modelo de datos sin exigir un proveedor activo al lanzamiento.
+- Eventos soportados por el modelo de datos sin exigir un proveedor activo al lanzamiento (fuera de los planes del MVP inicial, [PRODUCTO §1](PRODUCTO.md#1-alcance-del-mvp)).
 - No se incorporan automáticamente datos cuyo permiso de reutilización no esté confirmado.
 - Cada dato conserva procedencia y fecha real de comprobación; reutilizar un dato antiguo nunca renueva su fecha.
 - Evitar sobreingeniería: lo mínimo que cada fase necesita.
@@ -44,7 +48,7 @@ Aprobadas por el usuario el 2026-12-05 (registro en [ARQUITECTURA.md §8](ARQUIT
 
 ### 0.3 Pendientes del enriquecimiento
 
-Ninguno bloquea el desarrollo funcional de Plan B. El estado de cada uno, con su fase del [§0.2](#02-plan-de-implementación-del-enriquecimiento):
+Ninguno bloquea el desarrollo funcional de Plan B, y **no se retoman salvo necesidad concreta del MVP** (decisión del usuario del 2026-12-06). El estado de cada uno, con su fase del [§0.2](#02-plan-de-implementación-del-enriquecimiento):
 
 - **Eventos** (fases 3 y 4): incorporar una fuente autorizada y su importador (la tabla `events` existe vacía; el importador solo acepta la ausencia declarada). Cartelera independiente: pospuesta.
 - **Referencias económicas** (fase 5): reunir evidencia suficiente para validar las de gastronomía (hoy sin entradas).
@@ -53,152 +57,279 @@ Ninguno bloquea el desarrollo funcional de Plan B. El estado de cada uno, con su
 - **Calidad del catálogo**: los hallazgos identificados y no corregidos (p. ej. «mi casa», `osm:node/13821613714`, vivienda particular en el catálogo OSM; duplicados sin fusionar que dejan sucursales ambiguas) siguen pendientes de revisión.
 - **Pospuestos antes de esta fase** (solo ante una necesidad concreta del MVP): script de revisión de coincidencias, registro de cambios por importador y sincronización incremental.
 
-## 1. Fases
+### 0.4 Fases anteriores del roadmap (históricas)
 
-### Fase 0 — Viabilidad de datos
+El roadmap anterior a la planificación del MVP tenía tres fases de preparación; su estado se conserva aquí y sus criterios no cumplidos se reclasifican:
 
-- **Pregunta:** ¿podemos construir y mantener un catálogo regional suficientemente confiable mediante procesos mayoritariamente automatizados?
-- **Pasos** (se ejecutan uno a uno, con aprobación entre pasos): 1) revisión documental de fuentes gratuitas y de pago; 2) descarga de los datos base (DENUE, SIC, OSM) en `data/raw/`, verificada y documentada; 3) limpieza, normalización, recorte por municipio y deduplicación; 4) pruebas de Ticketmaster, OpenRouteService y Anthropic (extracción con IA); 5) escenarios de presupuesto, grupo y duración; 6) informe y decisión. La importación a PostgreSQL requiere la base técnica de la fase 1.
-- **Entregable:** `docs/VIABILIDAD.md` completo; scripts de investigación pequeños en `research/`.
-- **Criterios de salida:**
-  - [x] Repositorio git inicializado.
-  - [x] Paso 1: revisión documental (2026-12-03); ver [VIABILIDAD.md §3–§8](VIABILIDAD.md#3-resultados-del-paso-1-fichas-por-proveedor).
-  - [ ] Ficha por proveedor evaluado (gratuito o de pago) con cobertura, datos, calidad, licencia y almacenamiento, límites, costos, autenticación, alternativas y utilidad para el MVP, citando URL + fecha. Lugares: hecho; precios, horarios y eventos: fuentes evaluadas en [VIABILIDAD.md §11.1](VIABILIDAD.md#111-fuentes-evaluadas).
-  - [ ] Proyección de costos mensuales separando sincronización, búsqueda, IA y rutas. Referencia de investigación, no requisito del MVP (hallazgo B1, [§5](#5-auditoría-de-alcance-2026-12-05)).
-  - [x] Muestra real de la zona metropolitana obtenida con comandos reproducibles (lugares: DENUE, SIC, OSM, Overture).
-  - [ ] Métricas contrastadas con los objetivos orientativos de [VIABILIDAD.md](VIABILIDAD.md) (no son condiciones rígidas; sin datos inventados ni planes inválidos para cumplirlos). La calidad se juzga por los planes que permiten generar, no por el porcentaje de campos completos.
-  - [ ] Escenarios evaluados: $0/$200/$500/$1,000/$2,000 × 1/2/4 personas × 2 h/5 h/sin límite. Requieren el motor: se verifican en la fase 3.
-  - [ ] Usos de IA evaluados: combinación de planes (fase 3) y recopilación con búsqueda web solo si la investigación de fuentes la justifica.
-  - [ ] Proporción de mantenimiento automatizado vs. manual estimada; lo manual solo como auxiliar.
-  - [ ] Hipótesis confirmadas o descartadas con evidencia; decisión de proveedores aprobada por el usuario.
-  - Sustituido: «sin código de aplicación, esquema de BD ni UI». El esquema y la importación del catálogo se aprobaron como etapa propia.
+| Fase anterior | Estado y destino de lo pendiente |
+|---|---|
+| 0. Viabilidad de datos | **Cerrada en lo necesario** (muestra real de la zona, catálogo y enriquecimiento; registro en [VIABILIDAD.md](VIABILIDAD.md)). Sustituido: «sin código de aplicación, esquema de BD ni UI» (el esquema y la importación fueron etapa propia). **No aplican** al MVP inicial: las pruebas de OpenRouteService y de extracción con IA (rutas e IA fuera de alcance) ni la proyección de costos, que queda como referencia de investigación (hallazgo B1, [§5](#5-auditoría-de-alcance-2026-12-05)). Los **escenarios** de presupuesto, grupo y duración ($0, $200, $500, $1,000 y $2,000; 1, 2 y 4 personas; 2 h, 5 h y sin límite) se evalúan con el motor en la fase F4 |
+| 1. Base técnica | **Parte de datos completada** (PostgreSQL 19 en Docker Compose, Drizzle 1.0 RC, migraciones, `bun:test`, `tsc`). Astro, React, Tailwind, `dev`, `build`, página placeholder y comandos documentados pasan a la fase F1 |
+| 2. Catálogo | **Completada** (14,342 lugares principales y 357 de OSM importados; AC-12 verificado; fixtures sintéticos solo en `tests/`; atribuciones en `data_sources`). Lo pospuesto o pendiente: [§0.3](#03-pendientes-del-enriquecimiento); la categoría original y la fecha de consulta por registro, en el hallazgo F1 ([§5](#5-auditoría-de-alcance-2026-12-05)) |
 
-### Fase 1 — Base técnica
+### 0.5 Mediciones del catálogo relevantes para el MVP (2026-12-06)
 
-- **Depende de:** fase 0 viable o viable reducida.
-- **Entregable:** Astro (modo servidor, adaptador verificado), React, Tailwind, TypeScript estricto, Drizzle + PostgreSQL en Docker Compose, `bun:test`, `.env.example`.
-- **Estado (2026-12-05):** completada la parte de datos: PostgreSQL 19 en Docker Compose, Drizzle 1.0 RC, migraciones, `bun:test` y `tsc`. Pendiente: Astro, React, Tailwind, `dev` y `build`.
-- **Criterios de salida:**
+Medidas con consultas de solo lectura sobre la base `hangout`; sirven para dimensionar el diseño, no son requisitos ni aserciones de pruebas, y se reevalúan cuando cambien los datos.
+
+- **Catálogo recomendable: 7,231 lugares** (más **159** en la capa OSM, aparte). Por categoría: comida 5,921 (82 %), cafés y postres 707, vida nocturna 332, aire libre 125, compras 59, entretenimiento 41, cultura 37, patrimonio 9. Un muestreo aleatorio produciría planes casi siempre de comida (de ahí las plantillas, [PRODUCTO §3.3](PRODUCTO.md#33-plantillas-y-ranuras-c)).
+- Por municipio (recomendables / contextuales / pendientes): Tampico 3,627 / 1,233 / 2,142; Ciudad Madero 2,017 / 655 / 1,369; Altamira 1,587 / 551 / 1,159.
+- **OSM recomendable (159):** parque 124, área natural 13, playa 3, plaza 2, monumento 14, sitio histórico 2, zona arqueológica 1. El archivo normalizado muestra 164 antes de las excepciones de calidad (4 muelles industriales excluidos y 1 campo de iglesia pendiente). Las 100 «playas» de Overture están pendientes por categoría ruidosa; las playas utilizables vienen de OSM.
+- **Precios: 7 observaciones en 4 museos del SIC.** Dos son de $0: Museo de Geología («Entrada libre», sin condición) y Barco Museo del Niño (gratis para menores de 3 años, **con condición**: no hace gratuita la actividad para un grupo). **0 eventos y 0 referencias económicas gastronómicas** (solo existe la estructura de configuración). Prácticamente todo costo es *Desconocido*.
+- **Horarios: 42 observaciones**, concentradas en cultura (24 de los 37 lugares recomendables de esa categoría) y 13 lugares de comida; casi nada en el resto.
+- **Gratuidad de espacios públicos:** la base no guarda `fee` ni `access` de OSM; en el archivo normalizado solo 3 de 164 lugares recomendables tienen `access=yes` y ninguno `fee`. No hay evidencia individual de gratuidad en parques, plazas ni playas. Candidatos a «Sin costo previsto» según el tipo de espacio: en OSM, 126 parques y plazas, 3 playas, 14 monumentos y 13 áreas naturales; en Overture, 104 parques recomendables.
+- Contacto de los lugares recomendables de comida: sitio web 514 de 5,921; teléfono 4,284. Todos los recomendables tienen coordenadas.
+- `municipalities` solo guarda código y nombre; los polígonos están en el intermedio de normalización (`data/normalized/_intermedio/municipios_4326.ndjson`, no versionado) y su copia versionada se crea en la fase F2.
+
+## 1. Fases de implementación del MVP
+
+Principios que aplican a todas las fases:
+
+- **Una fase a la vez**, con aprobación del usuario entre fases; no se empieza la siguiente sin ella ni se implementa por adelantado. Cada fase termina en algo verificable y se informa según [AGENTS.md](../AGENTS.md#verificación-e-informe).
+- **Hitos:** la **primera versión funcional** termina con la fase F6; el **MVP público** (personalización y planes compartidos) con la F8; el **lanzamiento público** exige además la F9 y las [condiciones de lanzamiento](#3-condiciones-de-lanzamiento-y-pendientes). La primera versión funcional **no es** un lanzamiento.
+- **El orden puede cambiar solo por una dependencia técnica concreta**, justificada y registrada en [ARQUITECTURA.md §8](ARQUITECTURA.md#8-registro-de-decisiones). Dependencias reales: las reglas puras de F3 (evaluación) pueden desarrollarse con fixtures sintéticos sin completar F2, pero **F4 depende funcionalmente de F3**: la generación reutiliza el evaluador (no hay un segundo evaluador) y no se cierra sin él; F4 también necesita el acceso a datos de F2 para cerrarse con el catálogo real. F7 y F8 solo dependen de la F6 y son independientes entre sí.
+- Antes de usar una tecnología externa: confirmar versiones y consultar su documentación oficial (Context7), según [AGENTS.md](../AGENTS.md#requisitos-obligatorios-de-desarrollo). Las versiones de [ARQUITECTURA §2.2](ARQUITECTURA.md#22-runtime-dependencias-y-despliegue-c) son una base comprobada que se confirma al empezar.
+- **No se cambia el esquema** ni se añaden tablas salvo una necesidad funcional concreta aprobada; la lógica de cada fase se prueba con fixtures sintéticos y, aparte, con mediciones de solo lectura del catálogo real.
+- Los parámetros de calibración ([PRODUCTO §5](PRODUCTO.md#5-parámetros-provisionales-y-pendientes)) se mantienen como hipótesis hasta medirlos; **no se inventan mediciones**. Los criterios de aceptación AC-xx están en [PRODUCTO §4](PRODUCTO.md#4-criterios-de-aceptación-del-producto).
+
+| Fase | Resultado | Hito |
+|---|---|---|
+| F1. Fundaciones de la aplicación | Aplicación Astro mínima que compila y corre bajo Bun, también en Docker | — |
+| F2. Cobertura geográfica y acceso a datos | La aplicación lee el catálogo por lotes y decide si una ubicación está cubierta | — |
+| F3. Motor: evaluación | Una experiencia dada se evalúa con las reglas económicas, temporales y de distancia | — |
+| F4. Motor: generación | Se generan tandas reproducibles de experiencias, con alternativas y memoria | — |
+| F5. Integración cliente-servidor | El motor es alcanzable desde el navegador mediante Actions con contratos estrictos | — |
+| F6. Primera versión funcional | El usuario planifica desde su teléfono: ubicación, formulario, resultados, detalle y mapa | **Primera versión funcional** |
+| F7. Personalización | Bloquear, reemplazar, retirar, regenerar parcialmente y restaurar | — |
+| F8. Planes compartidos | Enlaces autocontenidos firmados y vista de solo lectura | **MVP público** (funcional) |
+| F9. Preparación del lanzamiento público | Cumplir las condiciones de [§3](#3-condiciones-de-lanzamiento-y-pendientes) | **Lanzamiento** |
+
+### F1. Fundaciones de la aplicación
+
+- **Objetivo:** una aplicación Astro mínima, sin funcionalidad de producto, con la estructura, la configuración y el despliegue aprobados, comprobada de verdad (no solo en desarrollo).
+- **Depende de:** nada (la base de datos ya existe).
+- **Alcance:** confirmar las versiones y registrar las exactas; instalar Astro, `@astrojs/node`, React, Zod y Tailwind (Leaflet se instala en la fase del mapa); configuración de Astro (`output: 'server'`, adaptador standalone, `session: false`, límite bajo de cuerpo provisional); scripts `dev`, `build` y `start` bajo Bun; estructura de [ARQUITECTURA §2.1](ARQUITECTURA.md#21-estructura-y-reglas-firmes-c); módulo de entorno exclusivo de servidor que falla con claridad **en ejecución** (no en compilación); `.env.example`; archivo global de estilos con los tokens de [DESIGN §2](DESIGN.md#2-dirección-visual-c); página inicial provisional; `Dockerfile` multietapa y servicio de aplicación en `compose.yaml`.
+- **Entregables:** aplicación mínima; `Dockerfile` y `compose.yaml` actualizados; README y AGENTS con los comandos realmente probados (incluida la regla de independencia del dominio).
+- **Pruebas:** `bun run test` y `bun run typecheck` siguen pasando; construcción y arranque del artefacto de producción; arranque **real dentro de una imagen Docker** (Linux) con servicio de aplicación y PostgreSQL separados, sin instalación automática de dependencias en el arranque; con una variable necesaria ausente el proceso falla con un mensaje claro y la compilación no la exige; el paquete cliente no contiene módulos ni valores de servidor; se comprueba que `session: false` no crea almacenamiento de sesiones.
+- **Criterios de aceptación:**
   - [ ] `bun install`, `bun run db:up`, `bun run db:migrate`, `bun run dev`, `bun run test` y `bun run build` funcionan desde un clon limpio siguiendo solo el README.
-  - [x] Versiones de dependencias verificadas como compatibles entre sí y registradas en `package.json`.
-  - [x] Una migración inicial mínima aplicada (solo lo que use la fase 2; nada especulativo).
-  - [x] `.env.example` sin secretos; ninguna clave privada con prefijo público.
-  - [ ] Página de inicio placeholder servida.
-  - [x] Pruebas con `bun:test` pasando.
-  - [ ] README y AGENTS.md actualizados con comandos reales.
+  - [ ] El artefacto compilado y la imagen de Docker sirven la página provisional; Tailwind genera los estilos con los tokens definidos.
+  - [ ] Versiones exactas, `bun.lock` versionado, imágenes de Docker con versión explícita; ninguna dependencia ajena a la tarea actualizada.
+  - [ ] Los archivos `.astro` no contienen lógica de negocio.
+- **No implementar todavía:** dominio, contratos o Actions del producto, Leaflet, endpoint de salud (solo si resulta necesario), rol de solo lectura, cuentas, hosting definitivo.
 
-### Fase 2 — Catálogo
+### F2. Cobertura geográfica y acceso a datos
 
-- **Depende de:** fase 1; fuentes aprobadas en fase 0.
-- **Entregable:** esquema de catálogo, importadores por fuente aprobada, normalización, deduplicación; precios, horarios y eventos según la investigación de fuentes; datos de prueba separados.
-- **Estado (2026-12-05):** completados esquema, normalización, deduplicación, consolidación e importación del catálogo de lugares (14,342 principales + 357 OSM en PostgreSQL desde la fase 2 del enriquecimiento). Pendientes: precios, horarios y eventos, según el plan de [§0.2](#02-plan-de-implementación-del-enriquecimiento); el catálogo actual ya basta para lugares sin precio ni horario conocidos, que siguen siendo recomendables con incertidumbre. Pospuestos por decisión del usuario hasta que haya una necesidad concreta del MVP: script de revisión de coincidencias, registro de cambios por importador y sincronización incremental de proveedores. No se retoman solo para completar este roadmap.
-- **Criterios de salida:**
-  - [x] AC-12: ejecutar dos veces un importador no duplica registros ni borra el catálogo si la fuente falla.
-  - Pospuesto: cada importador registra altas, cambios, errores y descartes.
-  - [ ] Solo municipios soportados y categorías conservadas según [PRODUCTO.md §3.2](PRODUCTO.md#32-clasificación-del-catálogo-y-criterios-de-selección); categoría original, categoría normalizada, intereses y estado de uso en cada lugar; procedencia y fecha de comprobación en cada registro. Parcial: la base no guarda la categoría original (queda en `data/normalized/`) y la fecha de consulta es por fuente (`data_sources`); ver hallazgo F1 ([§5](#5-auditoría-de-alcance-2026-12-05)).
-  - [x] Coincidencias ambiguas no se fusionan automáticamente (quedan en `data/consolidated/no_consolidadas.*`).
-  - Pospuesto: script para revisar las coincidencias ambiguas.
-  - [ ] Precios publicados, estimados o desconocidos claramente distinguidos, con fuente y fecha; desconocido nunca como gratuito; sin precios ficticios. Formato de almacenamiento: tras la investigación.
-  - [ ] Horarios solo publicados por una fuente, nunca inventados; cierres conocidos representables.
-  - [ ] Eventos con fecha conocida, ubicación identificable, estado (finalizado o cancelado) y fuente; actualización cada 24 h sin tiempo real.
-  - [ ] Procedencia, fecha de comprobación y estado vigente/desactualizado/desconocido de precios, horarios y eventos; ante fallos se conserva la última información válida.
-  - [x] Fixtures sintéticos solo en `tests/`, identificados como tales.
-  - [x] Atribuciones requeridas registradas en `data_sources`.
+- **Objetivo:** que la aplicación pueda leer el catálogo de forma acotada y de solo lectura, y saber si una ubicación está cubierta.
+- **Depende de:** F1.
+- **Alcance:** copia **pequeña, versionada y reproducible** de los polígonos municipales del INEGI con una comprobación derivada de `enPoligono` y `asignarMunicipio` ([ARQUITECTURA §3](ARQUITECTURA.md#3-datos)), con la tolerancia costera de 300 m solo en casos justificados, utilizable en el navegador y en el servidor; `datos.ts` con `cargarCandidatos(filtro)` y `cargarPorRef(refs[])`, horarios y precios por lotes, resolución de `record_id` a la identidad vigente y configuración de catálogos habilitados (principal y OSM separados); lista acotada de puntos de referencia; ajuste del pool, de los tiempos máximos de consulta y del acceso de solo lectura; **definición de qué lugares sirven como puntos de referencia** (para aprobación).
+- **Entregables:** módulo de cobertura y su copia de datos versionada; `datos.ts`; script de medición de solo lectura con el catálogo real (aparte de las pruebas).
+- **Pruebas:** puras de cobertura (dentro, fuera, borde costero, límite entre municipios, los tres municipios, ubicaciones distintas de los centroides del catálogo); de integración en `hangout_test` con fixtures pequeños: filtros por estado y catálogo, referencias distintas del mismo establecimiento resueltas al mismo lugar, consultas por lotes (sin N+1; se comprueba el número de consultas por operación), solo lectura; medición real aparte, sin cantidades fijas como aserciones.
+- **Criterios de aceptación:**
+  - [ ] AC-35 (parte pura): una ubicación fuera de cobertura se identifica sin cambiarla.
+  - [ ] Los dos catálogos permanecen separados; ninguna consulta los cruza.
+  - [ ] Ninguna operación de la aplicación escribe en PostgreSQL.
+  - [ ] Los tiempos y conteos de las consultas se **miden** con el catálogo real y se registran como medición, no como requisito.
+- **No implementar todavía:** PostGIS, cachés, catálogo permanente en memoria, servicios externos de geolocalización, cambios del esquema, creación del rol de solo lectura (F9), Actions.
 
-### Fase 3 — Motor
+### F3. Motor: evaluación
 
-- **Depende de:** fase 2.
-- **Entregable:** motor ejecutable por función/CLI que genera planes con alternativas compatibles por actividad; integración de rutas e IA con fallback.
-- **Decisiones de esta fase:** cantidad de alternativas, mecanismo de sustitución y tratamiento del precio desconocido en planes con presupuesto.
-- **Criterios de salida:**
-  - [ ] Pruebas unitarias para AC-01 a AC-11 y AC-15 a AC-24 pasando.
-  - [ ] Para los escenarios de fase 0, el CLI produce planes válidos o explica por qué no hay.
-  - [ ] Con IA y rutas desactivadas, el motor entrega resultados (AC-11).
-  - [ ] Salida de IA validada con Zod; IDs inexistentes descartados; límites de tokens, tiempo y gasto configurados.
-  - [ ] Tiempo de generación medido con el catálogo real y límites de candidatos documentados.
-  - [ ] Límites de entrada definidos y validados en servidor.
+- **Objetivo:** determinar con funciones puras si una experiencia concreta es válida y por qué, sin generar nada.
+- **Depende de:** F1. Las reglas son puras y se prueban con fixtures sintéticos, de modo que pueden desarrollarse sin completar F2; se ordena tras F2 para poder comprobarlas con datos reales. Su salida (`evaluar` y los predicados del evaluador) es la base que reutilizan F4, F7 y F8.
+- **Alcance:** contexto de la solicitud (límite grupal en centavos, hora del servidor en `America/Monterrey`, los tres tipos de origen); economía ([PRODUCTO §3.5](PRODUCTO.md#35-economía)): estados, unidades de cobro, compatibilidad, $0 estricto, transporte excluido, menores; tiempo, horarios y desplazamientos ([PRODUCTO §3.6](PRODUCTO.md#36-tiempo-horarios-y-desplazamiento)): duraciones, horarios en tres estados, esperas, reservas de traslado, Haversine, radio y «Caminando»; elegibilidad por ranura y estado de uso; `evaluar(experiencia, contexto)` con hallazgos con gravedad; parámetros iniciales y tabla de duraciones en configuración TypeScript (hipótesis); **lista cerrada de «Sin costo previsto» y su criterio por fuente** (para aprobación). Los tipos de experiencia y ranura se definen con lo mínimo necesario.
+- **Entregables:** módulos del dominio y su configuración; fixtures sintéticos.
+- **Pruebas:** puras con `bun:test` para AC-01 a AC-04, AC-06 a AC-08, AC-15, AC-16 (recálculo ignorando valores del cliente), AC-20 a AC-22, AC-26 y AC-27 (la parte de cálculo); casos límite de centavos, medianoche, fechas futuras y observaciones contradictorias.
+- **Criterios de aceptación:**
+  - [ ] Los criterios anteriores pasan; ninguna regla depende de Astro, React ni PostgreSQL.
+  - [ ] Un costo desconocido nunca se trata como gratuito ni como excluido; la gratuidad condicionada no se extiende al grupo.
+  - [ ] Los hallazgos no se reducen a una puntuación; sus gravedades están definidas.
+  - [ ] La lista cerrada de «Sin costo previsto» está aprobada por el usuario.
+- **No implementar todavía:** selección, combinación, admisión, memoria, alternativas, IA, proveedores de rutas, eventos, cambios del esquema.
 
-### Fase 4 — Web pública
+### F4. Motor: generación
 
-- **Depende de:** fase 3.
-- **Entregable:** formulario mobile-first, resultados con alternativas, detalle, mapa, PWA básica. Agenda independiente: pospuesta.
-- **Criterios de salida:**
-  - [ ] Flujo completo validado manualmente en un móvil real con y sin permiso de ubicación (AC-13).
-  - [ ] Estados vacío, error, cargando y sin resultados implementados según [DESIGN.md](DESIGN.md).
-  - [ ] Avisos visibles: precio publicado/estimado/desconocido, horario no confirmado, transporte excluido, recomendación sin garantía de disponibilidad y atribución.
-  - [ ] PWA instalable; el service worker no sirve precios, horarios ni eventos desde caché como vigentes.
-  - [ ] Revisión de accesibilidad de [DESIGN.md §5](DESIGN.md#5-accesibilidad) superada.
+- **Objetivo:** generar tandas de experiencias reproducibles a partir de una solicitud y el catálogo, con alternativas y memoria, sin interfaz.
+- **Depende de:** **F3** (dependencia funcional: la combinación, la validación final, las alternativas y la reevaluación llaman al evaluador de F3; ninguna regla económica, temporal o de distancia se reimplementa en la generación) y **F2** (cargadores de `datos.ts` y mediciones con el catálogo real; la lógica pura puede desarrollarse antes con fixtures, pero la fase no se cierra sin F2).
+- **Alcance:** las nueve plantillas y sus ranuras en configuración validada contra los vocabularios reales ([PRODUCTO §3.3](PRODUCTO.md#33-plantillas-y-ranuras-c)); selección y orden de candidatos con desempate FNV-1a y semilla; combinación voraz con reintentos y presupuesto de trabajo determinista; complementos opcionales; admisión (diversidad, afinidad, cobertura, novedad con la escalera de cinco niveles, repetición); memoria de generación y sus límites; alternativas bajo demanda; estados de respuesta diferenciados ([ARQUITECTURA §4](ARQUITECTURA.md#4-motor-de-recomendaciones)); script de **medición** con el catálogo real y los escenarios de la [fase 0 anterior](#04-fases-anteriores-del-roadmap-históricas).
+- **Entregables:** dominio del plan completo; script de medición; propuesta de calibración de parámetros y de topes de candidatos, reintentos y combinaciones (para aprobación).
+- **Pruebas:** puras para AC-09, AC-11 (el motor funciona sin IA, rutas ni mapa), AC-17 a AC-19, AC-24, AC-25, AC-28 y AC-29; colisiones de desempate; reproducibilidad sin depender del orden de iteración; agotamiento frente a presupuesto de trabajo; validación final tras una comprobación parcial; integración con `hangout_test`; medición real con el catálogo (tiempos, candidatos y concentración gastronómica), sin cifras asumidas.
+- **Criterios de aceptación:**
+  - [ ] Los criterios anteriores pasan.
+  - [ ] La generación **reutiliza el evaluador de F3**: toda experiencia generada, reemplazada o alternativa se valida con `evaluar`, sin reglas duplicadas; las pruebas comprueban que una experiencia inválida según F3 nunca se admite.
+  - [ ] Los escenarios producen experiencias válidas o explican, con causas fundamentadas, por qué no.
+  - [ ] Los topes y el tiempo de generación están **medidos y documentados** y aprobados por el usuario.
+  - [ ] Una solicitud normal no produce planes casi siempre de comida con intereses variados ni con «Sorpréndeme» (comprobado con el catálogo real; la proporción se mide como indicador, sin cuota).
+- **No implementar todavía:** persistencia de cualquier tipo, Actions, interfaz, reemplazo y regeneración (F7), IA, rutas, eventos, workers o colas.
 
-### Fase 5 — Interacción
+### F5. Integración cliente-servidor
 
-- **Depende de:** fase 4; política de retención de planes compartidos decidida.
-- **Entregable:** regenerar, bloquear, reemplazar, compartir, según el mecanismo de sustitución definido en la fase 3.
-- **Criterios de salida:**
-  - [ ] AC-09, AC-10, AC-14 y AC-16 verificados extremo a extremo.
-  - [ ] «Generar más» excluye combinaciones ya mostradas.
-  - [ ] Enlaces con ID aleatorio no secuencial, sin origen, con fecha de generación y aviso de cambios.
-  - [ ] Límites de frecuencia y tamaño en Actions públicas.
+- **Objetivo:** que el navegador alcance el motor mediante Actions con contratos estrictos, y que el estado del cliente exista y esté probado, sin la interfaz definitiva.
+- **Depende de:** F4.
+- **Alcance:** contratos Zod independientes de Astro ([ARQUITECTURA §5](ARQUITECTURA.md#5-interfaces)); Actions `generar`, `alternativas` y `puntosReferencia`; límites de entrada (personas, presupuesto, horizonte de fechas, tamaño de memoria, cuerpo, arreglos) con valores medidos y aprobados; límite global de concurrencia y tiempo máximo de consulta; manejo de errores sin registrar cargas; reducer de la búsqueda y hook de historial como `.ts` puros; una página mínima sin diseño final que permita comprobar el flujo en el navegador (se sustituye en la F6).
+- **Entregables:** `src/features/contratos/`, `src/actions/`, reducer y hook, página de comprobación.
+- **Pruebas:** contratos con entradas válidas e inválidas (incluida memoria excesiva o inconsistente); AC-16 y AC-34 en las Actions; respuestas fuera de orden y operaciones concurrentes sobre la memoria en el reducer; Actions contra `hangout_test`; revisión de que ningún registro contiene coordenadas ni *payloads*.
+- **Criterios de aceptación:**
+  - [ ] El servidor ignora precios, totales y cálculos enviados por el cliente y revalida todo.
+  - [ ] Los errores técnicos se distinguen de los resultados funcionales (no encontrar experiencias no es un error).
+  - [ ] Los límites están documentados con su medición.
+  - [ ] La URL, `history.state` y los registros no contienen coordenadas ni solicitudes.
+- **No implementar todavía:** `modificar`, `regenerar`, `reevaluar`, `compartir`; interfaz definitiva; limitador de frecuencia (F9); cualquier persistencia en cliente o servidor.
 
-### Fase 6 — Lanzamiento regional
+### F6. Primera versión funcional
 
-- **Depende de:** fase 5; revisión legal.
-- **Criterios de salida:**
-  - [ ] Pruebas con usuarios reales de la zona y hallazgos documentados.
-  - [ ] Costo mensual de proveedores medido y dentro del presupuesto aprobado.
-  - [ ] Aviso de privacidad y términos revisados legalmente; atribuciones visibles.
-  - [ ] HTTPS, respaldos de PostgreSQL probados con una restauración, importaciones programadas sin solapamiento.
-  - [ ] Registro de errores sin datos personales innecesarios.
+- **Objetivo:** que una persona abra Plan B en su teléfono, indique ubicación, presupuesto y personas, y obtenga planes con alternativas, detalle y mapa.
+- **Depende de:** F5.
+- **Alcance:** [DESIGN.md](DESIGN.md) completo para la primera versión: cabecera de ubicación, pantalla inicial de permiso, búsqueda manual y puntos de referencia, formulario, resultados con «Generar más», detalle con itinerario y consulta de alternativas, mapa bajo demanda (instalar y comprobar Leaflet 1.9.4 y Tailwind con la combinación real, teselas provisionales), enlaces a mapas externos, avisos y atribuciones, estados de carga, error, vacío y fuera de cobertura, Atrás y Adelante; **se fijan** la redacción de las etiquetas de confianza y el formato del enlace a mapas externos.
+- **Entregables:** interfaz de la primera versión; medición del peso del paquete cliente.
+- **Pruebas:** pruebas puras de los `.ts` del cliente (formatos es-MX, reducer); **comprobación manual** en un móvil real y en escritorio: AC-13, AC-27, AC-35, AC-36 y AC-37, geolocalización concedida, denegada y con error, red caída, Atrás y Adelante; accesibilidad representativa (teclado, lector de pantalla, zoom a 200 %, reflujo a 320 px, contraste real, objetivos táctiles, movimiento reducido).
+- **Criterios de aceptación:**
+  - [ ] El flujo completo funciona sin permiso de ubicación (AC-13).
+  - [ ] Se distinguen visualmente precio publicado, estimado, gratuito y desconocido, y horario solicitado, publicado, sugerido y desconocido; la fecha de consulta no se presenta como confirmación de apertura.
+  - [ ] Sin el mapa (fallo de teselas o de Leaflet) el itinerario sigue completo.
+  - [ ] Ningún hallazgo de accesibilidad grave abierto; se informa qué se comprobó y qué no (sin afirmar cumplimiento integral de WCAG 2.2 AA).
+- **No implementar todavía:** bloquear, reemplazar, retirar, regenerar, compartir, PWA, modo oscuro, eventos, agenda, IA, rutas, fotografías.
+
+### F7. Personalización
+
+- **Objetivo:** modificar una experiencia sin rehacer la búsqueda, respetando lo bloqueado.
+- **Depende de:** F6.
+- **Alcance:** Actions `modificar` (reemplazo o retirada, de forma explícita), `regenerar` y `reevaluar`; bloqueo y desbloqueo como estado local; restaurar el original con revalidación; avisos al perder experiencias modificadas o bloqueadas; ampliación del reducer y de la interfaz ([PRODUCTO §2.6](PRODUCTO.md#26-personalización-mvp-público-c)).
+- **Entregables:** Actions, reglas de operación sobre el dominio y la interfaz de personalización.
+- **Pruebas:** puras para AC-10, AC-30 y AC-31; operaciones que incumplen bloqueos, retirada de obligatorias, complementos retirados que no reaparecen, regeneración que conserva lo bloqueado, restauración fallida, respuestas fuera de orden; manual en móvil.
+- **Criterios de aceptación:**
+  - [ ] Las modificaciones explícitas no pasan por la admisión; toda combinación resultante se evalúa por completo en el servidor.
+  - [ ] Una restauración fallida conserva íntegro el estado actual.
+  - [ ] Consultar alternativas no consume novedad.
+- **No implementar todavía:** compartir, persistencia de personalizaciones, favoritos, cuentas.
+
+### F8. Planes compartidos
+
+- **Objetivo:** compartir una experiencia mediante un enlace autocontenido y firmado, y abrirla en solo lectura.
+- **Depende de:** F6 (puede ir antes o después de la F7).
+- **Alcance:** formato versionado `/p/<carga>.<firma>` con HMAC-SHA256 nativa y `ENLACES_SECRETO` ([ARQUITECTURA §5.3](ARQUITECTURA.md#53-enlaces-compartidos-mvp-público)); Action `compartir` que valida antes de firmar; página `/p/[codigo]` con el detalle reutilizado, DTO públicos, evaluación informativa, `noindex` y avisos; registros que no guardan la carga; medición de la longitud real de los enlaces (la cifra de 1,024 es una hipótesis); medición de la estabilidad de `record_id` con los datos disponibles y documentación de la garantía real.
+- **Entregables:** módulo de enlaces, Action, página compartida.
+- **Pruebas:** puras para AC-14, AC-32 y AC-33; enlaces manipulados, de versión desconocida, demasiado grandes o con establecimientos ya inexistentes; interpretación informativa de incompatibilidades actuales; manual en móvil.
+- **Criterios de aceptación:**
+  - [ ] El enlace no revela origen, coordenadas, presupuesto, menores, intereses, bloqueos ni historial.
+  - [ ] Un enlace inválido o manipulado se rechaza antes de consultar el catálogo.
+  - [ ] La interfaz no promete permanencia, revocación ni privacidad.
+  - [ ] La estabilidad de `record_id` entre ediciones de los proveedores está **evaluada con lo medido y el usuario acepta explícitamente el riesgo residual antes de publicar la función de compartir**; no se exige garantizar identificadores externos permanentes ni se añade persistencia.
+- **No implementar todavía:** tabla `shared_plans` ni persistencia, caducidad, revocación individual, cifrado, JWT, cuentas.
+
+### F9. Preparación del lanzamiento público
+
+- **Objetivo:** cerrar las [condiciones de lanzamiento](#3-condiciones-de-lanzamiento-y-pendientes); no añade funcionalidades.
+- **Depende de:** F6 como mínimo; para el MVP público completo, F7 y F8.
+- **Alcance:** revisión legal de los catálogos, de la privacidad, de los términos y de las atribuciones; proveedor definitivo de teselas y política de referencia; protección mínima contra abuso; rol de PostgreSQL de solo lectura con credenciales separadas; comprobaciones de producción (hosting, TLS, Linux, registros del servidor y del proxy, respaldos con una restauración probada, endpoint de salud si hace falta); pruebas de interfaz en dispositivos y navegadores reales; calibración suficiente de los parámetros esenciales y definición y validación de los límites funcionales y técnicos necesarios (no se exige una calibración perfecta ni una optimización exhaustiva); pruebas con usuarios reales de la zona; decisión sobre la cobertura económica.
+- **Entregables:** informe de cada condición con su evidencia; ajustes de configuración derivados.
+- **Pruebas:** las de cada condición de [§3](#3-condiciones-de-lanzamiento-y-pendientes), incluida la revisión de AC-34 sobre registros reales.
+- **Criterios de aceptación:**
+  - [ ] Cada condición obligatoria de [§3.1](#31-condiciones-de-lanzamiento-público-y-pendientes-conservados) está cumplida con evidencia; la cobertura económica requiere una **decisión expresa** del usuario (lanzar con la cobertura real, con la limitación comunicada, o ampliarla), y de ella depende la necesidad de referencias económicas respaldadas.
+  - [ ] Aviso de privacidad, términos y atribuciones visibles y revisados legalmente.
+  - [ ] Costo mensual de hosting dentro del presupuesto aprobado por el usuario.
+- **No implementar todavía:** eventos, IA, rutas externas, PWA, autenticación, panel administrativo ni ninguna funcionalidad nueva.
 
 ## 2. Riesgos
 
 | # | Riesgo | Impacto | Mitigación |
 |---|---|---|---|
-| R1 | No hay precios en fuentes abiertas (H1, H2) | Menos precisión al ajustar planes al presupuesto | Estrategia híbrida: publicados donde existan, rangos por establecimiento o categoría con evidencia, desconocido identificado (nunca gratuito); captura manual auxiliar |
-| R2 | Eventos locales solo en redes sociales (H4) | Menos variedad en los planes (los eventos son complementarios, no obligatorios) | Fuentes estructuradas primero; scraping ligero de fuentes oficiales con reutilización permitida; captura manual sostenible vía scripts/CSV como auxiliar. Sin convenios comerciales ni contacto con recintos (decisión del 2026-12-05) |
-| R3 | Dependencia de captura manual | Carga operativa alta; contradice el objetivo de operación automatizada | Priorizar datos abiertos, APIs, carteleras autorizadas e IA con extracción; archivos versionados solo como auxiliar |
-| R11 | Extracción con IA imprecisa o con fuentes no verificables | Datos falsos en el catálogo | Exigir URL y fecha por dato; validar con Zod; descartar lo no verificable; medir precisión en fase 0 |
-| R4 | Transporte público sin estimación (H5) | Opción `transit` casi siempre «sin estimación» | Mostrarlo honestamente; valorar ocultar la opción si no aporta |
-| R5 | Términos que impiden persistir datos (p. ej. Google Places) | Choca con `shared_plans` como snapshot y con el catálogo | Integrar solo fuentes que permitan persistir; snapshot con IDs propios |
-| R6 | Costo y abuso de IA y rutas en solicitudes públicas | Facturas inesperadas | Límites de frecuencia, tokens y gasto; IA opcional; caché de rutas entre puntos del catálogo si los términos lo permiten |
-| R7 | Licencia ODbL de OSM sobre la base derivada | Obligaciones de compartir la base derivada | Usar OSM solo como capa horizontal (tipos de elemento que no vienen de otra fuente) y sin cruzarlo con DENUE; ver [VIABILIDAD.md §3.1](VIABILIDAD.md#openstreetmap) |
-| R12 | Términos de Ticketmaster prohíben obtener ingresos del uso de la API | Conflicto con una monetización futura | Revisión legal antes de monetizar; aislar la fuente para poder retirarla |
-| R13 | Google Places no permite almacenar contenido | Sin catálogo de horarios y precios desde Google; costo alto en vivo | No usarlo de inicio; priorizar fuentes estructuradas y sitios oficiales; IA de extracción solo si se justifica |
-| R8 | Datos obsoletos (eventos reprogramados, cierres) | Recomendaciones erróneas | Recomendaciones sin garantía y alternativas compatibles; fecha de última comprobación visible; expiración por fecha. No justifica monitoreo en tiempo real |
+| R1 | No hay precios en fuentes abiertas (H1, H2) | Menos precisión al ajustar planes al presupuesto | Estados económicos explícitos: publicado, estimado con respaldo, gratuito (confirmado o «Sin costo previsto») y desconocido (nunca gratuito); el presupuesto es un criterio, no un filtro; captura manual auxiliar solo si el usuario la autoriza |
+| R2 | Eventos locales solo en redes sociales (H4) | Menos variedad (los eventos son complementarios) | Eventos fuera del MVP inicial; si se retoman: fuentes estructuradas, scraping ligero de fuentes oficiales con reutilización permitida y sin convenios (decisión del 2026-12-05) |
+| R3 | Dependencia de captura manual | Carga operativa alta | Priorizar datos abiertos y APIs; archivos versionados solo como auxiliar |
+| R4 | Transporte sin estimación | Una opción de transporte sin respaldo | **Resuelto en el diseño:** el transporte se excluye del presupuesto y se comunica; no hay modo de traslado ni proveedor de rutas; solo reservas orientativas de tiempo ([PRODUCTO §3.6](PRODUCTO.md#36-tiempo-horarios-y-desplazamiento)) |
+| R5 | Términos que impiden persistir datos (p. ej. Google Places) | Choca con el catálogo | Integrar solo fuentes que permitan persistir; los planes compartidos no se guardan (enlaces autocontenidos con referencias propias, sin tablas) |
+| R6 | Abuso y carga computacional de las solicitudes públicas (la IA y las rutas externas quedaron fuera del MVP inicial) | Un solo hilo bloqueado y consumo de recursos | Validaciones estrictas, límites de cuerpo, arreglos, trabajo y concurrencia, tiempo máximo de consulta; protección contra abuso antes del lanzamiento ([§3](#3-condiciones-de-lanzamiento-y-pendientes)) |
+| R7 | Licencia ODbL de OSM sobre la base derivada | Obligaciones de compartir la base derivada | Mantener OSM separado y sin cruzarlo con el catálogo principal; configuración que lo habilita; revisión legal antes del lanzamiento; ver [VIABILIDAD.md §3.1](VIABILIDAD.md#openstreetmap) |
+| R8 | Datos obsoletos (eventos reprogramados, cierres) | Recomendaciones erróneas | Recomendaciones sin garantía y alternativas compatibles; «publicado» no es «verificado»; fecha de consulta visible. No justifica monitoreo en tiempo real |
+| R9 | Limitador de frecuencia en memoria | Inútil con varias instancias | Preferir la protección del despliegue; una sola instancia en el MVP si se usa uno propio |
+| R10 | Privacidad de geolocalización | Incumplimiento legal | Coordenadas solo en el cuerpo de las solicitudes que las necesitan, sin persistir ni registrar; revisión de registros y revisión legal antes del lanzamiento |
+| R11 | Extracción con IA imprecisa o con fuentes no verificables | Datos falsos en el catálogo | **No aplica al MVP inicial** (IA fuera de alcance); si se retoma: exigir URL y fecha por dato y validar con Zod |
+| R12 | Términos de Ticketmaster prohíben obtener ingresos del uso de la API | Conflicto con una monetización futura | Eventos fuera del MVP inicial; revisión legal antes de monetizar; aislar la fuente |
+| R13 | Google Places no permite almacenar contenido | Sin catálogo de horarios y precios desde Google | No usarlo (nunca para alimentar el catálogo) |
 | R14 | Sobreingeniería por perseguir precisión o cobertura completa | Esfuerzo en reservas, disponibilidad, precios en vivo o catálogo exhaustivo, fuera del alcance | Aplicar [PROYECTO.md §4](../PROYECTO.md#4-alcance-del-mvp) y el enriquecimiento progresivo; justificar cada integración por su aporte a los planes |
-| R9 | Limitador de frecuencia en memoria | Inútil con varias instancias | Una instancia en el MVP o limitador de la plataforma |
-| R10 | Privacidad de geolocalización | Incumplimiento legal | No persistir coordenadas; revisión legal antes de fase 6 |
+| R15 | Rendimiento del motor no medido; Bun ejecuta en un solo hilo | Una generación larga puede bloquear otras solicitudes | Presupuesto de trabajo determinista; medir en F4 antes de fijar límites; sin workers ni colas |
+| R16 | Concentración del catálogo en comida (82 % de los recomendables) | Planes casi siempre gastronómicos | Plantillas, intereses y diversidad ([PRODUCTO §3.3](PRODUCTO.md#33-plantillas-y-ranuras-c)); sin cuotas; la proporción se mide como indicador en F4 |
+| R17 | Inestabilidad de `record_id` entre ediciones de los proveedores | Referencias antiguas (enlaces compartidos, memoria) que ya no resuelven | Se informa sin sustituir; se evalúa en F8 y el usuario acepta el riesgo antes de publicar compartir; sin promesa de permanencia |
+| R18 | Cobertura económica insuficiente | Muchos costos desconocidos en los planes | Presentarlo con honestidad; la decisión de lanzar con la cobertura real es del usuario ([§3](#3-condiciones-de-lanzamiento-y-pendientes)) |
+| R19 | Interfaz sin comprobar en dispositivos reales ni con herramientas de accesibilidad | Barreras de uso | Comprobaciones representativas en F6 y F9; no afirmar cumplimiento integral sin ellas |
 
-## 3. Decisiones pendientes
+## 3. Condiciones de lanzamiento y pendientes
 
-| Decisión | Necesaria antes de | Quién |
-|---|---|---|
-| Qué claves de API obtener, si alguna | Pruebas con claves de esa investigación | Usuario, con la recomendación del agente |
-| Presupuesto mensual máximo para servicios de pago | Antes de cualquier contratación | Usuario |
-| Quién hace la captura manual de referencia, si se necesita | Investigación de precios y horarios | Usuario |
-| Diseño del almacenamiento de precios, horarios y eventos (fuentes y frecuencias ya aprobadas, [§0.1](#01-decisiones-del-cierre-de-la-investigación-c)) | Fases 2–3 del enriquecimiento | Propuesta del agente, aprobación del usuario |
-| Rangos concretos de las referencias gastronómicas y su validación | Fase 5 del enriquecimiento | Propuesta del agente con evidencia, aprobación del usuario |
-| Cantidad de alternativas, mecanismo de sustitución y precio desconocido en planes con presupuesto | Fase 3 | Propuesta del agente, aprobación del usuario |
-| Proveedor de rutas, teselas e IA | Final de fase 0 | Propuesta del agente, aprobación del usuario |
-| Hosting y PostgreSQL de producción | Fase 6 (preferible antes de fase 3 por costos) | Usuario |
-| Límites de entrada y horizonte de fechas | Fase 3 | Agente propone |
-| Retención y eliminación de planes compartidos | Fase 5 | Usuario |
-| Identidad visual (nombre del producto: «Plan B»; técnico: `hangout-app`) | Fase 4 | Usuario |
-| Revisión legal de privacidad, términos y atribuciones | Fase 6 | Usuario |
+Clasificación de lo que no es una decisión cerrada. Las **decisiones aprobadas** están en [PROYECTO.md](../PROYECTO.md), [PRODUCTO.md](PRODUCTO.md) y [ARQUITECTURA.md §8](ARQUITECTURA.md#8-registro-de-decisiones); los **parámetros provisionales**, en [PRODUCTO §5](PRODUCTO.md#5-parámetros-provisionales-y-pendientes); las **tareas de implementación**, en las [fases](#1-fases-de-implementación-del-mvp). Ningún elemento de esta sección está resuelto salvo que se indique.
+
+### 3.1 Condiciones de lanzamiento público y pendientes conservados
+
+«Bloquea» indica qué impide: *lanzamiento* (deben quedar resueltos antes de abrir al público), *publicar compartir* (antes de publicar esa funcionalidad), *depende* (según otra decisión) o *nada* (pendiente no bloqueante, se atiende cuando corresponda). Ninguno impide empezar la implementación. Esta sección solo clasifica: **no se resuelven aquí mediante implementación, adquisición ni enriquecimiento de datos**.
+
+| Pendiente | Situación | Bloquea | Fase |
+|---|---|---|---|
+| Revisión legal de la utilización de los catálogos (principal y OSM/ODbL), del aviso de privacidad, los términos y las atribuciones | Sin realizar; mientras tanto los catálogos permanecen separados y no se cruzan | Lanzamiento | F9 (usuario) |
+| Cobertura económica insuficiente (7 precios en 4 museos, 0 referencias gastronómicas) | Casi todo costo es *Desconocido* y se presenta como tal | Lanzamiento: requiere una **decisión expresa** del usuario antes de abrir al público | F9; el enriquecimiento no se retoma sin una necesidad concreta |
+| Evaluación de referencias económicas respaldadas (gastronomía) | Estructura sin entradas; requiere evidencia | Depende de la decisión sobre la cobertura económica: solo se reúne evidencia si esa decisión lo exige | F9 (decisión); posterior, solo con necesidad concreta |
+| Proveedor definitivo de teselas (condiciones, uso comercial, atribución, límites, privacidad y referencia) | Teselas de OSM estándar solo provisionales para pruebas moderadas; política de referencia sin aprobar | Lanzamiento | F6 (provisional) y F9 |
+| Estabilidad de `record_id` entre ediciones de los proveedores (Overture y DENUE sin medir) | Sin garantía; afecta a enlaces y memoria antiguos. Se exige evaluar el riesgo y que el usuario lo acepte de forma explícita, no garantizar identificadores permanentes ni nueva persistencia | **Publicar compartir** (F8) | F8 (evaluar y documentar), aceptación del usuario antes de publicar |
+| Parámetros de calibración ([PRODUCTO §5](PRODUCTO.md#5-parámetros-provisionales-y-pendientes)) | Hipótesis; sin mediciones. Se exige una calibración suficiente de los parámetros esenciales, no perfecta ni una optimización exhaustiva | Lanzamiento | Se calibran en F4; confirmación en F9 |
+| Límites funcionales y técnicos (personas, presupuesto, tiempo, horizonte, candidatos, reintentos, combinaciones, generaciones, memoria, cuerpo de solicitud, longitud del enlace) | Sin cifras; la propuesta anterior (1–20 personas, hasta $50,000) no está aprobada y el horizonte de 30 días es una hipótesis | Lanzamiento: límites necesarios definidos y validados | F4 y F5 con mediciones; validación en F9 |
+| Comprobaciones de producción: imagen de Docker real y Linux, hosting, TLS (la geolocalización exige HTTPS), endpoint de salud, rol de PostgreSQL de solo lectura, revisión de registros del servidor y del proxy, que no se creen sesiones, respaldos con una restauración probada | La prueba técnica fue solo en Windows | Lanzamiento | F1 (imagen real) y F9 |
+| Compatibilidad y pruebas pendientes de interfaz: navegadores y móviles reales, WCAG 2.2 AA, Tailwind y Leaflet con la combinación elegida, peso del paquete cliente | Sin comprobar | Lanzamiento | F1, F6 y F9 |
+| Protección mínima contra abuso (límite de frecuencia; el límite de concurrencia no la sustituye) | Sin definir; preferible la del despliegue | Lanzamiento | F9 |
+| Limitación de tipos en archivos `.astro` (`tsc` no los comprueba; `astro check` es incompatible con TypeScript 7.0.2) | Registrada en [ARQUITECTURA §2.3](ARQUITECTURA.md#23-limitación-conocida-tipos-en-archivos-astro-c); se reevalúa cuando existan herramientas estables compatibles | Nada (pendiente **no bloqueante**) | Todas (los `.astro` se mantienen delgados) |
+| Pruebas con usuarios reales de la zona (criterio heredado del roadmap anterior) | Sin realizar | Lanzamiento | F9 |
+| Costo mensual de hosting dentro del presupuesto aprobado (criterio heredado del roadmap anterior) | Sin presupuesto definido | Lanzamiento | F9 (usuario) |
+| Tarea programada y actualización de datos (fase 6 del enriquecimiento) | Pendiente; la actualización es manual. Si se programa, debe evitar ejecuciones simultáneas | Nada | Se evalúa en F9 si hace falta |
+
+### 3.2 Definiciones por cerrar durante la implementación
+
+No bloquean el inicio; se proponen en la fase indicada y requieren aprobación del usuario.
+
+| Definición | Fase |
+|---|---|
+| Qué lugares sirven como puntos de referencia en la búsqueda manual | F2 |
+| Lista cerrada de «Sin costo previsto» y su criterio por fuente (incluido el filtro de clasificación confiable de Overture) | F3 |
+| Fórmula de certeza; tarifas por edad y composición con datos reales | F3 |
+| Duplicados físicos entre catálogos (no se crea un mecanismo de coincidencias; se mantiene la separación por licencia) | F4 |
+| Duraciones, franjas, límite de madrugada y límite de espera iniciales | F3 y F4 |
+| Redondeo de coordenadas (**no aprobado**) y umbral de «pocas actividades cerca» | F5 y F9 |
+| Formato del enlace a mapas externos (Android, iOS y escritorio) y redacción de las etiquetas de confianza | F6 |
+| Tratamiento visual de experiencias que pierden vigencia y de la restauración | F6 y F7 |
+| Zona metropolitana completa (más allá de los tres municipios) | Posterior |
+
+### 3.3 Decisiones que corresponden al usuario
+
+| Decisión | Necesaria antes de |
+|---|---|
+| Presupuesto mensual máximo para servicios de pago | Cualquier contratación |
+| Hosting y PostgreSQL de producción | F9 (preferible conocerlos antes para la F1) |
+| Decisión expresa sobre la cobertura económica (lanzar con la real o ampliarla) | F9 |
+| Aceptación explícita del riesgo de estabilidad de `record_id` | Publicar la función de compartir (F8) |
+| Revisión legal de privacidad, términos, atribuciones y catálogos | F9 |
+| Claves de API del proveedor de teselas, si lo exige | F9 |
+| Captura manual de referencias económicas, si se retoma el enriquecimiento | Solo si se retoma |
+| Decisión de lanzar con la cobertura económica real | F9 |
+
+Resueltas en la planificación del 2026-12-06 y retiradas de la lista anterior: proveedor de rutas e IA (**fuera del MVP inicial**); retención y eliminación de planes compartidos (**no se almacenan**, enlaces autocontenidos); identidad visual (**dirección aprobada**, [DESIGN.md](DESIGN.md)); cantidad de alternativas, mecanismo de sustitución y precio desconocido con presupuesto ([PRODUCTO §3](PRODUCTO.md#3-reglas-de-negocio)); diseño del almacenamiento de precios, horarios y eventos (fases 3 a 5 del enriquecimiento).
+
+### 3.4 Funcionalidades pospuestas o fuera del alcance inicial [X]
+
+Eventos y cartelera independiente; IA; proveedores externos de rutas; autenticación y cuentas; PWA (opcional); agenda; modo oscuro; tabla `shared_plans` y cualquier persistencia de planes; ampliación de cobertura y correcciones de calidad ([§0.3](#03-pendientes-del-enriquecimiento)); script de revisión de coincidencias, registro de cambios por importador y sincronización incremental. No se retoman solo para completar el roadmap.
 
 ## 4. Inconsistencias detectadas en PROYECTO.md
 
 | # | Punto | Resolución |
 |---|---|---|
 | I1 | «Conservar actividades favoritas» vs «favoritos» excluido | **Resuelta:** «bloquear actividad» |
-| I2 | IA desde el MVP vs «planes sin IA si no está configurada» | **Resuelta:** IA desde el MVP como complemento; el fallback sin IA se mantiene como degradación ante fallos |
-| I3 | Eventos locales desde el MVP vs prohibición de extraer redes sociales | **Resuelta (2026-12-05):** los eventos son complementarios, no obligatorios; su cobertura se investiga en la siguiente etapa (R2) |
+| I2 | IA desde el MVP vs «planes sin IA si no está configurada» | **Sustituida (2026-12-06):** la IA queda fuera del MVP inicial; el motor funciona de forma independiente |
+| I3 | Eventos locales desde el MVP vs prohibición de extraer redes sociales | **Sustituida (2026-12-06):** los eventos quedan fuera del MVP inicial (0 eventos y sin fuente autorizada); se mantienen como complemento si se retoman (R2) |
 | I4 | Mantenimiento interno sin panel administrativo | **Resuelta:** archivos versionados como auxiliar; operación principal automatizada |
 | I5 | Eventos cada 1–3 h | **Resuelta:** una vez al día inicialmente |
-| I6 | Verificar documentación de proveedores en la primera tarea | **Resuelta:** es el paso 1 de la fase 0 |
+| I6 | Verificar documentación de proveedores en la primera tarea | **Resuelta:** fue el paso 1 de la fase 0 anterior |
 | I7 | `cities` con zona horaria | **Resuelta:** constante `America/Monterrey` |
 | I8 | Nombres `hangout-app` / «¿Qué hacer?» / `que-hacer/` | **Resuelta:** técnico `hangout-app`; producto «Plan B» desde el 2026-12-05 (antes, provisional «¿Qué hacer?») |
-| I9 | Precio sin estimación «excluido del generador y visible en agenda» vs. estrategia híbrida y agenda pospuesta | **Resuelta (2026-12-05):** desconocido identificado y nunca gratuito; su tratamiento en planes con presupuesto se decide en la fase 3 |
+| I9 | Precio sin estimación «excluido del generador y visible en agenda» vs. estrategia híbrida y agenda pospuesta | **Resuelta (2026-12-05) y actualizada (2026-12-06):** desconocido identificado y nunca gratuito; con presupuesto positivo la compatibilidad es *incierta* con aviso ([PRODUCTO §3.5](PRODUCTO.md#35-economía)) |
 | I10 | Vitest en PROYECTO.md, README y fase 1 vs. `bun:test` aprobado | **Resuelta (2026-12-05):** `bun:test`; Vitest solo con necesidad concreta |
+| I11 | Regenerar, bloquear, sustituir y compartir «dentro del MVP» vs. entrega por etapas | **Resuelta (2026-12-06):** primera versión funcional (F6) y MVP público (F7 y F8) |
+| I12 | `shared_plans` como snapshot en el modelo preliminar | **Sustituida (2026-12-06):** enlaces autocontenidos y firmados, sin persistencia ni tablas ([ARQUITECTURA §5.3](ARQUITECTURA.md#53-enlaces-compartidos-mvp-público)) |
+| I13 | Servicio de rutas para candidatos relevantes y modo de traslado supuesto | **Sustituida (2026-12-06):** Haversine y reservas orientativas de traslado; sin proveedor de rutas |
+| I14 | PWA básica dentro del MVP | **Sustituida (2026-12-06):** PWA opcional y pospuesta |
 
 ## 5. Auditoría de alcance (2026-12-05)
 
