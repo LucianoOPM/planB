@@ -1,0 +1,7 @@
+# Lista de permitidos: .env, data/ y research/ nunca entran en la imagen.
+*
+!package.json
+!bun.lock
+!astro.config.mjs
+!tsconfig.json
+!src

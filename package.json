@@ -3,7 +3,10 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "db:up": "docker compose up -d --wait",
+    "dev": "bun --bun astro dev",
+    "build": "bun --bun astro build",
+    "start": "bun --no-install --preload ./src/config/arranque.ts ./dist/server/entry.mjs",
+    "db:up": "docker compose up -d --wait db",
     "db:down": "docker compose down",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate",
@@ -17,11 +20,21 @@
     "typecheck": "tsc"
   },
   "dependencies": {
-    "drizzle-orm": "1.0.0-rc.6"
+    "@astrojs/node": "11.1.15",
+    "@astrojs/react": "7.1.9",
+    "astro": "7.4.14",
+    "drizzle-orm": "1.0.0-rc.6",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "zod": "4.6.7"
   },
   "devDependencies": {
+    "@tailwindcss/vite": "4.3.5",
     "@types/bun": "1.4.4",
+    "@types/react": "19.3.3",
+    "@types/react-dom": "19.3.0",
     "drizzle-kit": "1.0.0-rc.6",
+    "tailwindcss": "4.3.5",
     "typescript": "7.0.2"
   }
 }

@@ -1,0 +1,17 @@
+@import "tailwindcss";
+
+/* Tokens semánticos de docs/DESIGN.md §2: valores iniciales, por comprobar en el producto. */
+@theme {
+  --color-fondo: #faf8f5;
+  --color-superficie: #ffffff;
+  --color-texto: #1f2328;
+  --color-texto-suave: #4a4f57;
+  --color-acento: #0b5c66;
+  --color-borde-campo: #8c867c;
+  --color-aviso: #6b4200;
+  --color-aviso-fondo: #fff3d6;
+  --color-error: #9b1c1c;
+  --color-error-fondo: #fdecec;
+  --color-confirmado: #1b5e35;
+  --color-confirmado-fondo: #e6f3ea;
+}

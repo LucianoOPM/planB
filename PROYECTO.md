@@ -253,7 +253,7 @@ flowchart TD
 | Docker / Compose | PostgreSQL en desarrollo y aplicación/DB para despliegue cuando corresponda |
 | `bun:test` | Pruebas unitarias del dominio (API compatible con Vitest; Vitest solo con necesidad concreta) |
 
-Astro en modo servidor con el adaptador oficial `@astrojs/node` (modo standalone), ejecutado **bajo Bun** junto con el cliente `drizzle-orm/bun-sql`; compatibilidad comprobada con una prueba técnica el 2026-12-06 (Docker real pendiente). Versiones exactas, base de planificación y limitaciones (por ejemplo, `tsc` no comprueba tipos en archivos `.astro`): [ARQUITECTURA.md §2](docs/ARQUITECTURA.md#2-módulos-y-fundaciones). No usar Next.js, NestJS, Redis, PostGIS, Better Auth, LangChain, bases vectoriales, colas ni Kubernetes para el MVP. Haversine y consultas simples bastan inicialmente si las mediciones lo confirman.
+Astro en modo servidor con el adaptador oficial `@astrojs/node` (modo standalone), ejecutado **bajo Bun** junto con el cliente `drizzle-orm/bun-sql`; compatibilidad comprobada con una prueba técnica el 2026-12-06 y, en la fase F1, dentro de una imagen Docker en Linux. Versiones exactas, base de planificación y limitaciones (por ejemplo, `tsc` no comprueba tipos en archivos `.astro`): [ARQUITECTURA.md §2](docs/ARQUITECTURA.md#2-módulos-y-fundaciones). No usar Next.js, NestJS, Redis, PostGIS, Better Auth, LangChain, bases vectoriales, colas ni Kubernetes para el MVP. Haversine y consultas simples bastan inicialmente si las mediciones lo confirman.
 
 ### 8.2 Estructura
 
@@ -317,7 +317,7 @@ bun run test
 bun run build
 ```
 
-Los comandos son objetivos, no scripts existentes. Mantener `.env.example` con `DATABASE_URL`, `ENLACES_SECRETO` (solo servidor) y la URL pública si se requiere; sin claves de IA ni de rutas en el MVP inicial. No añadir dependencias sin necesidad.
+La lista es la propuesta original; los comandos que existen y están probados son los de [AGENTS.md](AGENTS.md#comandos). Mantener `.env.example` con `DATABASE_URL`, `ENLACES_SECRETO` (solo servidor) y la URL pública si se requiere; sin claves de IA ni de rutas en el MVP inicial. No añadir dependencias sin necesidad.
 
 ## 12. Pruebas y criterios de aceptación
 
