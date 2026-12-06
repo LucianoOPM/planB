@@ -3,6 +3,8 @@
 import { crearDbLectura } from "@db/lectura";
 import { categories, osmPlaces, places } from "@db/schema";
 import { cobertura } from "@plan/dominio/cobertura";
+import { evaluar } from "@plan/dominio/evaluar";
+import { crearContexto } from "@plan/dominio/experiencia";
 import { CatalogoRepositorio, type Filtro } from "@plan/repositorio";
 import { CatalogoServicio } from "@plan/servicio";
 
@@ -52,6 +54,28 @@ for (const n of [1, 5, 10, 20]) {
   const t = performance.now();
   const r = await Promise.allSettled(Array.from({ length: n }, () => repositorio.cargarCandidatos(todo)));
   console.log(`${n} cargas completas a la vez: ${ms(performance.now() - t)}, ${r.filter((x) => x.status === "rejected").length} fallos`);
+}
+
+// Evaluador: cada candidato como plan de una sola actividad, hoy a las 12:00 en su municipio y para dos personas.
+const candidatos = await repositorio.cargarCandidatos(todo);
+const ranura = { id: "unica", obligatoria: true, subcategorias, contextuales: todo.contextuales };
+const contar = (claves: string[]) => [...Map.groupBy(claves, (c) => c)].map(([c, x]) => `${c} ${x.length}`).sort().join(", ");
+for (const pesos of [0, 1000]) {
+  const t = performance.now();
+  const resultados = candidatos.map((lugar) => {
+    const contexto = crearContexto({
+      presupuesto: { pesos, modalidad: "total" }, personas: 2, menores: null, cuando: { modo: "hoy_ahora" },
+      origen: { tipo: "municipio", codigo: lugar.municipio! }, maxMinutos: null, caminando: false,
+    }, new Date());
+    return evaluar(
+      { plantilla: { id: "medicion", ranuras: [ranura] }, actividades: [{ ranura: ranura.id, lugar }] },
+      { ...contexto, inicio: { ...contexto.inicio, minuto: 720 } },
+    );
+  });
+  const porPlan = (performance.now() - t) / candidatos.length * 1000;
+  console.log(`evaluador con $${pesos}: ${resultados.filter((r) => r.valida).length} válidos de ${resultados.length} · ${porPlan.toFixed(0)} µs por plan`);
+  console.log(`  costos: ${contar(resultados.map((r) => r.actividades[0]!.costo.estado))}`);
+  console.log(`  motivos de rechazo: ${contar(resultados.flatMap((r) => r.hallazgos.filter((h) => h.gravedad === "incompatible").map((h) => h.codigo))) || "ninguno"}`);
 }
 
 // La copia versionada de polígonos debe asignar el mismo municipio que ya tiene el catálogo.

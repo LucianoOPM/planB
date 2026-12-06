@@ -28,6 +28,8 @@ export type Lugar = {
   lat: number | null;
   lon: number | null;
   municipio: string | null;
+  /** Lo que justifica la actividad que infiere su categoría («OSM leisure=park»). */
+  etiqueta: string | null;
   horarios: HorarioObservado[];
   precios: PrecioObservado[];
 };

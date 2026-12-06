@@ -54,10 +54,11 @@ describe.skipIf(!url)("PostgreSQL: lectura del catálogo (base de pruebas)", () 
       lugar("t-sin-coords", { lat: null, lon: null }),
     ]);
     await escritura.insert(placeSources).values([
-      registro("denue:t1", "t-cafe"), registro("overture:t1b", "t-cafe", false), registro("denue:t2", "t-lejos"),
+      { ...registro("denue:t1", "t-cafe"), activityEvidence: "del ancla" },
+      { ...registro("overture:t1b", "t-cafe", false), activityEvidence: "de otro registro" }, registro("denue:t2", "t-lejos"),
       registro("sic:t3", "t-museo"), registro("denue:t4", "t-arcade"), registro("denue:t5", "t-pend"), registro("denue:t6", "t-sin-coords"),
     ]);
-    await escritura.insert(osmPlaces).values({ ...lugar("osm-t1", { category: "aire_libre", subcategory: "parque" }), recordId: "osm:node/1" });
+    await escritura.insert(osmPlaces).values({ ...lugar("osm-t1", { category: "aire_libre", subcategory: "parque" }), recordId: "osm:node/1", activityEvidence: "OSM leisure=park" });
     // El horario cuelga del registro que NO es ancla; el precio, del ancla.
     await horario("h-cafe", { placeRecordId: "overture:t1b" });
     await horario("h-parque", { osmRecordId: "osm:node/1" });
@@ -76,6 +77,11 @@ describe.skipIf(!url)("PostgreSQL: lectura del catálogo (base de pruebas)", () 
     const lugares = await repositorio.cargarCandidatos(filtro);
     expect(lugares.map((l) => [l.ref, l.catalogo])).toEqual([["denue:t1", "principal"], ["denue:t2", "principal"], ["osm:node/1", "osm"]]);
     expect(lugares[0]).toMatchObject({ nombre: "t-cafe", categoria: "cafe_postres", subcategoria: "cafeteria_neveria", estado: "recomendable", lat: 22.25, lon: -97.86, municipio: "038" });
+  });
+  test("la etiqueta que justifica la actividad es la del ancla, o la del lugar OSM", async () => {
+    expect((await repositorio.cargarCandidatos(filtro)).map((l) => l.etiqueta)).toEqual(["del ancla", null, "OSM leisure=park"]);
+    const porRef = await repositorio.cargarPorRef(["overture:t1b", "osm:node/1"]);
+    expect([porRef.get("overture:t1b")!.etiqueta, porRef.get("osm:node/1")!.etiqueta]).toEqual(["del ancla", "OSM leisure=park"]);
   });
   test("los contextuales solo entran en las subcategorías que los autorizan", async () => {
     expect(await refs({ ...filtro, contextuales: ["arcade"] }, soloPrincipal)).toEqual(["denue:t1", "denue:t2", "denue:t4"]);

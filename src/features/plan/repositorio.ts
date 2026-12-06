@@ -116,13 +116,13 @@ export class CatalogoRepositorio {
     const { db } = this;
     const lugares: Lugar[] = [];
     if (this.catalogos.includes("principal")) {
-      const filas = await db.select({ clave: places.id, ref: placeSources.recordId, ...columnas(places) }).from(places)
+      const filas = await db.select({ clave: places.id, ref: placeSources.recordId, etiqueta: placeSources.activityEvidence, ...columnas(places) }).from(places)
         .innerJoin(placeSources, and(eq(placeSources.placeId, places.id), placeSources.isAnchor))
         .where(condicion(places, filtro)).orderBy(placeSources.recordId);
       lugares.push(...(await completar(db, "principal", filas)).values());
     }
     if (this.catalogos.includes("osm")) {
-      const filas = await db.select({ clave: osmPlaces.recordId, ref: osmPlaces.recordId, ...columnas(osmPlaces) }).from(osmPlaces)
+      const filas = await db.select({ clave: osmPlaces.recordId, ref: osmPlaces.recordId, etiqueta: osmPlaces.activityEvidence, ...columnas(osmPlaces) }).from(osmPlaces)
         .where(condicion(osmPlaces, filtro)).orderBy(osmPlaces.recordId);
       lugares.push(...(await completar(db, "osm", filas)).values());
     }
@@ -159,7 +159,7 @@ export class CatalogoRepositorio {
     const delPrincipal = refs.filter((r) => !r.startsWith("osm:"));
     if (delPrincipal.length && this.catalogos.includes("principal")) {
       const ancla = alias(placeSources, "ancla");
-      const filas = await db.select({ pedida: placeSources.recordId, clave: places.id, ref: ancla.recordId, ...columnas(places) }).from(placeSources)
+      const filas = await db.select({ pedida: placeSources.recordId, clave: places.id, ref: ancla.recordId, etiqueta: ancla.activityEvidence, ...columnas(places) }).from(placeSources)
         .innerJoin(places, eq(places.id, placeSources.placeId))
         .innerJoin(ancla, and(eq(ancla.placeId, places.id), ancla.isAnchor))
         .where(inArray(placeSources.recordId, delPrincipal));
@@ -167,7 +167,7 @@ export class CatalogoRepositorio {
       for (const f of filas) resultado.set(f.pedida, lugares.get(f.clave)!);
     }
     if (deOsm.length && this.catalogos.includes("osm")) {
-      const filas = await db.select({ clave: osmPlaces.recordId, ref: osmPlaces.recordId, ...columnas(osmPlaces) }).from(osmPlaces)
+      const filas = await db.select({ clave: osmPlaces.recordId, ref: osmPlaces.recordId, etiqueta: osmPlaces.activityEvidence, ...columnas(osmPlaces) }).from(osmPlaces)
         .where(inArray(osmPlaces.recordId, deOsm));
       for (const [clave, lugar] of await completar(db, "osm", filas)) resultado.set(clave, lugar);
     }
