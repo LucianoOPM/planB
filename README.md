@@ -6,7 +6,7 @@ Da recomendaciones, no garantías: cada plan incluye alternativas compatibles pa
 
 ## Estado
 
-**Datos y base de datos completados.** Catálogo consolidado de lugares (DENUE, Overture y SIC; OSM aparte) importado en PostgreSQL con Drizzle sobre un **modelo relacional de 18 tablas y una vista** (rediseño cerrado el 2026-12-06, hito `milestone/relational-data-ready`; ver [docs/ARQUITECTURA.md §3](docs/ARQUITECTURA.md#3-datos)), con 2 migraciones iniciales y datos de referencia versionados. La planificación funcional, técnica y visual del MVP está aprobada y consolidada en la documentación (2026-12-06). De su implementación existe la **fase F1 (fundaciones)**: una aplicación Astro mínima con una página provisional. Aún no hay planificador, Actions ni motor de recomendaciones; las fases están en [docs/ROADMAP.md §1](docs/ROADMAP.md#1-fases-de-implementación-del-mvp). El enriquecimiento (horarios y precios publicados) está almacenado, normalizado e importado en forma manual: 42 horarios y 7 precios, con procedencia y fecha de comprobación; sin eventos ni referencias económicas validadas, y la tarea programada de actualización sigue pendiente. La base está lista para comenzar el desarrollo funcional. Ver [docs/ROADMAP.md](docs/ROADMAP.md#0-estado-actual-2026-12-06) y [docs/VIABILIDAD.md §14](docs/VIABILIDAD.md#14-fases-3-a-5-almacenamiento-normalización-e-importación-del-enriquecimiento-2026-12-05).
+**Datos y base de datos completados.** Catálogo consolidado de lugares (DENUE, Overture y SIC; OSM aparte) importado en PostgreSQL con Drizzle sobre un **modelo relacional de 18 tablas y una vista** (rediseño cerrado el 2026-12-06, hito `milestone/relational-data-ready`; ver [docs/ARQUITECTURA.md §3](docs/ARQUITECTURA.md#3-datos)), con 2 migraciones iniciales y datos de referencia versionados. La planificación funcional, técnica y visual del MVP está aprobada y consolidada en la documentación (2026-12-06). De su implementación existen las **fases F1 (fundaciones)**, una aplicación Astro mínima con una página provisional, y **F2 (cobertura geográfica y lectura del catálogo)**, que la interfaz todavía no usa. Aún no hay planificador, Actions ni motor de recomendaciones; las fases están en [docs/ROADMAP.md §1](docs/ROADMAP.md#1-fases-de-implementación-del-mvp). El enriquecimiento (horarios y precios publicados) está almacenado, normalizado e importado en forma manual: 42 horarios y 7 precios, con procedencia y fecha de comprobación; sin eventos ni referencias económicas validadas, y la tarea programada de actualización sigue pendiente. La base está lista para comenzar el desarrollo funcional. Ver [docs/ROADMAP.md](docs/ROADMAP.md#0-estado-actual-2026-12-06) y [docs/VIABILIDAD.md §14](docs/VIABILIDAD.md#14-fases-3-a-5-almacenamiento-normalización-e-importación-del-enriquecimiento-2026-12-05).
 
 ## Alcance
 
@@ -41,13 +41,13 @@ Requisitos: [Bun](https://bun.sh) (la versión de `@types/bun` en `package.json`
 
 ### Aplicación
 
-No necesita los datos locales: la página actual es provisional y no consulta la base.
+No necesita los datos locales: la página actual es provisional y no consulta el catálogo. `bun run start` sí exige PostgreSQL levantado. `bun scripts/db/medir.ts` mide, sin escribir, las consultas de la aplicación sobre el catálogo importado.
 
 | Comando | Qué hace |
 |---|---|
 | `bun run dev` | Servidor de desarrollo en http://localhost:4321 |
 | `bun run build` | Compila a `dist/`. No exige variables de entorno |
-| `bun run start` | Sirve lo compilado en modo producción. Sin `DATABASE_URL` (o las variables `PGHOST`, `PGUSER`, `PGPASSWORD` y `PGDATABASE`) no arranca |
+| `bun run start` | Sirve lo compilado en modo producción. Sin `DATABASE_URL` (o las variables `PGHOST`, `PGUSER`, `PGPASSWORD` y `PGDATABASE`), o si la base no responde, no arranca |
 | `docker compose up -d --build --wait app` | Construye la imagen y levanta la aplicación (usuario no privilegiado) junto a PostgreSQL, en http://localhost:4321 |
 
 En Compose la aplicación se conecta con `POSTGRES_USER`, `POSTGRES_PASSWORD` y `POSTGRES_DB`; no usa las URL de `.env`. `bun run db:down` detiene también la aplicación. Las migraciones se aplican aparte, con `bun run db:migrate`.
@@ -70,7 +70,7 @@ Es manual, independiente de `db:import` y no debe ejecutarse antes del paso 4. C
 ### Inspección y pruebas
 
 9. **Inspeccionar la base.** `docker compose exec db psql -U hangout -d hangout` (usuario y base de tu `.env`); por ejemplo `select source_id, count(*) from opening_hours group by 1;`. `bun run enriquecer:cobertura` imprime la cobertura real (observaciones frente a lugares únicos, por fuente, municipio y categoría) y `bunx drizzle-kit generate` (no destructivo) dice «No schema changes» si `src/db/schema.ts` coincide con las migraciones. `bunx drizzle-kit studio` abre Drizzle Studio sobre `DATABASE_URL` (https://local.drizzle.studio).
-10. **Pruebas.** `bun run typecheck` y `bun run test` (198 pruebas; las de PostgreSQL usan `TEST_DATABASE_URL`, se omiten si no está definida y abortan si `PGDATABASE` apunta a otra base; sin los datos locales se omite además una). `bun test` sin ruta añade 4 pruebas de la normalización experimental de `research/`, fuera del comando oficial.
+10. **Pruebas.** `bun run typecheck` y `bun run test` (227 pruebas; las de PostgreSQL usan `TEST_DATABASE_URL`, se omiten si no está definida y abortan si `PGDATABASE` apunta a otra base; sin los datos locales se omite además una). `bun test` sin ruta añade 4 pruebas de la normalización experimental de `research/`, fuera del comando oficial.
 
 **Desde una base vacía** (resumen): `bun run db:up` → `bun run db:test:create` → `bun run db:migrate` → `bun run db:import` → pasos 5 a 8 → `bun run enriquecer:cobertura`. Resultado esperado con los datos actuales: 14,342 lugares, 15,974 registros de origen, 357 lugares OSM, 57,936 procedencias por campo, 19,271 datasets de Overture, 42 horarios (253 días y franjas), 7 precios y 0 eventos.
 
