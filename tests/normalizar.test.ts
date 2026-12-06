@@ -3,10 +3,10 @@ import { describe, expect, test } from "bun:test";
 import {
   actividadesOsm, clasificar, decidirEstado, mapearDenue, mapearOsm, mapearOverture, mapearSic, motivoNombre, municipioPorTexto,
   type EntradaEstado,
-} from "../scripts/normalizar/catalogo";
+} from "@normalizar/catalogo";
 import {
   asignarMunicipio, coordenadas, crearMunicipio, decodificarLatin1, enPoligono, parsearCsv, toleranciaCostera, ubicar,
-} from "../scripts/normalizar/comun";
+} from "@normalizar/comun";
 
 describe("CSV y codificación", () => {
   test("parsea comillas, comillas escapadas, saltos de línea internos, CRLF y campos vacíos", () => {

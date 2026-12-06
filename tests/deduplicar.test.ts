@@ -3,7 +3,7 @@ import { describe, expect, test } from "bun:test";
 import {
   clasificar, compararDireccion, normalizarTelefono, normalizarTexto, normalizarUrl, relacionCategoria, similitudNombre,
   type Evidencia, type Rec,
-} from "../scripts/deduplicar/comparar";
+} from "@deduplicar/comparar";
 
 describe("Normalización para comparar", () => {
   test("acentos, mayúsculas, puntuación y apóstrofos", () => {

@@ -11,8 +11,8 @@ import { existsSync } from "node:fs";
 import { count, eq, sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/bun-sql";
 import { migrate } from "drizzle-orm/bun-sql/migrator";
-import { comprobarCompleto, construirContactos, fechaDataset, importar, mapear, normalizarCp } from "../scripts/db/importar";
-import { dataSources, openingHourDays, openingHourSlots, openingHours, osmPlaces, places, placeSources, prices } from "../src/db/schema";
+import { comprobarCompleto, construirContactos, fechaDataset, importar, mapear, normalizarCp } from "@importacion/importar";
+import { dataSources, openingHourDays, openingHourSlots, openingHours, osmPlaces, places, placeSources, prices } from "@db/schema";
 import { lugar, origen, vaciar, guardaBasePruebas } from "./fixtures-catalogo";
 
 const reg = (...ids: string[]) => new Set(ids);

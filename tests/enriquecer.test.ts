@@ -1,9 +1,9 @@
 // Normalización del enriquecimiento (fase 3.3): conversión de horarios, asociación precisa con el catálogo y fuentes.
 // Fixtures sintéticos: nada de esto toca el catálogo real.
 import { describe, expect, test } from "bun:test";
-import { evaluarPunto, resolverConflictos, type LugarCatalogo, type Punto } from "../scripts/enriquecer/coincidencia";
-import { codigoPostal, fechaSic, normalizarAtp, normalizarOsm, normalizarSic, PRECIOS_SIC, type LugarPrincipal } from "../scripts/enriquecer/fuentes";
-import { horarioEsAOpeningHours, parsearOpeningHours } from "../scripts/enriquecer/horarios";
+import { evaluarPunto, resolverConflictos, type LugarCatalogo, type Punto } from "@enriquecer/coincidencia";
+import { codigoPostal, fechaSic, normalizarAtp, normalizarOsm, normalizarSic, PRECIOS_SIC, type LugarPrincipal } from "@enriquecer/fuentes";
+import { horarioEsAOpeningHours, parsearOpeningHours } from "@enriquecer/horarios";
 
 describe("horarios: sintaxis opening_hours", () => {
   test("días, rangos y días no mencionados cerrados", () => {

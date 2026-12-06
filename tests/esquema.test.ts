@@ -11,8 +11,8 @@ import { migrate } from "drizzle-orm/bun-sql/migrator";
 import {
   activities, categories, categoryActivities, categoryInterests, dataSources, events, interests, municipalities, openingHourDays,
   openingHourSlots, openingHours, osmPlaceActivities, osmPlaces, placeFieldSources, placeSourceDatasets, placeSources, places, prices,
-} from "../src/db/schema";
-import { filasASemana, semanaAFilas, type Semana } from "../src/db/semana";
+} from "@db/schema";
+import { filasASemana, semanaAFilas, type Semana } from "@db/semana";
 import { guardaBasePruebas } from "./fixtures-catalogo";
 
 const url = process.env.TEST_DATABASE_URL;

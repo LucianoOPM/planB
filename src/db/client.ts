@@ -1,6 +1,6 @@
 // Conexión con el cliente SQL nativo de Bun. Bun carga .env automáticamente.
 import { drizzle } from "drizzle-orm/bun-sql";
-import { exigirConexion } from "../config/entorno";
+import { exigirConexion } from "@config/entorno";
 
 exigirConexion(process.env);
 

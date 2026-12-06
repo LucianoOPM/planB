@@ -14,7 +14,18 @@
     "strict": true,
     "skipLibCheck": true,
     "noFallthroughCasesInSwitch": true,
-    "noImplicitOverride": true
+    "noImplicitOverride": true,
+    "paths": {
+      "@components/*": ["./src/components/*"],
+      "@styles/*": ["./src/styles/*"],
+      "@config/*": ["./src/config/*"],
+      "@db/*": ["./src/db/*"],
+      "@consolidar/*": ["./scripts/consolidar/*"],
+      "@deduplicar/*": ["./scripts/deduplicar/*"],
+      "@enriquecer/*": ["./scripts/enriquecer/*"],
+      "@importacion/*": ["./scripts/db/*"],
+      "@normalizar/*": ["./scripts/normalizar/*"]
+    }
   },
   "include": [".astro/types.d.ts", "src", "scripts", "tests", "drizzle.config.ts"]
 }

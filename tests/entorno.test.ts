@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { exigirConexion } from "../src/config/entorno";
+import { exigirConexion } from "@config/entorno";
 
 test("acepta DATABASE_URL", () => {
   expect(() => exigirConexion({ DATABASE_URL: "postgres://u:p@localhost:5432/hangout" })).not.toThrow();

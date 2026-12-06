@@ -1,7 +1,7 @@
 // Contratos del enriquecimiento que no necesitan base de datos: horario semanal y referencias económicas (datos sintéticos).
 import { describe, expect, test } from "bun:test";
-import { REFERENCIAS_ECONOMICAS, referenciasUsables, validarReferencias, type ReferenciaEconomica } from "../src/config/referencias-economicas";
-import { validarSemana } from "../src/db/semana";
+import { REFERENCIAS_ECONOMICAS, referenciasUsables, validarReferencias, type ReferenciaEconomica } from "@config/referencias-economicas";
+import { validarSemana } from "@db/semana";
 
 const semana = (dias: Record<number, unknown>) => Array.from({ length: 7 }, (_, d) => (d in dias ? dias[d] : null));
 

@@ -2,7 +2,7 @@
 import { describe, expect, test } from "bun:test";
 import {
   aplicarExcepcion, contradiccionesGrupo, estadoLugar, idLugar, licenciaCompatible, motivoNoConsolidable, problemasFusion, seleccionar, type Par, type Registro,
-} from "../scripts/consolidar/reglas";
+} from "@consolidar/reglas";
 
 const LIC = { denue: "Términos de Libre Uso de la Información del INEGI", sic: "Datos abiertos del SIC: uso libre", overture: "CDLA-Permissive-2.0", osm: "ODbL-1.0" };
 const reg = (id: string, o: Partial<Registro> = {}): Registro => {

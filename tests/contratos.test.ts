@@ -1,11 +1,11 @@
 // Contratos de los datos estructurados del modelo relacional: contactos, conflictos, coincidencia y semana ↔ filas.
 // Puras: no usan PostgreSQL ni los datos del catálogo.
 import { describe, expect, test } from "bun:test";
-import { validarConflictos } from "../src/db/conflictos";
-import { sitioPrincipal, validarContactos } from "../src/db/contactos";
-import { validarMatch } from "../src/db/match";
+import { validarConflictos } from "@db/conflictos";
+import { sitioPrincipal, validarContactos } from "@db/contactos";
+import { validarMatch } from "@db/match";
 import { guardaBasePruebas } from "./fixtures-catalogo";
-import { filasASemana, semanaAFilas, validarSemana, type Semana } from "../src/db/semana";
+import { filasASemana, semanaAFilas, validarSemana, type Semana } from "@db/semana";
 
 const REG = new Set(["denue:1", "overture:a"]);
 

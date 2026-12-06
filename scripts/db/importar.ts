@@ -13,14 +13,14 @@
 import { readFileSync } from "node:fs";
 import { count, eq, getColumns, getTableName, inArray, notInArray, sql } from "drizzle-orm";
 import type { PgColumn } from "drizzle-orm/pg-core";
-import type { db as Db } from "../../src/db/client";
-import { validarConflictos } from "../../src/db/conflictos";
-import { sitioPrincipal, validarContactos, type Contacto, type Contactos } from "../../src/db/contactos";
+import type { db as Db } from "@db/client";
+import { validarConflictos } from "@db/conflictos";
+import { sitioPrincipal, validarContactos, type Contacto, type Contactos } from "@db/contactos";
 import {
   dataSources, osmPlaceActivities, osmPlaces, placeFieldSources, placeSourceDatasets, places, placeSources,
-} from "../../src/db/schema";
-import { CAMPOS_PROCEDENCIA, ESTADOS_USO, METODOS_MUNICIPIO, MOTIVOS_ESTADO, type TipoContacto } from "../../src/db/vocabularios";
-import { normalizarTelefono } from "../deduplicar/comparar";
+} from "@db/schema";
+import { CAMPOS_PROCEDENCIA, ESTADOS_USO, METODOS_MUNICIPIO, MOTIVOS_ESTADO, type TipoContacto } from "@db/vocabularios";
+import { normalizarTelefono } from "@deduplicar/comparar";
 
 const DIR = "data/consolidated";
 const LOTE = 500; // filas por INSERT: ~12 000 parámetros, lejos del límite de 65 535 de PostgreSQL
@@ -405,7 +405,7 @@ export async function importar(db: typeof Db, filas: ReturnType<typeof mapear>, 
 }
 
 if (import.meta.main) {
-  const { db } = await import("../../src/db/client");
+  const { db } = await import("@db/client");
   const filas = mapear(leer(`${DIR}/lugares.ndjson`), leer(`${DIR}/osm/lugares_osm.ndjson`));
   comprobarCompleto(filas, JSON.parse(readFileSync(`${DIR}/resumen.json`, "utf8")));
   // Antes de escribir se informa la base efectiva; con --base=<nombre> se niega a escribir si no es esa.
