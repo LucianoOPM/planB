@@ -9,7 +9,9 @@
 // Al actualizar una observación existente (misma fuente y referencia):
 //   - una observación con checked_on anterior a la guardada se ignora (no se pisa lo más reciente con lo viejo);
 //   - una que apunta a otro registro de origen se ignora y se informa (no se reasocia en silencio);
-//   - lo desconocido no pisa lo conocido: los días sin dato conservan el horario guardado y source_date no se borra;
+//   - lo desconocido no pisa lo conocido: los días sin dato conservan el horario guardado y source_date no se borra. Un horario
+//     se guarda como días y franjas (opening_hour_days y opening_hour_slots); al actualizar, solo se sustituyen los días que la
+//     observación nueva conoce, y la semana efectiva (guardada + nueva) se valida completa antes de escribir;
 //   - checked_on solo cambia si el archivo trae una comprobación más reciente, nunca por reprocesar una caché.
 // No decide qué fuente prevalece cuando varias describen el mismo lugar: las observaciones de fuentes distintas conviven.
 //
@@ -18,14 +20,17 @@
 // Uso: bun run enriquecer:importar [-- --dir=data/enrichment] [--base=hangout]
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { eq, inArray, sql } from "drizzle-orm";
+import { and, eq, inArray, sql } from "drizzle-orm";
 import type { db as Db } from "../../src/db/client";
-import { dataSources, openingHours, osmPlaces, placeSources, prices } from "../../src/db/schema";
-import { validarSemana, type Semana } from "../../src/db/semana";
+import { validarMatch } from "../../src/db/match";
+import { dataSources, openingHourDays, openingHourSlots, openingHours, osmPlaces, placeSources, prices } from "../../src/db/schema";
+import { filasASemana, semanaAFilas, validarSemana, type Semana } from "../../src/db/semana";
+import { PRECIO_UNIDADES } from "../../src/db/vocabularios";
 
 /** Fuentes cuya reutilización está confirmada, por tipo de dato. Una fuente nueva se añade aquí al aprobarla. */
 export const FUENTES_AUTORIZADAS = { horarios: ["alltheplaces", "sic", "osm"], precios: ["sic"] } as const;
 
+// La semana viaja en el contrato intermedio (NDJSON); solo al escribir se reparte en días y franjas.
 type FilaHorario = typeof openingHours.$inferInsert & { week: Semana };
 type FilaPrecio = typeof prices.$inferInsert;
 export type Entrada = { resumen: any; horarios: Record<string, any>[]; precios: Record<string, any>[]; eventos: Record<string, any>[] | null };
@@ -60,14 +65,13 @@ const fechaValida = (s: unknown): s is string => typeof s === "string" && FECHA.
 export const hoyLocal = () => new Intl.DateTimeFormat("en-CA", { timeZone: "America/Monterrey" }).format(new Date());
 const texto = (x: unknown): x is string => typeof x === "string" && x.trim().length > 0;
 const MAX_CENTAVOS = 2_147_483_647; // límite de la columna integer
-const UNIDADES = ["persona", "entrada", "partida", "mesa", "hora", "grupo", "otra"];
+const UNIDADES: readonly string[] = PRECIO_UNIDADES;
 
 const COMUNES = ["place_record_id", "osm_record_id", "match", "original_text", "source_id", "source_ref", "source_url", "source_date", "checked_on", "contexto"];
 const CLAVES = { horarios: [...COMUNES, "week"], precios: [...COMUNES, "kind", "min_cents", "max_cents", "currency", "unit", "condition"] };
 
-function matchValido(m: any) {
-  if (m?.metodo === "identificador") return Object.keys(m).length === 1;
-  return m?.metodo === "proximidad_nombre" && Number.isFinite(m.distancia_m) && Number.isFinite(m.similitud) && texto(m.regla) && texto(m.telefono) && texto(m.direccion);
+function matchValido(m: unknown) {
+  try { validarMatch(m); return true; } catch { return false; }
 }
 
 /** Campos comunes a horarios y precios: destino único, procedencia, fuente autorizada y fechas. */
@@ -171,10 +175,35 @@ function decidir<T extends { checkedOn: string; placeRecordId: string | null; os
 }
 
 // Columnas que una actualización puede cambiar; si todas coinciden con lo guardado, la fila queda intacta.
-const CAMPOS_H = ["week", "originalText", "match", "sourceUrl", "sourceDate", "checkedOn"];
+const CAMPOS_H = ["week", "originalText", "match", "sourceUrl", "sourceDate", "checkedOn"]; // week: la semana efectiva
 const CAMPOS_P = ["kind", "minCents", "maxCents", "originalText", "match", "sourceUrl", "sourceDate", "checkedOn"];
 const LOTE = 500;
 const porLotes = <T>(xs: T[]) => Array.from({ length: Math.ceil(xs.length / LOTE) }, (_, i) => xs.slice(i * LOTE, (i + 1) * LOTE));
+
+type Tx = Parameters<Parameters<typeof Db.transaction>[0]>[0];
+
+/** Semana guardada de cada observación, reconstruida de sus días y franjas (día sin fila = desconocido). */
+async function leerSemanas(tx: Tx, ids: number[]) {
+  const semanas = new Map<number, Semana>();
+  for (const lote of porLotes(ids)) {
+    const dias = await tx.select().from(openingHourDays).where(inArray(openingHourDays.openingHourId, lote));
+    const franjas = await tx.select().from(openingHourSlots).where(inArray(openingHourSlots.openingHourId, lote));
+    for (const id of lote) {
+      semanas.set(id, filasASemana(
+        dias.filter((d) => d.openingHourId === id).map((d) => ({ weekday: d.weekday, is_closed: d.isClosed })),
+        franjas.filter((f) => f.openingHourId === id).map((f) => ({ weekday: f.weekday, opens_at: f.opensAt, closes_at: f.closesAt, closes_next_day: f.closesNextDay })),
+      ));
+    }
+  }
+  return semanas;
+}
+
+/** Escribe los días conocidos de `semana` (abiertos con sus franjas, o cerrados); los desconocidos no tienen fila. */
+async function escribirDias(tx: Tx, id: number, semana: Semana) {
+  const { dias, franjas } = semanaAFilas(semana);
+  if (dias.length) await tx.insert(openingHourDays).values(dias.map((d) => ({ openingHourId: id, weekday: d.weekday, isClosed: d.is_closed })));
+  if (franjas.length) await tx.insert(openingHourSlots).values(franjas.map((f) => ({ openingHourId: id, weekday: f.weekday, opensAt: f.opens_at, closesAt: f.closes_at, closesNextDay: f.closes_next_day })));
+}
 
 /**
  * Escribe las observaciones validadas en una transacción. Comprueba antes de escribir que las fuentes estén registradas y
@@ -198,14 +227,31 @@ export async function importarEnriquecimiento(db: typeof Db, v: Validada) {
     const otraAsociacion: string[] = [];
     // Horarios
     const ch = vacios(), previasH = new Map((await tx.select().from(openingHours).where(inArray(openingHours.sourceId, [...new Set(v.horarios.map((h) => h.sourceId))]))).map((r) => [estable([r.sourceId, r.sourceRef]), r]));
-    const nuevosH: FilaHorario[] = [], cambiosH: { id: number; fila: FilaHorario }[] = [];
+    const semanasGuardadas = await leerSemanas(tx, [...previasH.values()].map((r) => r.id));
+    const nuevosH: FilaHorario[] = [], cambiosH: { id: number; fila: FilaHorario; nueva: Semana }[] = [];
     for (const n of v.horarios) {
-      const previa = previasH.get(estable([n.sourceId, n.sourceRef]));
-      const d = decidir<any>(previa, n, CAMPOS_H, (p, x) => ({ ...x, week: fusionarSemana(p.week, x.week), sourceDate: x.sourceDate ?? p.sourceDate }), ch, otraAsociacion, `${n.sourceId}:${n.sourceRef}`);
-      if (d?.accion === "insertar") nuevosH.push(d.fila); else if (d) cambiosH.push({ id: previa!.id, fila: d.fila });
+      const guardada = previasH.get(estable([n.sourceId, n.sourceRef]));
+      const ref = `${n.sourceId}:${n.sourceRef}`;
+      const previa = guardada && { ...guardada, week: semanasGuardadas.get(guardada.id)! };
+      const d = decidir<any>(previa, n, CAMPOS_H, (p, x) => {
+        const efectiva = fusionarSemana(p.week, x.week);
+        try { validarSemana(efectiva); } catch (e) { throw new Error(`${ref}: la semana resultante de combinar la guardada con la nueva no es válida (${(e as Error).message}); no se escribió nada`); }
+        return { ...x, week: efectiva, sourceDate: x.sourceDate ?? p.sourceDate };
+      }, ch, otraAsociacion, ref);
+      if (d?.accion === "insertar") nuevosH.push(d.fila); else if (d) cambiosH.push({ id: previa!.id, fila: d.fila, nueva: n.week });
     }
-    for (const lote of porLotes(nuevosH)) await tx.insert(openingHours).values(lote);
-    for (const { id, fila } of cambiosH) await tx.update(openingHours).set({ week: fila.week, originalText: fila.originalText, match: fila.match, sourceUrl: fila.sourceUrl, sourceDate: fila.sourceDate, checkedOn: fila.checkedOn }).where(eq(openingHours.id, id));
+    for (const lote of porLotes(nuevosH)) {
+      const ids = await tx.insert(openingHours).values(lote.map(({ week: _, ...fila }) => fila)).returning({ id: openingHours.id, sourceId: openingHours.sourceId, sourceRef: openingHours.sourceRef });
+      const porClave = new Map(ids.map((r) => [estable([r.sourceId, r.sourceRef]), r.id]));
+      for (const h of lote) await escribirDias(tx, porClave.get(estable([h.sourceId, h.sourceRef]))!, h.week);
+    }
+    for (const { id, fila, nueva } of cambiosH) {
+      await tx.update(openingHours).set({ originalText: fila.originalText, match: fila.match, sourceUrl: fila.sourceUrl, sourceDate: fila.sourceDate, checkedOn: fila.checkedOn }).where(eq(openingHours.id, id));
+      // Solo los días que la observación nueva conoce se sustituyen (sus franjas caen en cascada); los demás quedan como estaban.
+      const conocidos = nueva.flatMap((d, i) => (d ? [i + 1] : []));
+      if (conocidos.length) await tx.delete(openingHourDays).where(and(eq(openingHourDays.openingHourId, id), inArray(openingHourDays.weekday, conocidos)));
+      await escribirDias(tx, id, nueva);
+    }
 
     // Precios
     const clavePrecio = (r: { sourceId: string; sourceRef: string; unit: string; condition?: string | null }) => estable([r.sourceId, r.sourceRef, r.unit, r.condition ?? null]);
