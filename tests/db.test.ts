@@ -1,8 +1,8 @@
 // Importación del catálogo: mapeo de los archivos consolidados, migraciones y atomicidad de la carga.
 // Las pruebas de PostgreSQL usan TEST_DATABASE_URL (base aparte en la misma instancia, nunca la de desarrollo)
 // y filas sintéticas; se omiten si no está definida.
-import { beforeAll, describe, expect, test } from "bun:test";
-import { count, eq } from "drizzle-orm";
+import { afterAll, beforeAll, describe, expect, test } from "bun:test";
+import { count, eq, sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/bun-sql";
 import { migrate } from "drizzle-orm/bun-sql/migrator";
 import { comprobarCompleto, importar, mapear } from "../scripts/db/importar";
@@ -32,6 +32,10 @@ describe("Mapeo de archivos consolidados", () => {
   });
   test("un lugar OSM no puede mezclar fuentes", () => {
     expect(() => mapear([], [lugar("osm-sint", [origen("osm:node/1"), origen("denue:2")])])).toThrow(/un solo registro OSM/);
+  });
+  test("un ID repetido aborta antes de escribir", () => {
+    expect(() => mapear([lugar("lugar-rep", [origen("denue:5")]), lugar("lugar-rep", [origen("denue:6")])], [])).toThrow(/lugar repetido/);
+    expect(() => mapear([lugar("lugar-x", [origen("denue:7")]), lugar("lugar-y", [origen("denue:7")])], [])).toThrow(/registro repetido/);
   });
   test("archivos vacíos o incompletos no reconstruyen el catálogo", () => {
     const resumen = { catalogo_principal: { lugares: 1, registros_por_fuente_en_lugares: { denue: 1 } }, catalogo_osm: { lugares: 1 } };
@@ -76,6 +80,57 @@ describe.skipIf(!url)("PostgreSQL (base de pruebas)", () => {
     const malas = mapear([lugar("lugar-sint-c", [origen("denue:900004")]), lugar("lugar-sint-d", [origen("denue:900005")], { municipio_cve: null })], []);
     await expect(importar(db, malas, [])).rejects.toThrow();
     expect([await n(places), await n(placeSources), await n(osmPlaces)]).toEqual(antes);
+  });
+
+  // Enriquecimiento sintético (aún no existe en el esquema productivo): asociado por registro de origen, no por id de lugar.
+  describe("asociaciones con el catálogo al reconstruir (D2/D3)", () => {
+    const ENR = sql.identifier("prueba_enriquecimiento");
+    const valores = async () => (await db.execute<{ r: string; lugar: string | null; v: string }>(sql`
+      select e.record_id as r, coalesce(ps.place_id, op.id) as lugar, e.valor as v from ${ENR} e
+      left join place_sources ps on ps.record_id = e.record_id left join osm_places op on op.record_id = e.osm_record_id order by 1, 2`)).map((x) => ({ ...x }));
+    const anclaDenue = mapear([lugar("lugar-sint-a", [origen("denue:900001"), origen("overture:sint-1")]), lugar("lugar-sint-b", [origen("sic:900002")])],
+      [lugar("osm-sint-a", [origen("osm:node/900003")])]);
+
+    beforeAll(async () => {
+      await db.execute(sql`drop table if exists prueba_enriquecimiento, prueba_cascada, prueba_por_lugar`);
+      await importar(db, anclaDenue, []);
+      await db.execute(sql`create table prueba_enriquecimiento (
+        record_id text references place_sources(record_id), osm_record_id text references osm_places(record_id), valor text not null)`);
+      await db.execute(sql`insert into prueba_enriquecimiento values ('overture:sint-1', null, 'horario A'), ('sic:900002', null, 'precio B'), (null, 'osm:node/900003', 'horario C')`);
+    });
+    afterAll(async () => { await db.execute(sql`drop table if exists prueba_enriquecimiento, prueba_cascada, prueba_por_lugar`); });
+
+    test("una fusión con cambio de ancla e id de lugar conserva las asociaciones", async () => {
+      // La consolidación nueva fusiona sic:900002 con overture:sint-1 (ancla SIC: id nuevo) y deja denue:900001 solo.
+      const fusion = mapear([lugar("lugar-sint-c", [origen("sic:900002"), origen("overture:sint-1")]), lugar("lugar-sint-d", [origen("denue:900001")])],
+        [lugar("osm-sint-a", [origen("osm:node/900003")])]);
+      const cambios = await importar(db, fusion, []);
+      expect(cambios).toMatchObject({ lugares_nuevos: 2, lugares_eliminados: 2, registros_eliminados: 0, registros_que_cambian_de_lugar: 3 });
+      expect(await valores()).toEqual([
+        { r: "overture:sint-1", lugar: "lugar-sint-c", v: "horario A" }, { r: "sic:900002", lugar: "lugar-sint-c", v: "precio B" },
+        { r: null as never, lugar: "osm-sint-a", v: "horario C" },
+      ]);
+    });
+
+    test("se bloquea si un registro asociado desaparece, sin cambiar nada", async () => {
+      const antes = [await n(places), await n(placeSources), await valores()];
+      const sinOverture = mapear([lugar("lugar-sint-c", [origen("sic:900002")]), lugar("lugar-sint-d", [origen("denue:900001")])], [lugar("osm-sint-a", [origen("osm:node/900003")])]);
+      await expect(importar(db, sinOverture, [])).rejects.toThrow(/bloqueada[\s\S]*overture:sint-1/);
+      const sinOsm = mapear([lugar("lugar-sint-c", [origen("sic:900002"), origen("overture:sint-1")]), lugar("lugar-sint-d", [origen("denue:900001")])], [lugar("osm-sint-b", [origen("osm:node/900004")])]);
+      await expect(importar(db, sinOsm, [])).rejects.toThrow(/bloqueada[\s\S]*osm:node\/900003/);
+      expect([await n(places), await n(placeSources), await valores()]).toEqual(antes);
+    });
+
+    test("rechaza asociaciones por id de lugar o con borrado en cascada", async () => {
+      const actual = mapear([lugar("lugar-sint-c", [origen("sic:900002"), origen("overture:sint-1")]), lugar("lugar-sint-d", [origen("denue:900001")])], [lugar("osm-sint-a", [origen("osm:node/900003")])]);
+      await db.execute(sql`create table prueba_por_lugar (place_id text references places(id))`);
+      await expect(importar(db, actual, [])).rejects.toThrow(/prueba_por_lugar referencia places\.id/);
+      await db.execute(sql`drop table prueba_por_lugar`);
+      await db.execute(sql`create table prueba_cascada (record_id text references place_sources(record_id) on delete cascade)`);
+      await expect(importar(db, actual, [])).rejects.toThrow(/ON DELETE borraría/);
+      await db.execute(sql`drop table prueba_cascada`);
+      expect(await importar(db, actual, [])).toMatchObject({ lugares_nuevos: 0, lugares_eliminados: 0, registros_que_cambian_de_lugar: 0 });
+    });
   });
 
   test("place_sources solo admite fuentes del catálogo principal", async () => {

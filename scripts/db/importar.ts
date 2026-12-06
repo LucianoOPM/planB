@@ -1,10 +1,14 @@
 // Carga inicial o reconstrucción del catálogo desde data/consolidated/: catálogo principal, registros de origen y catálogo OSM.
-// NO es una sincronización: en una sola transacción borra y vuelve a insertar places, place_sources y osm_places.
-// Si el catálogo ya tiene datos, exige --reconstruir para evitar borrados accidentales (p. ej. sobre datos enriquecidos).
-// No usa ON CONFLICT a propósito: un ID repetido en los archivos es un error de integridad y debe abortar.
+// NO es una sincronización incremental: en una sola transacción deja places, place_sources y osm_places iguales a los archivos
+// (inserta o actualiza cada fila y borra las que ya no están). No borra tablas completas para no arrastrar, por cascada,
+// datos de otras tablas que referencien el catálogo (enriquecimiento, D2/D3 en docs/VIABILIDAD.md §11.8).
+// Esas asociaciones deben referenciar el registro de origen (place_sources.record_id u osm_places.record_id), estable
+// ante fusiones y cambios de ancla, con ON DELETE NO ACTION/RESTRICT; si alguna se perdería, la importación se bloquea.
+// Un ID repetido en los archivos aborta antes de escribir. Si el catálogo ya tiene datos, exige --reconstruir.
 // Requiere las migraciones aplicadas (incluyen los datos de referencia). Uso: bun run db:import [-- --reconstruir]
 import { readFileSync } from "node:fs";
-import { count, eq } from "drizzle-orm";
+import { count, eq, getColumns, notInArray, sql } from "drizzle-orm";
+import type { PgColumn } from "drizzle-orm/pg-core";
 import type { db as Db } from "../../src/db/client";
 import { dataSources, osmPlaces, places, placeSources } from "../../src/db/schema";
 
@@ -50,6 +54,10 @@ export function mapear(lugares: Lugar[], osm: Lugar[]) {
     if (l.registros_origen.length !== 1 || r!.fuente !== "osm") throw new Error(`${l.id}: el catálogo OSM admite un solo registro OSM por lugar`);
     return { ...columnasLugar(l), recordId: r!.id, license: l.licencias[0], attribution: l.atribuciones[0] };
   });
+  for (const [nombre, ids] of [["lugar", filasLugares.map((l) => l.id)], ["registro", filasOrigen.map((r) => r.recordId)], ["lugar OSM", filasOsm.map((l) => l.id)]] as const) {
+    const vistos = new Set<string>();
+    for (const id of ids) { if (vistos.has(id)) throw new Error(`ID de ${nombre} repetido: ${id}`); vistos.add(id); }
+  }
   return { filasLugares, filasOrigen, filasOsm };
 }
 
@@ -74,19 +82,82 @@ export function ediciones(): Edicion[] {
   });
 }
 
-/** Recarga las tres tablas y la edición de las fuentes en una transacción; cualquier error revierte todo. */
+type Tx = Parameters<Parameters<typeof Db.transaction>[0]>[0];
+const CATALOGO = sql`('places'::regclass, 'place_sources'::regclass, 'osm_places'::regclass)`;
+
+/**
+ * Comprueba las claves foráneas de otras tablas hacia el catálogo antes de reconstruirlo. Bloquea si una referencia
+ * un id interno (cambia al consolidar), si su ON DELETE borraría o desvincularía filas en silencio, o si algún registro
+ * referenciado desaparece del catálogo nuevo. PostgreSQL vuelve a garantizarlo al borrar (NO ACTION/RESTRICT).
+ */
+async function comprobarAsociaciones(tx: Tx, filas: ReturnType<typeof mapear>) {
+  const refs = await tx.execute<{ restriccion: string; tabla: string; columna: string; destino: string; accion: string; columnas: number }>(sql`
+    select c.conname as restriccion, c.conrelid::regclass::text as tabla, a.attname as columna,
+      c.confrelid::regclass::text || '.' || af.attname as destino, c.confdeltype::text as accion, cardinality(c.conkey) as columnas
+    from pg_constraint c
+    join pg_attribute a on a.attrelid = c.conrelid and a.attnum = c.conkey[1]
+    join pg_attribute af on af.attrelid = c.confrelid and af.attnum = c.confkey[1]
+    where c.contype = 'f' and c.confrelid in ${CATALOGO} and c.conrelid not in ${CATALOGO}`);
+  const vigentes: Record<string, Set<string>> = {
+    "place_sources.record_id": new Set(filas.filasOrigen.map((r) => r.recordId)),
+    "osm_places.record_id": new Set(filas.filasOsm.map((r) => r.recordId)),
+  };
+  const problemas: string[] = [];
+  for (const f of refs) {
+    if (f.columnas !== 1 || !vigentes[f.destino]) {
+      problemas.push(`${f.restriccion}: ${f.tabla} referencia ${f.destino}; las asociaciones deben referenciar place_sources.record_id u osm_places.record_id (los id de lugar cambian al consolidar)`);
+      continue;
+    }
+    if (f.accion !== "a" && f.accion !== "r") {
+      problemas.push(`${f.restriccion}: su ON DELETE borraría o desvincularía filas de ${f.tabla} en silencio; usar NO ACTION o RESTRICT`);
+      continue;
+    }
+    const usados = await tx.execute<{ v: string }>(sql`select distinct ${sql.identifier(f.columna)} as v from ${sql.raw(f.tabla)} where ${sql.identifier(f.columna)} is not null`);
+    const perdidos = usados.map((u) => u.v).filter((v) => !vigentes[f.destino]!.has(v)).sort();
+    if (perdidos.length) problemas.push(`${f.tabla}.${f.columna}: ${perdidos.length} asociaciones con registros que ya no están en el catálogo (${perdidos.slice(0, 10).join(", ")}${perdidos.length > 10 ? ", …" : ""})`);
+  }
+  if (problemas.length) throw new Error(`Importación bloqueada para no perder asociaciones con el catálogo:\n- ${problemas.join("\n- ")}\nResuélvelas de forma explícita (corrigiendo la consolidación o eliminando esas asociaciones) y vuelve a importar.`);
+}
+
+/** Inserta o actualiza todas las columnas de cada fila, por lotes. */
+async function upsert(tx: Tx, tabla: typeof places | typeof placeSources | typeof osmPlaces, clave: PgColumn, filas: object[]) {
+  const set = Object.fromEntries(Object.entries(getColumns(tabla)).map(([k, c]) => [k, sql.raw(`excluded."${c.name}"`)]));
+  // Los tipos de Drizzle no admiten una unión de tablas: las filas ya vienen tipadas de mapear().
+  for (let i = 0; i < filas.length; i += LOTE) await tx.insert(tabla).values(filas.slice(i, i + LOTE) as never).onConflictDoUpdate({ target: clave, set: set as never });
+}
+
+/**
+ * Deja las tres tablas iguales a los archivos y registra la edición de las fuentes en una transacción; cualquier error
+ * (incluida una asociación que se perdería) revierte todo. Devuelve qué cambió respecto del catálogo anterior.
+ */
 export async function importar(db: typeof Db, filas: ReturnType<typeof mapear>, eds: Edicion[]) {
-  await db.transaction(async (tx) => {
-    await tx.delete(placeSources);
-    await tx.delete(places);
-    await tx.delete(osmPlaces);
-    for (let i = 0; i < filas.filasLugares.length; i += LOTE) await tx.insert(places).values(filas.filasLugares.slice(i, i + LOTE));
-    for (let i = 0; i < filas.filasOrigen.length; i += LOTE) await tx.insert(placeSources).values(filas.filasOrigen.slice(i, i + LOTE));
-    for (let i = 0; i < filas.filasOsm.length; i += LOTE) await tx.insert(osmPlaces).values(filas.filasOsm.slice(i, i + LOTE));
+  return db.transaction(async (tx) => {
+    await comprobarAsociaciones(tx, filas);
+    const antes = new Map((await tx.select({ r: placeSources.recordId, l: placeSources.placeId }).from(placeSources)).map((x) => [x.r, x.l]));
+    const lugaresAntes = new Set((await tx.select({ id: places.id }).from(places)).map((x) => x.id));
+    const osmAntes = new Set((await tx.select({ id: osmPlaces.id }).from(osmPlaces)).map((x) => x.id));
+    const ids = { lugares: filas.filasLugares.map((l) => l.id), registros: filas.filasOrigen.map((r) => r.recordId), osm: filas.filasOsm.map((l) => l.id) };
+
+    await upsert(tx, places, places.id, filas.filasLugares);
+    await upsert(tx, placeSources, placeSources.recordId, filas.filasOrigen); // un registro fusionado pasa a su lugar nuevo
+    await upsert(tx, osmPlaces, osmPlaces.id, filas.filasOsm);
+    await tx.delete(placeSources).where(notInArray(placeSources.recordId, ids.registros));
+    await tx.delete(places).where(notInArray(places.id, ids.lugares)); // ya sin registros: se movieron o se borraron arriba
+    await tx.delete(osmPlaces).where(notInArray(osmPlaces.id, ids.osm));
     for (const e of eds) {
       const r = await tx.update(dataSources).set({ edition: e.edicion, retrievedOn: e.fecha_consulta }).where(eq(dataSources.id, e.fuente)).returning();
       if (r.length !== 1) throw new Error(`Fuente «${e.fuente}» sin fila en data_sources: ¿faltan migraciones?`);
     }
+    const nuevosLugares = new Set(ids.lugares), nuevosOsm = new Set(ids.osm), nuevosReg = new Set(ids.registros);
+    return {
+      lugares_nuevos: ids.lugares.filter((id) => !lugaresAntes.has(id)).length,
+      lugares_eliminados: [...lugaresAntes].filter((id) => !nuevosLugares.has(id)).length,
+      registros_nuevos: ids.registros.filter((id) => !antes.has(id)).length,
+      registros_eliminados: [...antes.keys()].filter((id) => !nuevosReg.has(id)).length,
+      registros_que_cambian_de_lugar: filas.filasOrigen.filter((r) => antes.has(r.recordId) && antes.get(r.recordId) !== r.placeId).length,
+      osm_nuevos: ids.osm.filter((id) => !osmAntes.has(id)).length,
+      osm_eliminados: [...osmAntes].filter((id) => !nuevosOsm.has(id)).length,
+    };
   });
 }
 
@@ -96,10 +167,10 @@ if (import.meta.main) {
   comprobarCompleto(filas, JSON.parse(readFileSync(`${DIR}/resumen.json`, "utf8")));
   const existentes = (await db.select({ n: count() }).from(places))[0]!.n + (await db.select({ n: count() }).from(osmPlaces))[0]!.n;
   if (existentes > 0 && !process.argv.includes("--reconstruir")) {
-    console.error(`El catálogo ya tiene ${existentes} lugares. Esta herramienta lo borra y lo reconstruye; si es lo que quieres: bun run db:import -- --reconstruir`);
+    console.error(`El catálogo ya tiene ${existentes} lugares. Esta herramienta lo reemplaza por el de data/consolidated/ (conserva las asociaciones por registro de origen o se bloquea); si es lo que quieres: bun run db:import -- --reconstruir`);
     process.exit(1);
   }
-  await importar(db, filas, ediciones());
-  console.log(JSON.stringify({ places: filas.filasLugares.length, place_sources: filas.filasOrigen.length, osm_places: filas.filasOsm.length }));
+  const cambios = await importar(db, filas, ediciones());
+  console.log(JSON.stringify({ places: filas.filasLugares.length, place_sources: filas.filasOrigen.length, osm_places: filas.filasOsm.length, cambios }));
   await db.$client.close();
 }

@@ -399,8 +399,8 @@ Las correcciones se aplicaron después, en la fase 1 del enriquecimiento ([§12]
 | # | Desviación | Decisión afectada | Sugerencia [P] |
 |---|---|---|---|
 | D1 | El esquema no tiene dónde guardar horarios, precios, unidad de cobro, tipo de precio, cierre conocido, marca ni fecha de comprobación por dato (hallazgo F1 de [ROADMAP §5](ROADMAP.md#5-auditoría-de-alcance-2026-12-05)); ARQUITECTURA §3 ya describe referencias de precio que no existen | PROYECTO.md §6.2, §6.3, §7 | Tablas propias de enriquecimiento en la etapa que las necesite, sin tocar las del catálogo |
-| D2 | `db:import --reconstruir` borra y recrea el catálogo: un enriquecimiento guardado con FK a `places` se perdería | §7.2 «conservar la última información válida» | El enriquecimiento debe sobrevivir a una recarga del catálogo |
-| D3 | El id `lugar-…` es el hash del registro ancla: si una nueva consolidación cambia el ancla, el id cambia y el enriquecimiento queda huérfano | §7 procedencia | Enlazar el enriquecimiento por `place_sources.record_id` (estable por fuente) o mantener una tabla de correspondencias |
+| D2 | `db:import --reconstruir` borra y recrea el catálogo: un enriquecimiento guardado con FK a `places` se perdería | §7.2 «conservar la última información válida» | El enriquecimiento debe sobrevivir a una recarga del catálogo. **Resuelto** en la fase 2 ([§13](#13-fase-2-protección-de-identificadores-y-asociaciones-2026-12-05)) |
+| D3 | El id `lugar-…` es el hash del registro ancla: si una nueva consolidación cambia el ancla, el id cambia y el enriquecimiento queda huérfano | §7 procedencia | Enlazar el enriquecimiento por `place_sources.record_id` (estable por fuente) o mantener una tabla de correspondencias. **Resuelto** en la fase 2 por registro de origen ([§13](#13-fase-2-protección-de-identificadores-y-asociaciones-2026-12-05)) |
 | D4 | `data_sources` no tiene frecuencia de actualización ni estado de la última ejecución | §7.2 frecuencias configurables por fuente | Columnas de frecuencia y última ejecución cuando exista la tarea programada |
 | D5 | `horario_fuente` solo guarda el texto de OSM (2.2 %) | §6.3 | Sin cambio urgente: los horarios nuevos vendrán de otras fuentes |
 
@@ -477,4 +477,42 @@ No se corrigieron por falta de evidencia suficiente; quedan para una revisión p
 
 ### 12.5 Estado de PostgreSQL
 
-La base de desarrollo conserva el catálogo anterior (14,405 lugares: 7,284 recomendables, 2,454 contextuales, 4,667 pendientes; 361 OSM). Aplicar la fase 1 requiere `bun run db:import -- --reconstruir`, que borra y recrea el catálogo; no se ejecutó en esta fase. Conviene hacerlo al inicio de la fase 2 o junto con ella, antes de guardar cualquier enriquecimiento.
+Al cerrar la fase 1, la base de desarrollo conservaba el catálogo anterior (14,405 lugares; 361 OSM). El catálogo corregido se importó en la fase 2 ([§13.3](#133-reimportación-del-catálogo-corregido)).
+
+## 13. Fase 2: protección de identificadores y asociaciones (2026-12-05)
+
+Segunda fase del enriquecimiento ([ROADMAP §0.2](ROADMAP.md#02-plan-de-implementación-del-enriquecimiento)). Cerrada y aprobada el 2026-12-05. Sin migraciones ni cambios de esquema: todavía no hay tablas de enriquecimiento (fase 3). Diseño en [ARQUITECTURA.md §3](ARQUITECTURA.md#identificadores-y-asociaciones-con-el-catálogo-c).
+
+### 13.1 Solución a D2 y D3
+
+- **D3 (el id de lugar cambia):** las asociaciones con el catálogo se guardan por **registro de origen** (`place_sources.record_id` u `osm_places.record_id`, es decir `fuente:id_externo`), no por `lugar-…`. El lugar vigente se obtiene uniendo con `place_sources`, así que sobrevive a fusiones confirmadas y a cambios de ancla.
+- **D2 (la reconstrucción borra en cascada):** `db:import` ya no vacía las tablas. Inserta o actualiza cada fila, mueve los registros a su lugar nuevo y borra solo lo que ya no está en `data/consolidated/`, todo en una transacción.
+- **Bloqueo de operaciones destructivas:** antes de escribir, el importador revisa las claves foráneas de otras tablas hacia el catálogo y se niega a importar si alguna asociación se perdería (registro excluido o id cambiado por el proveedor), si referencia un id de lugar o si su `ON DELETE` borraría o desvincularía filas en silencio. PostgreSQL vuelve a garantizarlo al borrar (`NO ACTION`/`RESTRICT`).
+- Los ids de proveedor no se suponen inmutables: si uno cambia, la importación se bloquea y lista los registros afectados. La resolución es explícita (corregir la consolidación o eliminar esas asociaciones); no hay reasignación automática.
+
+### 13.2 Cambios
+
+- `scripts/db/importar.ts`: comprobación de asociaciones, inserción o actualización por lotes (`ON CONFLICT DO UPDATE`), borrado de lo que ya no existe, rechazo de ids repetidos antes de escribir y resumen de cambios (lugares y registros nuevos o eliminados, registros que cambian de lugar).
+- `tests/db.test.ts`: pruebas con una tabla de enriquecimiento sintética en `hangout_test` (fusión con cambio de ancla e id, bloqueo por registro desaparecido del catálogo principal y de OSM sin cambiar nada, rechazo de asociaciones por id de lugar o con cascada, ids repetidos).
+- `.gitignore`: `data/respaldos/`.
+
+### 13.3 Reimportación del catálogo corregido
+
+1. Base comprobada: `hangout` en `localhost:5432` (desarrollo), PostgreSQL 19.0. Solo tenía el catálogo y los datos de referencia: ninguna otra tabla, vista ni clave foránea hacia el catálogo, así que no había información adicional que perder.
+2. Respaldo previo con `pg_dump -Fc` en `data/respaldos/hangout_antes_fase2_2026-12-05.dump` (3.2 MB, no versionado), restaurado de prueba en una base temporal (14,405 / 16,014 / 361 filas, 3 migraciones) y eliminada después.
+3. Archivos validados regenerando la consolidación (idempotente, con sus validaciones) y con `comprobarCompleto`; el importador aceptó el catálogo primero en `hangout_test`.
+4. `bun run db:import -- --reconstruir`: 63 lugares y 40 registros eliminados (exclusiones y fusiones de la fase 1), 27 registros movidos a otro lugar, 4 lugares OSM eliminados, ninguno nuevo.
+5. Verificación posterior: 14,342 lugares (7,231 recomendables, 2,439 contextuales, 4,672 pendientes), 15,974 registros y 357 lugares OSM, igual que `resumen.json`; sin registros huérfanos, lugares sin registros ni anclas incorrectas; categorías y municipios válidos; las 17,418 correspondencias de `correspondencia.ndjson` y los campos principales de los 14,342 lugares coinciden; ninguno de los 1,087 excluidos está en la base. `drizzle-kit push --explain`: sin cambios de esquema.
+
+### 13.4 Limitaciones
+
+- La protección depende de que las tablas futuras declaren su clave foránea hacia el registro de origen; una asociación guardada sin clave foránea no se detecta.
+- Si un proveedor cambia el id de un establecimiento, la asociación no se recupera sola: hay que resolverla a mano.
+- Con dos registros fusionados que aporten valores distintos (p. ej. dos horarios), ambos quedan bajo el mismo lugar; elegir entre ellos corresponde a las fases 3 y 4.
+- El importador sigue siendo una reconstrucción completa del catálogo, no una sincronización incremental (pospuesta).
+
+### 13.5 Recomendaciones para la fase 3
+
+- Tablas de horarios, precios y eventos con columna de registro de origen y clave foránea `ON DELETE RESTRICT` hacia `place_sources.record_id` u `osm_places.record_id` (dos columnas opcionales con `CHECK` de exclusividad, como ya prevé §3 de ARQUITECTURA para referencias polimórficas).
+- Eventos sin lugar del catálogo: ubicación propia, sin clave foránea obligatoria.
+- Añadir una prueba de importación con las tablas reales en cuanto existan.
