@@ -1,6 +1,6 @@
 # Viabilidad de fuentes de datos (fase 0)
 
-> **Estado (2026-12-05):** pasos 1 (revisión documental), 2 (descarga de datos base) y 3 (normalización, deduplicación y consolidación de lugares) completados. Paso 4 (adquisición experimental de precios, horarios y eventos): entregado, pendiente de aprobación; resultados en [§11](#11-adquisición-experimental-de-precios-horarios-y-eventos-2026-12-05), con los criterios de [PROYECTO.md §6–§7](../PROYECTO.md#62-precios). Lo que no se ha medido figura como *hipótesis* o «no verificado». No es asesoría legal; las conclusiones sobre términos requieren revisión jurídica antes del lanzamiento.
+> **Estado (2026-12-05):** pasos 1 (revisión documental), 2 (descarga de datos base) y 3 (normalización, deduplicación y consolidación de lugares) completados. Paso 4 (adquisición experimental de precios, horarios y eventos): cerrado y aprobado; resultados en [§11](#11-adquisición-experimental-de-precios-horarios-y-eventos-2026-12-05), con los criterios de [PROYECTO.md §6–§7](../PROYECTO.md#62-precios). Lo que no se ha medido figura como *hipótesis* o «no verificado». No es asesoría legal; las conclusiones sobre términos requieren revisión jurídica antes del lanzamiento.
 
 Base: [PROYECTO.md §7](../PROYECTO.md#7-datos-estrategia-y-fase-de-viabilidad).
 
@@ -248,7 +248,7 @@ Lectura: con DENUE, SIC, OSM, Ticketmaster y Haiku 5.5 (recopilación y combinac
 
 2. **Descarga de datos base** (cerrada el 2026-12-05; Datos Abiertos Tamaulipas queda como fuente complementaria pendiente de descarga manual y no bloquea el avance): DENUE, SIC, OSM, Overture y Marco Geoestadístico en `data/raw/`; estado y verificación en §10.
 3. Definición de categorías y campos con los criterios de [PRODUCTO.md §3.2](PRODUCTO.md#32-clasificación-del-catálogo-y-criterios-de-selección); limpieza, normalización, recorte por municipio, deduplicación y consolidación (completado el 2026-12-05).
-4. Adquisición experimental de precios, horarios y eventos (entregada el 2026-12-05, pendiente de aprobación; [§11](#11-adquisición-experimental-de-precios-horarios-y-eventos-2026-12-05)): fuentes estructuradas y reutilizables primero; pruebas con claves (Ticketmaster, OpenRouteService, Anthropic, FSQ OS Places) solo si se aprueban, porque requieren crear cuentas.
+4. Adquisición experimental de precios, horarios y eventos (cerrada y aprobada el 2026-12-05; [§11](#11-adquisición-experimental-de-precios-horarios-y-eventos-2026-12-05)): fuentes estructuradas y reutilizables primero; pruebas con claves (Ticketmaster, OpenRouteService, Anthropic, FSQ OS Places) solo si se aprueban, porque requieren crear cuentas.
 5. Escenarios de presupuesto, grupo y duración (requieren el motor: fase 3).
 6. Informe final y decisión de proveedores.
 
@@ -383,7 +383,9 @@ Conclusión: el enriquecimiento automático alcanza cadenas y cultura institucio
 | Portales municipales (WordPress REST) | Parcial (API estable, fechas en texto libre) | Sin confirmar; Tampico declara `use=reference` |
 | Cartelera METRO (PDF de imágenes) | No: manual | Sin confirmar |
 
-### 11.7 Calidad del catálogo (reporte, sin corregir)
+### 11.7 Calidad del catálogo (reporte de la investigación)
+
+Las correcciones se aplicaron después, en la fase 1 del enriquecimiento ([§12](#12-fase-1-calidad-del-catálogo-2026-12-05)).
 
 [calidad.ts](../research/enriquecimiento/calidad.ts) revisa 2,558 lugares de entretenimiento, cultura, patrimonio, aire libre, centros comerciales y mercados. Las reglas por nombre requieren revisión humana.
 
@@ -421,3 +423,58 @@ Conclusión: el enriquecimiento automático alcanza cadenas y cultura institucio
 ### 11.11 Scripts
 
 Desde la raíz, con Bun y en este orden: `atp.ts`, `sic_fichas.ts`, `menus.ts` (límite `MENUS_MINUTOS`, 10 por omisión), `eventos.ts` y `eventos_anticipacion.ts` (requieren red; caché en `research/samples/enriquecimiento/cache/`); después `recreativos.ts`, `eventos_curados.ts`, `referencias.ts`, `consolidar.ts`, `calidad.ts` y `cobertura.ts` (sin red). `bash research/enriquecimiento/empaquetar.sh` genera el ZIP de entrega. Índice en [research/enriquecimiento/LEEME.md](../research/enriquecimiento/LEEME.md). Pruebas: `bun test research/enriquecimiento`.
+
+## 12. Fase 1: calidad del catálogo (2026-12-05)
+
+Primera fase de la implementación del enriquecimiento ([ROADMAP §0.2](ROADMAP.md#02-plan-de-implementación-del-enriquecimiento)), sobre los hallazgos de [§11.7](#117-calidad-del-catálogo-reporte-de-la-investigación). Cerrada y aprobada el 2026-12-05. Sin cambios en PostgreSQL, esquema, importadores ni `data/normalized/`.
+
+**Mecanismo.** Excepciones versionadas en [scripts/consolidar/excepciones.ts](../scripts/consolidar/excepciones.ts), aplicadas por `scripts/consolidar/main.ts` sobre los registros antes de agrupar. Se identifican por ID de registro de origen (estable por fuente) y llevan evidencia; la consolidación falla si el registro no existe, si su nombre o el sitio web a quitar cambiaron en la fuente, si ya estaba excluido o si una fusión no cumple licencia compatible, mismo municipio, categoría compatible y distancia ≤ 500 m (OSM nunca se fusiona). Los lugares y excluidos afectados conservan la excepción en `excepciones` / `excepcion`, y `resumen.json` y `REPORTE.md` las cuentan. No se reabrió la detección de coincidencias ni las reglas de normalización. El límite de 500 m es una salvaguarda, no un criterio suficiente de coincidencia; un espacio geográficamente extenso puede justificar una excepción explícita al límite si hay evidencia suficiente (aprobado el 2026-12-05).
+
+### 12.1 Correcciones (63 registros)
+
+| Acción | Registros | Casos |
+|---|---:|---|
+| Excluir: apuestas | 16 | Pronósticos y tragamonedas registrados como arcade (15 DENUE, 1 Overture) |
+| Excluir: giro ajeno | 22 | Comercios o servicios como cine, centro comercial o mercado (Bolsas Plásticas, Cemex, Oxxo, HEB, ISUZU, Telcel, congeladora, herrería, estética, recargas…); terminales industriales como muelle (Puerto de Altamira, Protamsa; 4 de OSM) |
+| Excluir: no público | 1 | Laboratorio universitario registrado como cine |
+| Excluir: ubicación errónea | 4 | Lugares de otros estados con coordenadas en la zona (Tamiahua, Media Luna y Meco de SLP, Six Flags México) |
+| Excluir: registro erróneo | 1 | Lápidas registradas como monumento |
+| Pendiente (`clasificacion_incorrecta`) | 8 | Tamales Plaza y Secretaría de Turismo como museo; instituto como recinto de espectáculos; dos colonias, una estación y el campo de una iglesia como parque; un temazcal como área natural |
+| Reclasificar | 8 | Postres → `cafe_postres/dulceria`; tacos → `comida/tacos_antojitos`; capilla → `patrimonio/templo` (pendiente sin respaldo, como todo templo); salón de fiestas → `salon_eventos` (pendiente); Muebles Liverpool → `tienda_departamental`; archivo histórico → `biblioteca`; jaulas de bateo y escuela de patines → `deporte` |
+| Quitar sitio web ajeno | 3 | Cine Olimpia (nota de prensa), Facultad de Música (dominio sospechoso), Parque de las Tortugas (nota de prensa) |
+
+El estado de un registro reclasificado lo decide la regla de la normalización (`decidirEstado`) con la nueva subcategoría, conservando los motivos pendientes ajenos a la categoría.
+
+### 12.2 Duplicados confirmados (19 grupos, 42 registros)
+
+Museo de la Ciudad (DENUE + SIC + Overture), Cinépolis VIP Altama, Cinépolis Altama, Cinemex Tampico, Cinépolis Tampico, Cinebox (DENUE + SIC), Espacio Cultural Metropolitano (DENUE + SIC + Overture), Centro Cultural Bicentenario (DENUE + SIC), Recórcholis, Auditorio Américo Villarreal, La Rueda de Tampico, Increíbowl, Billar Valentinos (DENUE + Overture), Las Flores (SIC + DENUE + Overture), Plaza Rondinella, Parque del Charro, Parque Laguna del Carpintero (3 registros), parque de la colonia Serapio Venegas y Antigua Aduana (Overture internos). Distancias de 6 a 433 m. Algunos grupos sumaron registros ya enlazados por coincidencias altas (p. ej. Cinépolis VIP Altama queda con 3).
+
+### 12.3 Resultado (consolidación regenerada)
+
+| | Antes | Después |
+|---|---:|---:|
+| Lugares del catálogo principal | 14,405 | 14,342 |
+| · recomendables | 7,284 | 7,231 |
+| · contextuales | 2,454 | 2,439 |
+| · pendientes | 4,667 | 4,672 |
+| Lugares consolidados (registros) | 1,597 (3,206) | 1,611 (3,243) |
+| Catálogo OSM (recomendables) | 361 (164) | 357 (159) |
+| Registros excluidos | 1,043 | 1,087 |
+
+Recomendables por categoría: aire libre 142 → 125, entretenimiento 56 → 41, cultura 46 → 37, compras 70 → 59, patrimonio 11 → 9, comida 5,920 → 5,921. Identificadores: 67 `lugar-`/`osm-` desaparecen (44 por exclusión, 23 absorbidos por una fusión) y ninguno es nuevo; 27 registros pasan a otro lugar. Es la situación D3 de [§11.8](#118-desviaciones-de-implementación-reporte-sin-corregir-el-código): hoy no hay enriquecimiento enlazado, así que no se pierde nada, pero la fase 2 debe resolverlo antes de guardar datos.
+
+Revisión de calidad repetida con `calidad.ts` (salida en `research/samples/enriquecimiento/calidad_fase1/`): clasificaciones dudosas 146 → 102 (93 ya pendientes), grupos de duplicados probables 172 → 156, sitios web ajenos 2 → 0, recomendables afectados 434 → 359.
+
+### 12.4 Casos ambiguos pendientes de revisión
+
+No se corrigieron por falta de evidencia suficiente; quedan para una revisión posterior:
+
+- **Duplicados a más de 500 m o con nombres de dependencias:** MATT (600–900 m), Multiplaza (~600 m), METRO Tampico (~500 m), Centro Cultural Metropolitano frente al Espacio Cultural Metropolitano (~1 km), un punto de la Laguna del Carpintero (`overture:78a6b47d`, a 406–567 m de los demás), Palapa de Champayán, Tancol y colonia Moscú; Archivo Histórico de Tampico (Overture) frente a «Archivo Histórico de Tampico Carlos González Salas» (DENUE). Cinépolis VIP Altama y Cinépolis Altama son salas distintas (no se fusionan).
+- **Duplicados entre OSM y el catálogo principal** (31 grupos probables): no se fusionan por la separación ODbL; la presentación deberá evitar mostrarlos juntos.
+- **Albercas y ranchos recomendables que podrían ser privados:** Rancho El Cenizo, Alberca Tulipán, Alberca Casa Antonia y dos albercas de OSM.
+- **Bibliotecas y archivos institucionales** contextuales (4) y salones de eventos, institutos bíblicos, ejidos y fraccionamientos como `sitio_historico` (43): ya pendientes o contextuales; no afectan a los recomendables.
+- Los demás grupos de duplicados probables (sobre todo parques y templos) incluyen falsos positivos (p. ej. «Campo Villa Hermosa 1» y «2»); no se intentó resolverlos todos.
+
+### 12.5 Estado de PostgreSQL
+
+La base de desarrollo conserva el catálogo anterior (14,405 lugares: 7,284 recomendables, 2,454 contextuales, 4,667 pendientes; 361 OSM). Aplicar la fase 1 requiere `bun run db:import -- --reconstruir`, que borra y recrea el catálogo; no se ejecutó en esta fase. Conviene hacerlo al inicio de la fase 2 o junto con ella, antes de guardar cualquier enriquecimiento.

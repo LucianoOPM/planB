@@ -1,7 +1,7 @@
 // Reglas puras de consolidación. Se prueban en tests/consolidar.test.ts.
 // Solo se fusionan coincidencias altas sin contradicciones; nada se promedia ni se inventa.
 import { createHash } from "node:crypto";
-import { SUBCATEGORIAS, type Estado } from "../normalizar/catalogo";
+import { clasificar, decidirEstado, SUBCATEGORIAS, type Estado } from "../normalizar/catalogo";
 import { distanciaM, normalizarTelefono, normalizarTexto, normalizarUrl, relacionCategoria, type Rec } from "../deduplicar/comparar";
 
 export type Registro = Rec & {
@@ -183,6 +183,57 @@ export function seleccionar(miembros: Registro[]) {
     rCat,
     rCoord,
   };
+}
+
+// ---------- Excepciones de calidad versionadas (excepciones.ts) ----------
+
+export type Excepcion = { registro: string; nombre: string; evidencia: string } & (
+  | { accion: "excluir" | "pendiente"; motivo: string }
+  | { accion: "reclasificar"; destino: string }
+  | { accion: "quitar_sitio_web"; sitio_web: string }
+);
+export type Fusion = { registros: string[]; evidencia: string };
+
+const MOTIVOS_SUBCATEGORIA = new Set(Object.values(SUBCATEGORIAS).map((s) => s.motivoPendiente).filter(Boolean));
+
+/** Aplica una excepción a su registro. Falla si el registro cambió en la fuente (nombre o sitio web distintos). */
+export function aplicarExcepcion(r: Registro, e: Excepcion): Registro {
+  if (r.id !== e.registro) throw new Error(`Excepción de ${e.registro} aplicada a ${r.id}`);
+  if (r.nombre !== e.nombre) throw new Error(`${r.id}: el nombre cambió («${r.nombre}» ≠ «${e.nombre}»); revisar la excepción`);
+  if (r.estado_uso === "excluido") throw new Error(`${r.id}: ya está excluido por la normalización; la excepción sobra`);
+  switch (e.accion) {
+    case "excluir": return { ...r, estado_uso: "excluido", motivos_estado: [e.motivo] };
+    case "pendiente": return { ...r, estado_uso: "pendiente", motivos_estado: [e.motivo, ...(r.estado_uso === "pendiente" ? r.motivos_estado : [])] };
+    case "quitar_sitio_web":
+      if (r.sitio_web !== e.sitio_web) throw new Error(`${r.id}: el sitio web cambió («${r.sitio_web}»); revisar la excepción`);
+      return { ...r, sitio_web: null };
+    case "reclasificar": {
+      // Conserva los motivos ajenos a la categoría (ubicación, nombre, fuente); el estado se decide con la regla de la normalización.
+      const ajenos = r.estado_uso === "pendiente"
+        ? r.motivos_estado.filter((m) => m !== "subcategoria" && !MOTIVOS_CATEGORIA.has(m) && !MOTIVOS_SUBCATEGORIA.has(m)) : [];
+      const mapeo = { destino: e.destino };
+      const est = decidirEstado({ mapeo, ubicacion: "ok", motivoNombre: null, nombre: null, pendientesFuente: ajenos });
+      return { ...r, ...clasificar(mapeo, `excepcion:${e.destino}`), estado_uso: est.estado, motivos_estado: est.motivos } as Registro;
+    }
+  }
+}
+
+/** Motivos por los que una fusión confirmada no se puede aplicar (vacío = válida). */
+export function problemasFusion(miembros: Registro[], maxDistanciaM = 500): string[] {
+  const p = new Set<string>();
+  if (miembros.length < 2) p.add("menos_de_dos_registros");
+  for (const r of miembros) {
+    if (r.fuente === "osm") p.add("osm_independiente");
+    if (r.estado_uso === "excluido") p.add("registro_excluido");
+    if (!licenciaCompatible(r)) p.add("licencia_incompatible");
+  }
+  for (let i = 0; i < miembros.length; i++) for (let j = i + 1; j < miembros.length; j++) {
+    const a = miembros[i], b = miembros[j];
+    if (a.municipio_cve !== b.municipio_cve) p.add("municipios_distintos");
+    if (relacionCategoria(a, b) === "incompatible") p.add("categorias_incompatibles");
+    if (a.lat !== null && b.lat !== null && distanciaM(a as { lat: number; lon: number }, b as { lat: number; lon: number }) > maxDistanciaM) p.add("demasiado_lejos");
+  }
+  return [...p].sort();
 }
 
 // ---------- Estado de uso ----------

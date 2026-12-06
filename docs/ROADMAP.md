@@ -9,9 +9,35 @@ Base: [PROYECTO.md §13](../PROYECTO.md#13-roadmap-por-fases). Se trabaja una fa
 | Preparación de datos de lugares: adquisición, normalización, deduplicación y consolidación | **Cerrada y aprobada** |
 | Base de datos: PostgreSQL, Drizzle, esquema, migraciones con datos de referencia, importación y validación | **Cerrada y aprobada** |
 | Alineación del alcance con la definición de Plan B y auditoría | **Cerrada y aprobada** ([§5](#5-auditoría-de-alcance-2026-12-05)) |
-| **Adquisición y enriquecimiento experimental de precios, horarios y eventos** | **Entregada** el 2026-12-05; pendiente de evaluación externa y aprobación. Resultados en [VIABILIDAD.md §11](VIABILIDAD.md#11-adquisición-experimental-de-precios-horarios-y-eventos-2026-12-05) |
+| Adquisición y enriquecimiento experimental de precios, horarios y eventos | **Cerrada y aprobada** (2026-12-05). Resultados en [VIABILIDAD.md §11](VIABILIDAD.md#11-adquisición-experimental-de-precios-horarios-y-eventos-2026-12-05); decisiones en [§0.1](#01-decisiones-del-cierre-de-la-investigación-c) |
+| Implementación del enriquecimiento, fase 1: calidad del catálogo | **Cerrada y aprobada** (2026-12-05). Ver [§0.2](#02-plan-de-implementación-del-enriquecimiento) y [VIABILIDAD.md §12](VIABILIDAD.md#12-fase-1-calidad-del-catálogo-2026-12-05) |
 
-Etapa entregada (pendiente de aprobación): evaluar fuentes y sus permisos de reutilización, y adquirir de forma **experimental** precios, horarios y eventos (descargas autorizadas, consultas públicas, scraping ligero permitido y scripts pequeños en `research/`), para proponer fuentes, referencias económicas por subcategoría y almacenamiento. No autorizado en esta etapa: modificar PostgreSQL, su esquema o sus datos; migraciones; modificar importadores; reconstruir el catálogo; corregir registros automáticamente; integraciones o tareas programadas productivas; contratar servicios, crear cuentas o contactar empresas. Criterios: [PROYECTO.md §6.2, §6.3, §6.5 y §7](../PROYECTO.md#62-precios). Frecuencias ya aprobadas: [PROYECTO.md §7.2](../PROYECTO.md#72-actualización).
+Las fases del enriquecimiento ([§0.2](#02-plan-de-implementación-del-enriquecimiento)) están aprobadas como planificación y se ejecutan una a una, con aprobación entre fases. Criterios: [PROYECTO.md §6.2, §6.3, §6.5 y §7](../PROYECTO.md#62-precios); frecuencias: [PROYECTO.md §7.2](../PROYECTO.md#72-actualización).
+
+### 0.1 Decisiones del cierre de la investigación [C]
+
+Aprobadas por el usuario el 2026-12-05 (registro en [ARQUITECTURA.md §8](ARQUITECTURA.md#8-registro-de-decisiones)):
+
+- Primeras fuentes productivas: **All The Places** (horarios de cadenas, CC0) y **SIC** (horarios y costos culturales).
+- Sin nueva ronda de scraping masivo; el extractor gastronómico (menús) queda pospuesto.
+- Gastronomía: referencias económicas propias por subcategoría, respaldadas por evidencia y mantenidas en configuración versionada. En producción solo se usan referencias validadas; las provisionales, solo en desarrollo y pruebas.
+- Precios y horarios desconocidos permitidos: un lugar sin ellos sigue siendo recomendable, con la incertidumbre visible.
+- Eventos soportados por el modelo de datos sin exigir un proveedor activo al lanzamiento.
+- No se incorporan automáticamente datos cuyo permiso de reutilización no esté confirmado.
+- Cada dato conserva procedencia y fecha real de comprobación; reutilizar un dato antiguo nunca renueva su fecha.
+- Evitar sobreingeniería: lo mínimo que cada fase necesita.
+
+### 0.2 Plan de implementación del enriquecimiento
+
+| Fase | Objetivo | Estado |
+|---|---|---|
+| 1. Calidad del catálogo | Corregir clasificaciones claramente erróneas, excluir lugares inadecuados, resolver duplicados confirmados y URLs evidentemente erróneas, priorizando entretenimiento, cultura, patrimonio, atracciones y espacios públicos; casos ambiguos a revisión posterior; correcciones reproducibles (reglas de normalización o excepciones versionadas) | **Cerrada y aprobada** ([VIABILIDAD.md §12](VIABILIDAD.md#12-fase-1-calidad-del-catálogo-2026-12-05)) |
+| 2. Protección de identificadores y del enriquecimiento | Resolver D2 y D3 ([VIABILIDAD.md §11.8](VIABILIDAD.md#118-desviaciones-de-implementación-reporte-sin-corregir-el-código)): que el enriquecimiento sobreviva a una reconstrucción del catálogo y a un cambio de ancla del `lugar-` | Pendiente |
+| 3. Almacenamiento | Resolver D1, D4 y D5: guardar horarios, precios (tipo, unidad de cobro, condición), eventos, procedencia, fecha de comprobación y frecuencia por fuente. Migraciones autorizadas en esta fase | Pendiente |
+| 4. Integraciones ATP y SIC | Adquisición productiva de horarios y precios desde All The Places y SIC, con procedencia, fecha real y coincidencia con el catálogo | Pendiente |
+| 5. Referencias económicas | Configuración versionada por subcategoría: rango, moneda, unidad de cobro, concepto de consumo, evidencia, fecha de revisión y estado de validación; provisionales solo en desarrollo y pruebas | Pendiente |
+| 6. Tarea programada centralizada | Frecuencia configurable por fuente (30 días horarios y precios; 24 h eventos futuros); conserva la última información válida; idempotente; con bloqueo contra ejecuciones simultáneas; registro básico de ejecuciones | Pendiente |
+| 7. Pruebas de validación | Pruebas de las reglas críticas del enriquecimiento (procedencia, fechas, desconocido ≠ gratuito, conservación ante fallos, referencias no validadas fuera de producción) | Pendiente |
 
 ## 1. Fases
 
@@ -23,7 +49,7 @@ Etapa entregada (pendiente de aprobación): evaluar fuentes y sus permisos de re
 - **Criterios de salida:**
   - [x] Repositorio git inicializado.
   - [x] Paso 1: revisión documental (2026-12-03); ver [VIABILIDAD.md §3–§8](VIABILIDAD.md#3-resultados-del-paso-1-fichas-por-proveedor).
-  - [ ] Ficha por proveedor evaluado (gratuito o de pago) con cobertura, datos, calidad, licencia y almacenamiento, límites, costos, autenticación, alternativas y utilidad para el MVP, citando URL + fecha. Lugares: hecho; precios, horarios y eventos: siguiente etapa.
+  - [ ] Ficha por proveedor evaluado (gratuito o de pago) con cobertura, datos, calidad, licencia y almacenamiento, límites, costos, autenticación, alternativas y utilidad para el MVP, citando URL + fecha. Lugares: hecho; precios, horarios y eventos: fuentes evaluadas en [VIABILIDAD.md §11.1](VIABILIDAD.md#111-fuentes-evaluadas).
   - [ ] Proyección de costos mensuales separando sincronización, búsqueda, IA y rutas. Referencia de investigación, no requisito del MVP (hallazgo B1, [§5](#5-auditoría-de-alcance-2026-12-05)).
   - [x] Muestra real de la zona metropolitana obtenida con comandos reproducibles (lugares: DENUE, SIC, OSM, Overture).
   - [ ] Métricas contrastadas con los objetivos orientativos de [VIABILIDAD.md](VIABILIDAD.md) (no son condiciones rígidas; sin datos inventados ni planes inválidos para cumplirlos). La calidad se juzga por los planes que permiten generar, no por el porcentaje de campos completos.
@@ -51,7 +77,7 @@ Etapa entregada (pendiente de aprobación): evaluar fuentes y sus permisos de re
 
 - **Depende de:** fase 1; fuentes aprobadas en fase 0.
 - **Entregable:** esquema de catálogo, importadores por fuente aprobada, normalización, deduplicación; precios, horarios y eventos según la investigación de fuentes; datos de prueba separados.
-- **Estado (2026-12-05):** completados esquema, normalización, deduplicación, consolidación e importación del catálogo de lugares (14,405 principales + 361 OSM). Pendientes: precios, horarios y eventos, tras la investigación de fuentes ([§0](#0-estado-actual-2026-12-05)); el catálogo actual ya basta para lugares sin precio ni horario conocidos, que siguen siendo recomendables con incertidumbre. Pospuestos por decisión del usuario hasta que haya una necesidad concreta del MVP: script de revisión de coincidencias, registro de cambios por importador y sincronización incremental de proveedores. No se retoman solo para completar este roadmap.
+- **Estado (2026-12-05):** completados esquema, normalización, deduplicación, consolidación e importación del catálogo de lugares (14,405 principales + 361 OSM en PostgreSQL; la consolidación tras la fase 1 de calidad da 14,342 + 357, aún sin importar). Pendientes: precios, horarios y eventos, según el plan de [§0.2](#02-plan-de-implementación-del-enriquecimiento); el catálogo actual ya basta para lugares sin precio ni horario conocidos, que siguen siendo recomendables con incertidumbre. Pospuestos por decisión del usuario hasta que haya una necesidad concreta del MVP: script de revisión de coincidencias, registro de cambios por importador y sincronización incremental de proveedores. No se retoman solo para completar este roadmap.
 - **Criterios de salida:**
   - [x] AC-12: ejecutar dos veces un importador no duplica registros ni borra el catálogo si la fuente falla.
   - Pospuesto: cada importador registra altas, cambios, errores y descartes.
@@ -135,7 +161,8 @@ Etapa entregada (pendiente de aprobación): evaluar fuentes y sus permisos de re
 | Qué claves de API obtener, si alguna | Pruebas con claves de esa investigación | Usuario, con la recomendación del agente |
 | Presupuesto mensual máximo para servicios de pago | Antes de cualquier contratación | Usuario |
 | Quién hace la captura manual de referencia, si se necesita | Investigación de precios y horarios | Usuario |
-| Fuentes, rangos por subcategoría y almacenamiento de precios, horarios y eventos (frecuencias ya aprobadas) | Final de la adquisición experimental | Propuesta del agente, aprobación del usuario |
+| Diseño del almacenamiento de precios, horarios y eventos (fuentes y frecuencias ya aprobadas, [§0.1](#01-decisiones-del-cierre-de-la-investigación-c)) | Fases 2–3 del enriquecimiento | Propuesta del agente, aprobación del usuario |
+| Rangos concretos de las referencias gastronómicas y su validación | Fase 5 del enriquecimiento | Propuesta del agente con evidencia, aprobación del usuario |
 | Cantidad de alternativas, mecanismo de sustitución y precio desconocido en planes con presupuesto | Fase 3 | Propuesta del agente, aprobación del usuario |
 | Proveedor de rutas, teselas e IA | Final de fase 0 | Propuesta del agente, aprobación del usuario |
 | Hosting y PostgreSQL de producción | Fase 6 (preferible antes de fase 3 por costos) | Usuario |
@@ -166,5 +193,5 @@ Revisión del código y la configuración frente a la [definición de Plan B](..
 | # | Tipo | Hallazgo | Acción |
 |---|---|---|---|
 | B1 | Útil pero prematuro (documental) | Proyección de costos hasta 50,000 generaciones/mes y uso de IA con búsqueda web como hipótesis central de automatización ([VIABILIDAD.md §5–§6](VIABILIDAD.md#5-proyección-de-costos-mensuales-usd)) | **Decidido:** se conservan como referencias de investigación, no como requisitos obligatorios del MVP |
-| F1 | PostgreSQL | El esquema no guarda horario publicado (`horario_fuente`), estado operativo de Overture (`operating_status`, base para cierres conocidos), `fee`/`charge` de OSM ni la categoría original; están en `data/normalized/` pero la consolidación no los conserva. Impacto actual bajo: 2 lugares OSM con `opening_hours`, ninguno con `fee`/`charge`, 16 de Overture con `operating_status = open` y ninguno cerrado | **Pospuesto:** no modificar esquema, importadores ni catálogo hasta concluir la investigación de fuentes de precios, horarios y eventos; entonces evaluar estos campos junto con las nuevas necesidades de almacenamiento (conservarlos en la consolidación, migración nueva y reconstrucción con `db:import -- --reconstruir`, previa autorización) |
+| F1 | PostgreSQL | El esquema no guarda horario publicado (`horario_fuente`), estado operativo de Overture (`operating_status`, base para cierres conocidos), `fee`/`charge` de OSM ni la categoría original; están en `data/normalized/` pero la consolidación no los conserva. Impacto actual bajo: 2 lugares OSM con `opening_hours`, ninguno con `fee`/`charge`, 16 de Overture con `operating_status = open` y ninguno cerrado | **Pospuesto:** se evalúa en la fase 3 del enriquecimiento ([§0.2](#02-plan-de-implementación-del-enriquecimiento)); entonces evaluar estos campos junto con las nuevas necesidades de almacenamiento (conservarlos en la consolidación, migración nueva y reconstrucción con `db:import -- --reconstruir`, previa autorización) |
 | D1 | Comentario desfasado | `scripts/normalizar/catalogo.ts:223` dice que los eventos del SIC «alimentan la agenda» (pospuesta) | **Decidido:** no se modifica; inocuo |

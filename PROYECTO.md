@@ -1,6 +1,6 @@
 # Plan B — Documento maestro del proyecto
 
-> Estado: preparación de datos y base de datos completadas; adquisición experimental de precios, horarios y eventos entregada, pendiente de aprobación (ver [docs/ROADMAP.md](docs/ROADMAP.md)) · Nombre técnico: `hangout-app` · Mercado inicial: Tampico, Ciudad Madero y Altamira, Tamaulipas, México.
+> Estado: preparación de datos y base de datos completadas; adquisición experimental de precios, horarios y eventos cerrada y aprobada; implementación del enriquecimiento en curso por fases (ver [docs/ROADMAP.md](docs/ROADMAP.md)) · Nombre técnico: `hangout-app` · Mercado inicial: Tampico, Ciudad Madero y Altamira, Tamaulipas, México.
 
 ## 1. Propósito del documento
 
@@ -163,7 +163,7 @@ Los eventos son actividades complementarias que enriquecen y diversifican los pl
 - Priorizar fuentes estructuradas y reutilizables; usar IA para extraer información solo cuando esté justificado.
 - Actualización automatizada cada 24 horas, sin monitoreo en tiempo real. No verificar boletos ni gestionar accesos.
 
-Mostrar el evento con enlace oficial y aviso cuando no se conozca su disponibilidad. Distinguir fecha de publicación, fecha del evento y fecha de última comprobación; señalar que un plan compartido puede estar desactualizado. Nunca garantizar precios o entradas. Adquisición experimental entregada ([§7](#7-datos-estrategia-y-fase-de-viabilidad)); almacenamiento y normalización definitivos: pendientes de aprobación.
+Mostrar el evento con enlace oficial y aviso cuando no se conozca su disponibilidad. Distinguir fecha de publicación, fecha del evento y fecha de última comprobación; señalar que un plan compartido puede estar desactualizado. Nunca garantizar precios o entradas. Adquisición experimental cerrada ([§7](#7-datos-estrategia-y-fase-de-viabilidad)); eventos soportados sin exigir proveedor activo al lanzamiento; almacenamiento: fase 3 del enriquecimiento ([ROADMAP §0.2](docs/ROADMAP.md#02-plan-de-implementación-del-enriquecimiento)).
 
 ### 6.6 Ejemplo conceptual
 
@@ -212,7 +212,7 @@ Actualización automatizada (aprobada el 2026-12-05): **eventos cada 24 horas**,
 
 ### 7.3 Prueba de concepto obligatoria
 
-Antes de construir toda la aplicación, obtener una muestra real de los tres municipios (lugares: completado; precios, horarios y eventos: muestra experimental entregada, ver [VIABILIDAD.md §11](docs/VIABILIDAD.md#11-adquisición-experimental-de-precios-horarios-y-eventos-2026-12-05)). Medir por municipio y categoría: lugares válidos, porcentaje con coordenadas, horarios y precios, eventos próximos, duplicados, antigüedad, costo y condiciones de uso. Probar escenarios de $0, $200, $500, $1,000 y $2,000 para distintos tamaños de grupo y duraciones.
+Antes de construir toda la aplicación, obtener una muestra real de los tres municipios (lugares: completado; precios, horarios y eventos: muestra experimental cerrada y aprobada, ver [VIABILIDAD.md §11](docs/VIABILIDAD.md#11-adquisición-experimental-de-precios-horarios-y-eventos-2026-12-05)). Medir por municipio y categoría: lugares válidos, porcentaje con coordenadas, horarios y precios, eventos próximos, duplicados, antigüedad, costo y condiciones de uso. Probar escenarios de $0, $200, $500, $1,000 y $2,000 para distintos tamaños de grupo y duraciones.
 
 Entregable: informe `docs/VIABILIDAD.md` con fuentes verificadas, muestra, métricas, limitaciones y recomendación de proveedores. No fijar cuotas ni costos sin comprobar documentación actual. Si no existe cobertura suficiente, reducir categorías o recurrir a mantenimiento interno antes de ampliar la arquitectura.
 

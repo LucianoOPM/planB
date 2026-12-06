@@ -1,6 +1,8 @@
 // Reglas críticas de la consolidación, con datos sintéticos.
 import { describe, expect, test } from "bun:test";
-import { contradiccionesGrupo, estadoLugar, idLugar, licenciaCompatible, motivoNoConsolidable, seleccionar, type Par, type Registro } from "../scripts/consolidar/reglas";
+import {
+  aplicarExcepcion, contradiccionesGrupo, estadoLugar, idLugar, licenciaCompatible, motivoNoConsolidable, problemasFusion, seleccionar, type Par, type Registro,
+} from "../scripts/consolidar/reglas";
 
 const LIC = { denue: "Términos de Libre Uso de la Información del INEGI", sic: "Datos abiertos del SIC: uso libre", overture: "CDLA-Permissive-2.0", osm: "ODbL-1.0" };
 const reg = (id: string, o: Partial<Registro> = {}): Registro => {
@@ -85,5 +87,33 @@ describe("Selección de campos y estado", () => {
     const templo = { categoria: "patrimonio", subcategoria: "templo", estado_uso: "pendiente" as const, motivos_estado: ["templo_sin_respaldo_patrimonial"] };
     const t1 = reg("denue:2", templo), t2 = reg("overture:b", templo);
     expect(estadoLugar([t1, t2], seleccionar([t1, t2]))).toMatchObject({ estado: "pendiente", motivos: ["templo_sin_respaldo_patrimonial"] });
+  });
+});
+
+describe("Excepciones de calidad versionadas", () => {
+  const r = reg("denue:9", { nombre: "Plaza Sintética", categoria: "cultura", subcategoria: "museo", sitio_web: "https://ajeno.example" });
+  const base = { registro: "denue:9", nombre: "Plaza Sintética", evidencia: "prueba" };
+  test("excluir, marcar pendiente y quitar un sitio web ajeno", () => {
+    expect(aplicarExcepcion(r, { ...base, accion: "excluir", motivo: "giro_ajeno" })).toMatchObject({ estado_uso: "excluido", motivos_estado: ["giro_ajeno"] });
+    expect(aplicarExcepcion(r, { ...base, accion: "pendiente", motivo: "clasificacion_incorrecta" })).toMatchObject({ estado_uso: "pendiente", motivos_estado: ["clasificacion_incorrecta"] });
+    expect(aplicarExcepcion(r, { ...base, accion: "quitar_sitio_web", sitio_web: "https://ajeno.example" }).sitio_web).toBeNull();
+  });
+  test("reclasificar decide el estado con la regla de la normalización", () => {
+    const x = aplicarExcepcion(r, { ...base, accion: "reclasificar", destino: "comida/tacos_antojitos" });
+    expect([x.categoria, x.subcategoria, x.estado_uso]).toEqual(["comida", "tacos_antojitos", "recomendable"]);
+  });
+  test("falla si la fuente cambió o el registro ya estaba excluido", () => {
+    expect(() => aplicarExcepcion({ ...r, nombre: "Otro" }, { ...base, accion: "excluir", motivo: "giro_ajeno" })).toThrow("el nombre cambió");
+    expect(() => aplicarExcepcion(r, { ...base, accion: "quitar_sitio_web", sitio_web: "https://otro.example" })).toThrow("el sitio web cambió");
+    expect(() => aplicarExcepcion({ ...r, estado_uso: "excluido" }, { ...base, accion: "excluir", motivo: "giro_ajeno" })).toThrow("ya está excluido");
+  });
+  test("una fusión confirmada exige registros compatibles y cercanos", () => {
+    const d = reg("denue:1"), o = reg("overture:a", { lat: 22.2501 });
+    expect(problemasFusion([d, o])).toEqual([]);
+    expect(problemasFusion([d])).toEqual(["menos_de_dos_registros"]);
+    expect(problemasFusion([d, reg("osm:n1")])).toContain("osm_independiente");
+    expect(problemasFusion([d, reg("sic:1", { lat: 22.26 })])).toEqual(["demasiado_lejos"]);
+    expect(problemasFusion([d, reg("sic:2", { municipio_cve: "009" })])).toEqual(["municipios_distintos"]);
+    expect(problemasFusion([d, reg("sic:3", { estado_uso: "excluido" })])).toEqual(["registro_excluido"]);
   });
 });

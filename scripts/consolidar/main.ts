@@ -5,8 +5,10 @@ import { createHash } from "node:crypto";
 import { mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import {
   contradiccionesGrupo, estadoLugar, idLugar, licenciaCompatible, licenciasRegistro, motivoNoConsolidable, seleccionar,
-  type Par, type Registro,
+  aplicarExcepcion, problemasFusion, type Excepcion, type Fusion, type Par, type Registro,
 } from "./reglas";
+import { EXCEPCIONES, FUSIONES } from "./excepciones";
+import { distanciaM, relacionCategoria, similitudNombre } from "../deduplicar/comparar";
 
 const NORMALIZADO = "data/normalized", COINCIDENCIAS = "data/deduplication/coincidencias.ndjson", SALIDA = "data/consolidated";
 const FUSIONABLES = ["denue", "overture", "sic"];
@@ -22,11 +24,21 @@ const huellas = () => rutas.map((ruta) => ({ ruta, sha256: sha(readFileSync(ruta
 const entrada = huellas();
 const leer = (ruta: string) => readFileSync(ruta, "utf8").split("\n").filter((l) => l.trim()).map((l) => JSON.parse(l));
 
-const registros: Registro[] = rutas.slice(0, 4).flatMap(leer);
-registros.sort((a, b) => (a.id < b.id ? -1 : 1));
+const leidos: Registro[] = rutas.slice(0, 4).flatMap(leer);
+leidos.sort((a, b) => (a.id < b.id ? -1 : 1));
+if (new Set(leidos.map((r) => r.id)).size !== leidos.length) throw new Error("IDs de registro repetidos en la entrada");
+
+// Excepciones de calidad versionadas: se aplican sobre los registros antes de agrupar; la entrada no se modifica.
+const excepcionDe = new Map<string, Excepcion>();
+for (const e of EXCEPCIONES) {
+  if (excepcionDe.has(e.registro)) throw new Error(`Excepción repetida para ${e.registro}`);
+  excepcionDe.set(e.registro, e);
+}
+const registros = leidos.map((r) => (excepcionDe.has(r.id) ? aplicarExcepcion(r, excepcionDe.get(r.id)!) : r));
 const porId = new Map(registros.map((r) => [r.id, r]));
-if (porId.size !== registros.length) throw new Error("IDs de registro repetidos en la entrada");
+for (const id of excepcionDe.keys()) if (!porId.has(id)) throw new Error(`Excepción de un registro inexistente: ${id}`);
 const pares: Par[] = leer(COINCIDENCIAS);
+const fallarEntrada = (m: string): never => { throw new Error(m); };
 
 // ---------- Aristas consolidables y grupos ----------
 
@@ -39,6 +51,26 @@ for (const p of pares) {
   const m = FUSIONABLES.includes(a.fuente) && FUSIONABLES.includes(b.fuente) ? motivoNoConsolidable(p, a, b) : "osm_independiente";
   motivoPar.set(p.id, m);
   if (m === null) aristas.add(clave(a.id, b.id));
+}
+
+// Duplicados confirmados (excepciones.ts): se enlazan todos los pares del grupo, con su evidencia propia.
+const evidenciaManual = new Map<string, Par>();
+const fusionDe = new Map<string, Fusion>();
+for (const f of FUSIONES) {
+  const miembros = f.registros.map((id) => porId.get(id) ?? fallarEntrada(`Fusión con registro inexistente: ${id}`));
+  const problemas = problemasFusion(miembros);
+  if (problemas.length) fallarEntrada(`Fusión inválida (${f.registros.join(", ")}): ${problemas.join(", ")}`);
+  for (const r of miembros) {
+    if (fusionDe.has(r.id)) fallarEntrada(`${r.id} aparece en dos fusiones`);
+    fusionDe.set(r.id, f);
+  }
+  for (let i = 0; i < miembros.length; i++) for (let j = i + 1; j < miembros.length; j++) {
+    const a = miembros[i], b = miembros[j], k = clave(a.id, b.id);
+    aristas.add(k);
+    evidenciaManual.set(k, { id: `confirmada:${k}`, ambito: `${a.fuente}|${b.fuente}`, id_a: a.id, id_b: b.id, fuente_a: a.fuente, fuente_b: b.fuente,
+      nivel: "confirmada", distancia_m: a.lat !== null && b.lat !== null ? Math.round(distanciaM(a as { lat: number; lon: number }, b as { lat: number; lon: number })) : null,
+      evidencias: { nombre: similitudNombre(a.nombre, b.nombre), categoria: relacionCategoria(a, b) }, motivos: [`duplicado_confirmado: ${f.evidencia}`] });
+  }
 }
 
 const padre = new Map<string, string>();
@@ -71,7 +103,8 @@ function construirLugar(miembros: Registro[], prefijo: string) {
   const evidencias = [];
   for (let i = 0; i < miembros.length; i++) for (let j = i + 1; j < miembros.length; j++) {
     if (!enlazados(miembros[i].id, miembros[j].id)) continue;
-    const p = evidenciaPar.get(clave(miembros[i].id, miembros[j].id))!;
+    const k = clave(miembros[i].id, miembros[j].id);
+    const p = evidenciaManual.get(k) ?? evidenciaPar.get(k)!;
     evidencias.push({ par: p.id, nivel: p.nivel, distancia_m: p.distancia_m, evidencias: p.evidencias, motivos: p.motivos });
   }
   const { rCat: _c, rCoord: _p, procedencia, conflictos, ...campos } = sel;
@@ -93,6 +126,8 @@ function construirLugar(miembros: Registro[], prefijo: string) {
     evidencias,
     conflictos,
     ...(enContradictorio.has(miembros[0].id) ? { grupo_contradictorio: enContradictorio.get(miembros[0].id) } : {}),
+    excepciones: miembros.filter((r) => excepcionDe.has(r.id)).map((r) => excepcionDe.get(r.id)!),
+    fusiones_confirmadas: [...new Set(miembros.map((r) => fusionDe.get(r.id)?.evidencia).filter(Boolean))],
   };
 }
 type Lugar = ReturnType<typeof construirLugar>;
@@ -101,7 +136,7 @@ const lugares: Lugar[] = grupos.map((g) => construirLugar(g, "lugar"));
 const lugaresOsm: Lugar[] = registros.filter((r) => r.fuente === "osm" && r.estado_uso !== "excluido").map((r) => construirLugar([r], "osm"));
 const excluidos = registros.filter((r) => r.estado_uso === "excluido").map((r) => ({
   id: r.id, fuente: r.fuente, nombre: r.nombre, categoria_original: r.categoria_original, motivos_estado: r.motivos_estado,
-  municipio_cve: r.municipio_cve, licencia: r.licencia,
+  municipio_cve: r.municipio_cve, licencia: r.licencia, ...(excepcionDe.has(r.id) ? { excepcion: excepcionDe.get(r.id) } : {}),
 }));
 const ordenId = <T extends { id: string }>(xs: T[]) => xs.sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
 ordenId(lugares); ordenId(lugaresOsm); ordenId(excluidos);
@@ -165,8 +200,15 @@ const cruzar = (xs: Lugar[], f: (l: Lugar) => string) => {
   for (const l of xs) { const k = f(l); (o[k] ??= {})[l.estado_uso] = (o[k][l.estado_uso] ?? 0) + 1; }
   return Object.fromEntries(Object.entries(o).sort(([a], [b]) => a.localeCompare(b)));
 };
+const usadas = consolidados.reduce((s, l) => s + l.evidencias.filter((e) => !e.par.startsWith("confirmada:")).length, 0);
 const resumen = {
   entrada,
+  excepciones: {
+    registros: EXCEPCIONES.length,
+    por_accion: contar(EXCEPCIONES, (e) => e.accion),
+    fusiones_confirmadas: FUSIONES.length,
+    registros_en_fusiones_confirmadas: fusionDe.size,
+  },
   registros_entrada: contar(registros, (r) => r.fuente),
   catalogo_principal: {
     lugares: lugares.length,
@@ -192,8 +234,8 @@ const resumen = {
   excluidos: { registros: excluidos.length, por_fuente: contar(excluidos, (r) => r.fuente), por_motivo: contar(excluidos, (r) => r.motivos_estado[0]) },
   coincidencias: {
     pares: pares.length,
-    usadas_para_fusionar: consolidados.reduce((s, l) => s + l.evidencias.length, 0),
-    en_el_mismo_lugar_por_otras_altas: pares.length - noConsolidadas.length - consolidados.reduce((s, l) => s + l.evidencias.length, 0),
+    usadas_para_fusionar: usadas,
+    en_el_mismo_lugar_por_otras_altas: pares.length - noConsolidadas.length - usadas,
     no_consolidadas: noConsolidadas.length,
     no_consolidadas_por_motivo: contar(noConsolidadas, (p) => p.motivo_no_consolidado),
     no_consolidadas_por_nivel: contar(noConsolidadas, (p) => p.nivel),
@@ -264,6 +306,13 @@ const md = [
   "", "### Motivos resueltos por la fusión", "",
   "Un motivo se resuelve solo si otro registro aporta la evidencia que faltaba: coordenadas válidas, nombre no genérico, categoría sin dudas (DENUE o SIC sobre una categoría dudosa de Overture), existencia confirmada por DENUE o SIC (`confianza_baja` de Overture) o respaldo patrimonial del SIC. `posible_no_publico` y los motivos de categoría de la categoría elegida nunca se resuelven; aparecer en varias fuentes no basta.",
   "", ...tabla(c.motivos_resueltos_por_fusion, "motivo"),
+  "",
+  "## Excepciones de calidad versionadas",
+  "",
+  "Definidas en `scripts/consolidar/excepciones.ts` por ID de registro de origen, con evidencia; fallan si el nombre o el dato corregido de la fuente cambia. Cada lugar y excluido afectado las conserva en `excepciones` / `excepcion`.",
+  "", ...tabla(resumen.excepciones.por_accion, "acción"),
+  "",
+  `- Duplicados confirmados fusionados: ${FUSIONES.length} grupos (${fusionDe.size} registros); validados por licencia, municipio, categoría y distancia, sin incluir OSM.`,
   "",
   "## Coincidencias no consolidadas",
   "", ...tabla(k.no_consolidadas_por_motivo, "motivo"),
