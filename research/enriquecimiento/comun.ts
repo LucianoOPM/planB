@@ -2,7 +2,7 @@
 // Salidas y descargas en research/samples/enriquecimiento/ (no versionado).
 import { mkdirSync, existsSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
-import { distanciaM, similitudNombre } from "../../scripts/deduplicar/comparar.ts";
+import { distanciaM, similitudNombre } from "@deduplicar/comparar.ts";
 
 export { distanciaM, similitudNombre };
 export const RAIZ = join(import.meta.dir, "..", "..");

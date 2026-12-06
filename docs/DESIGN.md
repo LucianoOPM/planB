@@ -119,4 +119,4 @@ Objetivo: **WCAG 2.2 nivel AA** como criterio de diseño e implementación. Una 
 
 ## 8. Tailwind CSS
 
-Tailwind 4.3.5 con `@tailwindcss/vite` (confirmar al implementar; sin comprobar todavía con esta combinación). Un solo archivo global de estilos con `@import "tailwindcss";` y un bloque `@theme` con tokens semánticos; **clases directas de Tailwind en los componentes**, sin `tailwind.config.js`, plugins, escalas completas de colores ni bibliotecas de componentes. Se extrae un componente solo cuando la repetición es real. El peso del paquete cliente se mide cuando exista una implementación representativa.
+Tailwind 4.3.5 con `@tailwindcss/vite` (comprobado en F1). Un solo archivo global de estilos, `src/styles/global.css`, con `@import "tailwindcss" source("../");` (detecta clases solo en `src/`) y un bloque `@theme` con tokens semánticos; **clases directas de Tailwind en los componentes**, sin `tailwind.config.js`, plugins, escalas completas de colores ni bibliotecas de componentes. Se extrae un componente solo cuando la repetición es real. El peso del paquete cliente se mide cuando exista una implementación representativa.

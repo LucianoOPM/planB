@@ -21,11 +21,11 @@
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { and, eq, inArray, sql } from "drizzle-orm";
-import type { db as Db } from "../../src/db/client";
-import { validarMatch } from "../../src/db/match";
-import { dataSources, openingHourDays, openingHourSlots, openingHours, osmPlaces, placeSources, prices } from "../../src/db/schema";
-import { filasASemana, semanaAFilas, validarSemana, type Semana } from "../../src/db/semana";
-import { PRECIO_UNIDADES } from "../../src/db/vocabularios";
+import type { db as Db } from "@db/client";
+import { validarMatch } from "@db/match";
+import { dataSources, openingHourDays, openingHourSlots, openingHours, osmPlaces, placeSources, prices } from "@db/schema";
+import { filasASemana, semanaAFilas, validarSemana, type Semana } from "@db/semana";
+import { PRECIO_UNIDADES } from "@db/vocabularios";
 
 /** Fuentes cuya reutilización está confirmada, por tipo de dato. Una fuente nueva se añade aquí al aprobarla. */
 export const FUENTES_AUTORIZADAS = { horarios: ["alltheplaces", "sic", "osm"], precios: ["sic"] } as const;
@@ -273,7 +273,7 @@ if (import.meta.main) {
   const dir = process.argv.find((a) => a.startsWith("--dir="))?.slice(6) ?? "data/enrichment";
   try {
     const validada = validarEntrada(leerEntrada(dir));
-    const { db } = await import("../../src/db/client");
+    const { db } = await import("@db/client");
     const base = (await db.execute<{ base: string }>(sql`select current_database() as base`))[0]!.base;
     const esperada = process.argv.find((a) => a.startsWith("--base="))?.slice(7);
     if (esperada && esperada !== base) throw new Error(`La conexión apunta a «${base}», no a «${esperada}»; no se escribió nada.`);

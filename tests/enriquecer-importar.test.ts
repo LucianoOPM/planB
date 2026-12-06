@@ -7,11 +7,11 @@ import { join } from "node:path";
 import { count, eq, sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/bun-sql";
 import { migrate } from "drizzle-orm/bun-sql/migrator";
-import { REFERENCIAS_ECONOMICAS } from "../src/config/referencias-economicas";
-import { importar, mapear } from "../scripts/db/importar";
-import { fusionarSemana, importarEnriquecimiento, leerEntrada, validarEntrada, type Entrada } from "../scripts/enriquecer/importar";
-import { events, openingHourDays, openingHourSlots, openingHours, prices } from "../src/db/schema";
-import { filasASemana, type Intervalo, type Semana } from "../src/db/semana";
+import { REFERENCIAS_ECONOMICAS } from "@config/referencias-economicas";
+import { importar, mapear } from "@importacion/importar";
+import { fusionarSemana, importarEnriquecimiento, leerEntrada, validarEntrada, type Entrada } from "@enriquecer/importar";
+import { events, openingHourDays, openingHourSlots, openingHours, prices } from "@db/schema";
+import { filasASemana, type Intervalo, type Semana } from "@db/semana";
 import { lugar, origen, vaciar, guardaBasePruebas } from "./fixtures-catalogo";
 
 const HOY = "2026-12-10"; // «hoy» fijo de las pruebas

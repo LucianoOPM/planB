@@ -2,7 +2,7 @@
 // Dos entradas: texto en sintaxis `opening_hours` (All The Places, OSM) y texto libre en español (fichas del SIC).
 // Solo se interpreta lo que se entiende por completo: ante cualquier sintaxis no soportada se lanza un error y el dato se
 // descarta; nunca se guarda un horario parcial ni se supone nada que la fuente no diga.
-import { validarSemana, type Intervalo, type Semana } from "../../src/db/semana";
+import { validarSemana, type Intervalo, type Semana } from "@db/semana";
 
 const DIAS = ["Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"];
 const RE_HORA = /^(\d{1,2}):(\d{2})$/;

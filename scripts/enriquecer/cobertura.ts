@@ -2,8 +2,8 @@
 // de establecimientos únicos: un lugar puede tener varias observaciones, de una o de varias fuentes.
 // Uso: bun run enriquecer:cobertura   (imprime Markdown; usa la base de DATABASE_URL)
 import { sql } from "drizzle-orm";
-import { REFERENCIAS_ECONOMICAS, referenciasUsables } from "../../src/config/referencias-economicas";
-import { db } from "../../src/db/client";
+import { REFERENCIAS_ECONOMICAS, referenciasUsables } from "@config/referencias-economicas";
+import { db } from "@db/client";
 
 type Fila = Record<string, any>;
 const consulta = async (q: ReturnType<typeof sql>): Promise<Fila[]> => [...(await db.execute(q))].map((x) => ({ ...x }));

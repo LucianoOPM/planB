@@ -8,7 +8,7 @@ import {
   aplicarExcepcion, problemasFusion, type Excepcion, type Fusion, type Par, type Registro,
 } from "./reglas";
 import { EXCEPCIONES, FUSIONES } from "./excepciones";
-import { distanciaM, relacionCategoria, similitudNombre } from "../deduplicar/comparar";
+import { distanciaM, relacionCategoria, similitudNombre } from "@deduplicar/comparar";
 
 const NORMALIZADO = "data/normalized", COINCIDENCIAS = "data/deduplication/coincidencias.ndjson", SALIDA = "data/consolidated";
 const FUSIONABLES = ["denue", "overture", "sic"];

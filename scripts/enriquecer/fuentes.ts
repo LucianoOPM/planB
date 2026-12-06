@@ -2,8 +2,8 @@
 // Funciones puras sobre datos ya leídos (la lectura de archivos está en main.ts). Cada fila sale con el formato de la
 // tabla destino (columnas de src/db/schema.ts) y se asocia a un registro de origen del catálogo, nunca a un id de lugar.
 // Todo lo que no cumple, queda en `descartes` con su motivo; nada se completa ni se infiere.
-import type { Match } from "../../src/db/schema";
-import type { Semana } from "../../src/db/semana";
+import type { Match } from "@db/schema";
+import type { Semana } from "@db/semana";
 import { evaluarPunto, resolverConflictos, type LugarCatalogo, type Resultado } from "./coincidencia";
 import { horarioEsAOpeningHours, parsearOpeningHours } from "./horarios";
 

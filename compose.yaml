@@ -1,4 +1,4 @@
-# PostgreSQL de desarrollo. Las variables vienen de .env (copia de .env.example).
+# PostgreSQL de desarrollo y la aplicación compilada. Las variables vienen de .env (copia de .env.example).
 services:
   db:
     image: postgres:19.0-trixie
@@ -17,6 +17,23 @@ services:
       timeout: 5s
       retries: 10
       start_period: 10s
+
+  # Opcional en desarrollo: docker compose up -d --build --wait app
+  app:
+    build: .
+    # Bun como PID 1 no atiende SIGTERM; con init la parada es limpia.
+    init: true
+    environment:
+      # El cliente SQL de Bun lee estas variables tal cual, sin codificar (PGPORT: 5432 por omisión).
+      PGHOST: db
+      PGUSER: ${POSTGRES_USER}
+      PGPASSWORD: ${POSTGRES_PASSWORD}
+      PGDATABASE: ${POSTGRES_DB}
+    ports:
+      - "127.0.0.1:4321:4321"
+    depends_on:
+      db:
+        condition: service_healthy
 
 volumes:
   pgdata:

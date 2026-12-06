@@ -7,7 +7,7 @@
 // Por omisión lee las descargas de la investigación en research/samples/enriquecimiento/cache/{atp,sic}.
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { validarSemana } from "../../src/db/semana";
+import { validarSemana } from "@db/semana";
 import { UMBRALES } from "./coincidencia";
 import { GIROS_ATP, normalizarAtp, normalizarOsm, normalizarSic, type Descarte, type Obtenido, type LugarPrincipal } from "./fuentes";
 

@@ -2,7 +2,7 @@
 // Prioriza la precisión: sin evidencia independiente del nombre y la cercanía, o ante dudas, NO se asocia. El nombre solo
 // nunca basta, ni la cercanía sola; los umbrales se calibraron contra las coincidencias reales del catálogo actual
 // (docs/VIABILIDAD.md, fase 3) y reemplazan a los experimentales de la investigación (150 m y similitud 0.6).
-import { compararDireccion, distanciaM, normalizarTelefono, similitudNombre } from "../deduplicar/comparar";
+import { compararDireccion, distanciaM, normalizarTelefono, similitudNombre } from "@deduplicar/comparar";
 
 export const UMBRALES = {
   radioCandidatosM: 500, // más allá, el punto no es candidato

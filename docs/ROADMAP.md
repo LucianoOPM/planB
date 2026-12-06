@@ -17,7 +17,7 @@ Este documento es la fuente de verdad del **estado**, las **fases de implementac
 | Implementación del enriquecimiento, fase 2: protección de identificadores y asociaciones | **Cerrada y aprobada** (2026-12-05). Catálogo corregido de la fase 1 importado en la base de desarrollo |
 | Implementación del enriquecimiento, fases 3 a 5 y 7: almacenamiento, normalización e importación manual de horarios y precios | **Cerradas técnicamente** (2026-12-05); sin cobertura ampliada, sin eventos, sin referencias económicas validadas y sin tarea programada. Resultados en [VIABILIDAD.md §14](VIABILIDAD.md#14-fases-3-a-5-almacenamiento-normalización-e-importación-del-enriquecimiento-2026-12-05); pendientes en [§0.3](#03-pendientes-del-enriquecimiento) |
 | Planificación funcional, técnica y visual del MVP | **Aprobada y consolidada en la documentación** (2026-12-06): [PROYECTO.md](../PROYECTO.md), [PRODUCTO.md](PRODUCTO.md), [ARQUITECTURA.md](ARQUITECTURA.md) y [DESIGN.md](DESIGN.md). La parte de la prueba técnica de compatibilidad (desechable, ya eliminada) está registrada en [ARQUITECTURA §2.2](ARQUITECTURA.md#22-runtime-dependencias-y-despliegue-c) |
-| Implementación del MVP | **No iniciada.** No existen interfaz web, Actions, motor de recomendaciones ni la aplicación Astro. Empieza con la [fase F1](#1-fases-de-implementación-del-mvp), tras la aprobación del usuario |
+| Implementación del MVP | **En curso.** [F1](#f1-fundaciones-de-la-aplicación) implementada y verificada (2026-12-06). No existen planificador, Actions ni motor de recomendaciones; F2 requiere la aprobación del usuario |
 
 Las fases del enriquecimiento ([§0.2](#02-plan-de-implementación-del-enriquecimiento)) están aprobadas como planificación y se ejecutan una a una, con aprobación entre fases; **no se retoman** mientras no exista una necesidad concreta del MVP. La base de datos queda lista para comenzar el desarrollo funcional (los pendientes de [§0.3](#03-pendientes-del-enriquecimiento) no lo bloquean). Criterios: [PROYECTO.md §6.2, §6.3, §6.5 y §7](../PROYECTO.md#62-precios); frecuencias: [PROYECTO.md §7.2](../PROYECTO.md#72-actualización).
 
@@ -111,10 +111,11 @@ Principios que aplican a todas las fases:
 - **Entregables:** aplicación mínima; `Dockerfile` y `compose.yaml` actualizados; README y AGENTS con los comandos realmente probados (incluida la regla de independencia del dominio).
 - **Pruebas:** `bun run test` y `bun run typecheck` siguen pasando; construcción y arranque del artefacto de producción; arranque **real dentro de una imagen Docker** (Linux) con servicio de aplicación y PostgreSQL separados, sin instalación automática de dependencias en el arranque; con una variable necesaria ausente el proceso falla con un mensaje claro y la compilación no la exige; el paquete cliente no contiene módulos ni valores de servidor; se comprueba que `session: false` no crea almacenamiento de sesiones.
 - **Criterios de aceptación:**
-  - [ ] `bun install`, `bun run db:up`, `bun run db:migrate`, `bun run dev`, `bun run test` y `bun run build` funcionan desde un clon limpio siguiendo solo el README.
-  - [ ] El artefacto compilado y la imagen de Docker sirven la página provisional; Tailwind genera los estilos con los tokens definidos.
-  - [ ] Versiones exactas, `bun.lock` versionado, imágenes de Docker con versión explícita; ninguna dependencia ajena a la tarea actualizada.
-  - [ ] Los archivos `.astro` no contienen lógica de negocio.
+  - [x] `bun install`, `bun run db:up`, `bun run db:migrate`, `bun run dev`, `bun run test` y `bun run build` funcionan desde un clon limpio siguiendo solo el README.
+  - [x] El artefacto compilado y la imagen de Docker sirven la página provisional; Tailwind genera los estilos con los tokens definidos.
+  - [x] Versiones exactas, `bun.lock` versionado, imágenes de Docker con versión explícita; ninguna dependencia ajena a la tarea actualizada.
+  - [x] Los archivos `.astro` no contienen lógica de negocio.
+- **Verificación (2026-12-06):** en una copia limpia de los archivos versionados (otro proyecto de Compose, contraseña con caracteres especiales); imagen Linux en Docker Desktop sobre Windows, con usuario no privilegiado. Los límites de cuerpo quedan configurados **sin probar** hasta que existan Actions (F5). Una auditoría posterior contra la documentación oficial corrigió `typecheck`, el modo de producción de `start`, el alcance de Tailwind y la composición de la conexión ([ARQUITECTURA §8](ARQUITECTURA.md#8-registro-de-decisiones)); lo detectado para otras fases está anotado en F2, F6 y F9.
 - **No implementar todavía:** dominio, contratos o Actions del producto, Leaflet, endpoint de salud (solo si resulta necesario), rol de solo lectura, cuentas, hosting definitivo.
 
 ### F2. Cobertura geográfica y acceso a datos
@@ -129,6 +130,7 @@ Principios que aplican a todas las fases:
   - [ ] Los dos catálogos permanecen separados; ninguna consulta los cruza.
   - [ ] Ninguna operación de la aplicación escribe en PostgreSQL.
   - [ ] Los tiempos y conteos de las consultas se **miden** con el catálogo real y se registran como medición, no como requisito.
+- **Pendiente detectado en F1:** el arranque solo exige que la conexión esté configurada (una URL inválida o inalcanzable no lo impide).
 - **No implementar todavía:** PostGIS, cachés, catálogo permanente en memoria, servicios externos de geolocalización, cambios del esquema, creación del rol de solo lectura (F9), Actions.
 
 ### F3. Motor: evaluación
@@ -186,6 +188,7 @@ Principios que aplican a todas las fases:
   - [ ] Se distinguen visualmente precio publicado, estimado, gratuito y desconocido, y horario solicitado, publicado, sugerido y desconocido; la fecha de consulta no se presenta como confirmación de apertura.
   - [ ] Sin el mapa (fallo de teselas o de Leaflet) el itinerario sigue completo.
   - [ ] Ningún hallazgo de accesibilidad grave abierto; se informa qué se comprobó y qué no (sin afirmar cumplimiento integral de WCAG 2.2 AA).
+- **Pendiente detectado en F1:** la página 404 es la de Astro por omisión, en inglés.
 - **No implementar todavía:** bloquear, reemplazar, retirar, regenerar, compartir, PWA, modo oscuro, eventos, agenda, IA, rutas, fotografías.
 
 ### F7. Personalización
@@ -226,6 +229,7 @@ Principios que aplican a todas las fases:
   - [ ] Cada condición obligatoria de [§3.1](#31-condiciones-de-lanzamiento-público-y-pendientes-conservados) está cumplida con evidencia; la cobertura económica requiere una **decisión expresa** del usuario (lanzar con la cobertura real, con la limitación comunicada, o ampliarla), y de ella depende la necesidad de referencias económicas respaldadas.
   - [ ] Aviso de privacidad, términos y atribuciones visibles y revisados legalmente.
   - [ ] Costo mensual de hosting dentro del presupuesto aprobado por el usuario.
+- **Pendientes detectados en F1:** la aplicación no define cabeceras de seguridad, política de reinicio ni healthcheck; `/_image` queda activo sin usarse; en Compose se conecta con el usuario administrador de PostgreSQL (lo resuelve el rol de solo lectura); el adaptador no atiende `SIGTERM` (fuera de Compose hace falta `docker run --init`); y detrás de un proxy hay que revisar `security.allowedDomains`.
 - **No implementar todavía:** eventos, IA, rutas externas, PWA, autenticación, panel administrativo ni ninguna funcionalidad nueva.
 
 ## 2. Riesgos
@@ -269,8 +273,8 @@ Clasificación de lo que no es una decisión cerrada. Las **decisiones aprobadas
 | Estabilidad de `record_id` entre ediciones de los proveedores (Overture y DENUE sin medir) | Sin garantía; afecta a enlaces y memoria antiguos. Se exige evaluar el riesgo y que el usuario lo acepte de forma explícita, no garantizar identificadores permanentes ni nueva persistencia | **Publicar compartir** (F8) | F8 (evaluar y documentar), aceptación del usuario antes de publicar |
 | Parámetros de calibración ([PRODUCTO §5](PRODUCTO.md#5-parámetros-provisionales-y-pendientes)) | Hipótesis; sin mediciones. Se exige una calibración suficiente de los parámetros esenciales, no perfecta ni una optimización exhaustiva | Lanzamiento | Se calibran en F4; confirmación en F9 |
 | Límites funcionales y técnicos (personas, presupuesto, tiempo, horizonte, candidatos, reintentos, combinaciones, generaciones, memoria, cuerpo de solicitud, longitud del enlace) | Sin cifras; la propuesta anterior (1–20 personas, hasta $50,000) no está aprobada y el horizonte de 30 días es una hipótesis | Lanzamiento: límites necesarios definidos y validados | F4 y F5 con mediciones; validación en F9 |
-| Comprobaciones de producción: imagen de Docker real y Linux, hosting, TLS (la geolocalización exige HTTPS), endpoint de salud, rol de PostgreSQL de solo lectura, revisión de registros del servidor y del proxy, que no se creen sesiones, respaldos con una restauración probada | La prueba técnica fue solo en Windows | Lanzamiento | F1 (imagen real) y F9 |
-| Compatibilidad y pruebas pendientes de interfaz: navegadores y móviles reales, WCAG 2.2 AA, Tailwind y Leaflet con la combinación elegida, peso del paquete cliente | Sin comprobar | Lanzamiento | F1, F6 y F9 |
+| Comprobaciones de producción: imagen de Docker real y Linux, hosting, TLS (la geolocalización exige HTTPS), endpoint de salud, rol de PostgreSQL de solo lectura, revisión de registros del servidor y del proxy, que no se creen sesiones, respaldos con una restauración probada | Imagen Linux comprobada en F1 con Docker Desktop (sin sesiones); falta todo lo del entorno de producción | Lanzamiento | F9 |
+| Compatibilidad y pruebas pendientes de interfaz: navegadores y móviles reales, WCAG 2.2 AA, Tailwind y Leaflet con la combinación elegida, peso del paquete cliente | Tailwind comprobado en F1; lo demás sin comprobar | Lanzamiento | F6 y F9 |
 | Protección mínima contra abuso (límite de frecuencia; el límite de concurrencia no la sustituye) | Sin definir; preferible la del despliegue | Lanzamiento | F9 |
 | Limitación de tipos en archivos `.astro` (`tsc` no los comprueba; `astro check` es incompatible con TypeScript 7.0.2) | Registrada en [ARQUITECTURA §2.3](ARQUITECTURA.md#23-limitación-conocida-tipos-en-archivos-astro-c); se reevalúa cuando existan herramientas estables compatibles | Nada (pendiente **no bloqueante**) | Todas (los `.astro` se mantienen delgados) |
 | Pruebas con usuarios reales de la zona (criterio heredado del roadmap anterior) | Sin realizar | Lanzamiento | F9 |

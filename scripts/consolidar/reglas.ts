@@ -1,8 +1,8 @@
 // Reglas puras de consolidación. Se prueban en tests/consolidar.test.ts.
 // Solo se fusionan coincidencias altas sin contradicciones; nada se promedia ni se inventa.
 import { createHash } from "node:crypto";
-import { clasificar, decidirEstado, SUBCATEGORIAS, type Estado } from "../normalizar/catalogo";
-import { distanciaM, normalizarTelefono, normalizarTexto, normalizarUrl, relacionCategoria, type Rec } from "../deduplicar/comparar";
+import { clasificar, decidirEstado, SUBCATEGORIAS, type Estado } from "@normalizar/catalogo";
+import { distanciaM, normalizarTelefono, normalizarTexto, normalizarUrl, relacionCategoria, type Rec } from "@deduplicar/comparar";
 
 export type Registro = Rec & {
   categoria_original: { codigo: string | null; etiqueta: string | null };
