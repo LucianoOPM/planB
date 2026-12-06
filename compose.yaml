@@ -24,7 +24,7 @@ services:
     # Bun como PID 1 no atiende SIGTERM; con init la parada es limpia.
     init: true
     environment:
-      # src/config/arranque.ts compone DATABASE_URL codificando las credenciales.
+      # El cliente SQL de Bun lee estas variables tal cual, sin codificar (PGPORT: 5432 por omisión).
       PGHOST: db
       PGUSER: ${POSTGRES_USER}
       PGPASSWORD: ${POSTGRES_PASSWORD}

@@ -1,14 +1,8 @@
 // Solo servidor: nunca importar desde componentes del cliente.
-type Variables = Record<string, string | undefined>;
 
-// DATABASE_URL manda. Sin ella (contenedor de compose.yaml) se compone con las variables PG*, codificando las
-// credenciales para que admitan cualquier carácter.
-export function urlBaseDeDatos(env: Variables): string {
-  if (env.DATABASE_URL) return env.DATABASE_URL;
-  const { PGHOST, PGUSER, PGPASSWORD, PGDATABASE } = env;
-  if (PGHOST && PGUSER && PGPASSWORD && PGDATABASE) {
-    const [usuario, clave, base] = [PGUSER, PGPASSWORD, PGDATABASE].map(encodeURIComponent);
-    return `postgres://${usuario}:${clave}@${PGHOST}:5432/${base}`;
-  }
+// El cliente SQL de Bun lee DATABASE_URL o las variables PG* (PGPORT incluida) por sí mismo. Aquí solo se exige que
+// haya una conexión configurada: sin ninguna, Bun probaría localhost con valores por omisión.
+export function exigirConexion(env: Record<string, string | undefined>): void {
+  if (env.DATABASE_URL || (env.PGHOST && env.PGUSER && env.PGPASSWORD && env.PGDATABASE)) return;
   throw new Error("Falta DATABASE_URL (o PGHOST, PGUSER, PGPASSWORD y PGDATABASE). Ver .env.example.");
 }

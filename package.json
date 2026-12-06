@@ -5,7 +5,7 @@
   "scripts": {
     "dev": "bun --bun astro dev",
     "build": "bun --bun astro build",
-    "start": "bun --no-install --preload ./src/config/arranque.ts ./dist/server/entry.mjs",
+    "start": "NODE_ENV=production bun --no-install --preload ./src/config/arranque.ts ./dist/server/entry.mjs",
     "db:up": "docker compose up -d --wait db",
     "db:down": "docker compose down",
     "db:generate": "drizzle-kit generate",
@@ -17,7 +17,7 @@
     "enriquecer:cobertura": "bun scripts/enriquecer/cobertura.ts",
     "db:test:create": "docker compose exec db sh -c 'createdb -U \"$POSTGRES_USER\" hangout_test'",
     "test": "bun test tests/",
-    "typecheck": "tsc"
+    "typecheck": "bun --bun astro sync && tsc"
   },
   "dependencies": {
     "@astrojs/node": "11.1.15",

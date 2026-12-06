@@ -47,7 +47,7 @@ No necesita los datos locales: la página actual es provisional y no consulta la
 |---|---|
 | `bun run dev` | Servidor de desarrollo en http://localhost:4321 |
 | `bun run build` | Compila a `dist/`. No exige variables de entorno |
-| `bun run start` | Sirve lo compilado. Sin `DATABASE_URL` no arranca |
+| `bun run start` | Sirve lo compilado en modo producción. Sin `DATABASE_URL` (o las variables `PGHOST`, `PGUSER`, `PGPASSWORD` y `PGDATABASE`) no arranca |
 | `docker compose up -d --build --wait app` | Construye la imagen y levanta la aplicación (usuario no privilegiado) junto a PostgreSQL, en http://localhost:4321 |
 
 En Compose la aplicación se conecta con `POSTGRES_USER`, `POSTGRES_PASSWORD` y `POSTGRES_DB`; no usa las URL de `.env`. `bun run db:down` detiene también la aplicación. Las migraciones se aplican aparte, con `bun run db:migrate`.

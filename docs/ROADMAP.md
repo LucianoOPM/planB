@@ -17,7 +17,7 @@ Este documento es la fuente de verdad del **estado**, las **fases de implementac
 | Implementación del enriquecimiento, fase 2: protección de identificadores y asociaciones | **Cerrada y aprobada** (2026-12-05). Catálogo corregido de la fase 1 importado en la base de desarrollo |
 | Implementación del enriquecimiento, fases 3 a 5 y 7: almacenamiento, normalización e importación manual de horarios y precios | **Cerradas técnicamente** (2026-12-05); sin cobertura ampliada, sin eventos, sin referencias económicas validadas y sin tarea programada. Resultados en [VIABILIDAD.md §14](VIABILIDAD.md#14-fases-3-a-5-almacenamiento-normalización-e-importación-del-enriquecimiento-2026-12-05); pendientes en [§0.3](#03-pendientes-del-enriquecimiento) |
 | Planificación funcional, técnica y visual del MVP | **Aprobada y consolidada en la documentación** (2026-12-06): [PROYECTO.md](../PROYECTO.md), [PRODUCTO.md](PRODUCTO.md), [ARQUITECTURA.md](ARQUITECTURA.md) y [DESIGN.md](DESIGN.md). La parte de la prueba técnica de compatibilidad (desechable, ya eliminada) está registrada en [ARQUITECTURA §2.2](ARQUITECTURA.md#22-runtime-dependencias-y-despliegue-c) |
-| Implementación del MVP | **En curso.** [F1](#f1-fundaciones-de-la-aplicación) implementada y verificada (2026-12-06), pendiente de revisión de su PR. No existen planificador, Actions ni motor de recomendaciones; F2 requiere la aprobación del usuario |
+| Implementación del MVP | **En curso.** [F1](#f1-fundaciones-de-la-aplicación) implementada y verificada (2026-12-06). No existen planificador, Actions ni motor de recomendaciones; F2 requiere la aprobación del usuario |
 
 Las fases del enriquecimiento ([§0.2](#02-plan-de-implementación-del-enriquecimiento)) están aprobadas como planificación y se ejecutan una a una, con aprobación entre fases; **no se retoman** mientras no exista una necesidad concreta del MVP. La base de datos queda lista para comenzar el desarrollo funcional (los pendientes de [§0.3](#03-pendientes-del-enriquecimiento) no lo bloquean). Criterios: [PROYECTO.md §6.2, §6.3, §6.5 y §7](../PROYECTO.md#62-precios); frecuencias: [PROYECTO.md §7.2](../PROYECTO.md#72-actualización).
 
@@ -115,7 +115,7 @@ Principios que aplican a todas las fases:
   - [x] El artefacto compilado y la imagen de Docker sirven la página provisional; Tailwind genera los estilos con los tokens definidos.
   - [x] Versiones exactas, `bun.lock` versionado, imágenes de Docker con versión explícita; ninguna dependencia ajena a la tarea actualizada.
   - [x] Los archivos `.astro` no contienen lógica de negocio.
-- **Verificación (2026-12-06):** en una copia limpia de los archivos versionados (otro proyecto de Compose, contraseña con caracteres especiales); imagen Linux en Docker Desktop sobre Windows, con usuario no privilegiado. Los límites de cuerpo quedan configurados **sin probar** hasta que existan Actions (F5).
+- **Verificación (2026-12-06):** en una copia limpia de los archivos versionados (otro proyecto de Compose, contraseña con caracteres especiales); imagen Linux en Docker Desktop sobre Windows, con usuario no privilegiado. Los límites de cuerpo quedan configurados **sin probar** hasta que existan Actions (F5). Una auditoría posterior contra la documentación oficial corrigió `typecheck`, el modo de producción de `start`, el alcance de Tailwind y la composición de la conexión ([ARQUITECTURA §8](ARQUITECTURA.md#8-registro-de-decisiones)); lo detectado para otras fases está anotado en F2, F6 y F9.
 - **No implementar todavía:** dominio, contratos o Actions del producto, Leaflet, endpoint de salud (solo si resulta necesario), rol de solo lectura, cuentas, hosting definitivo.
 
 ### F2. Cobertura geográfica y acceso a datos
@@ -130,6 +130,7 @@ Principios que aplican a todas las fases:
   - [ ] Los dos catálogos permanecen separados; ninguna consulta los cruza.
   - [ ] Ninguna operación de la aplicación escribe en PostgreSQL.
   - [ ] Los tiempos y conteos de las consultas se **miden** con el catálogo real y se registran como medición, no como requisito.
+- **Pendientes detectados en F1:** el arranque solo exige que la conexión esté configurada (una URL inválida o inalcanzable no lo impide); y `PGDATABASE` en el entorno sustituye a la base de la URL, también en las pruebas de integración, cuya guarda solo revisa la URL.
 - **No implementar todavía:** PostGIS, cachés, catálogo permanente en memoria, servicios externos de geolocalización, cambios del esquema, creación del rol de solo lectura (F9), Actions.
 
 ### F3. Motor: evaluación
@@ -187,6 +188,7 @@ Principios que aplican a todas las fases:
   - [ ] Se distinguen visualmente precio publicado, estimado, gratuito y desconocido, y horario solicitado, publicado, sugerido y desconocido; la fecha de consulta no se presenta como confirmación de apertura.
   - [ ] Sin el mapa (fallo de teselas o de Leaflet) el itinerario sigue completo.
   - [ ] Ningún hallazgo de accesibilidad grave abierto; se informa qué se comprobó y qué no (sin afirmar cumplimiento integral de WCAG 2.2 AA).
+- **Pendiente detectado en F1:** la página 404 es la de Astro por omisión, en inglés.
 - **No implementar todavía:** bloquear, reemplazar, retirar, regenerar, compartir, PWA, modo oscuro, eventos, agenda, IA, rutas, fotografías.
 
 ### F7. Personalización
@@ -227,6 +229,7 @@ Principios que aplican a todas las fases:
   - [ ] Cada condición obligatoria de [§3.1](#31-condiciones-de-lanzamiento-público-y-pendientes-conservados) está cumplida con evidencia; la cobertura económica requiere una **decisión expresa** del usuario (lanzar con la cobertura real, con la limitación comunicada, o ampliarla), y de ella depende la necesidad de referencias económicas respaldadas.
   - [ ] Aviso de privacidad, términos y atribuciones visibles y revisados legalmente.
   - [ ] Costo mensual de hosting dentro del presupuesto aprobado por el usuario.
+- **Pendientes detectados en F1:** la aplicación no define cabeceras de seguridad, política de reinicio ni healthcheck; `/_image` queda activo sin usarse; en Compose se conecta con el usuario administrador de PostgreSQL (lo resuelve el rol de solo lectura); el adaptador no atiende `SIGTERM` (fuera de Compose hace falta `docker run --init`); y detrás de un proxy hay que revisar `security.allowedDomains`.
 - **No implementar todavía:** eventos, IA, rutas externas, PWA, autenticación, panel administrativo ni ninguna funcionalidad nueva.
 
 ## 2. Riesgos

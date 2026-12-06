@@ -39,7 +39,7 @@ Aplicación (desde la raíz):
 
 - `bun run dev` — servidor de desarrollo (`bun --bun astro dev`; sin `--bun` corre en Node y `bun-sql` falla).
 - `bun run build` — compila a `dist/`; no exige variables de entorno.
-- `bun run start` — sirve lo compilado; `src/config/arranque.ts` (`--preload`) impide arrancar sin `DATABASE_URL`.
+- `bun run start` — sirve lo compilado en modo producción (`NODE_ENV=production`); `src/config/arranque.ts` (`--preload`) impide arrancar sin `DATABASE_URL` o las variables `PGHOST`, `PGUSER`, `PGPASSWORD` y `PGDATABASE`.
 - `docker compose up -d --build --wait app` — imagen y servicio de la aplicación junto a PostgreSQL, en el puerto 4321.
 
 Base de datos (desde la raíz, en PowerShell o Git Bash; requiere Docker y un `.env` copiado de `.env.example`, por ejemplo `Copy-Item .env.example .env` y cambiar la contraseña). Bun carga `.env` automáticamente:
@@ -52,7 +52,7 @@ Base de datos (desde la raíz, en PowerShell o Git Bash; requiere Docker y un `.
 - `bun run db:import` — carga inicial del catálogo desde `data/consolidated/` en una transacción; rechaza archivos vacíos o incompletos (conteos de `resumen.json`). No es una sincronización: si el catálogo ya tiene datos, se niega salvo con `bun run db:import -- --reconstruir`, que lo reemplaza (inserta o actualiza y borra lo que ya no está) y se bloquea si se perdería una asociación con el catálogo ([ARQUITECTURA §3](docs/ARQUITECTURA.md#identificadores-y-asociaciones-con-el-catálogo-c)). Informa los cambios.
 - `bun run db:test:create` — crea una vez la base `hangout_test` (misma instancia) para las pruebas de integración.
 - `bun run test` — todas las pruebas; las de PostgreSQL usan `TEST_DATABASE_URL` (nunca la base de desarrollo) y se omiten si no está definida.
-- `bun run typecheck` — comprobación estática con `tsc`.
+- `bun run typecheck` — genera los tipos de Astro (`astro sync`) y comprueba con `tsc`.
 - `bunx drizzle-kit generate` — si `src/db/schema.ts` coincide con las migraciones responde «No schema changes» y no escribe nada (comprobación no destructiva; si genera una migración, borrarla). No se usa `push`.
 - Las pruebas de integración exigen una base aislada cuyo nombre termine en `_test`; nunca contra `hangout`. Antes de escribir en una base, confirmar cuál es (`bun run enriquecer:importar` la informa y acepta `-- --base=hangout`).
 

@@ -1,4 +1,5 @@
-@import "tailwindcss";
+/* Solo src/: sin source(), Tailwind revisa todo el proyecto y el CSS cambia según dónde se compile. */
+@import "tailwindcss" source("../");
 
 /* Tokens semánticos de docs/DESIGN.md §2: valores iniciales, por comprobar en el producto. */
 @theme {
