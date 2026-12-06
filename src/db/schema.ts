@@ -135,6 +135,8 @@ export const priceUnit = pgEnum("price_unit", ["persona", "entrada", "partida", 
 
 // Procedencia de cada dato. source_ref identifica la observación dentro de la fuente (hace idempotente la importación);
 // checked_on es la fecha real en que se comprobó contra la fuente: reprocesar una caché no la renueva.
+// original_text es el texto observado en esa comprobación; como el importador no pisa lo conocido con lo desconocido, algunos días
+// de `week` pueden venir de observaciones anteriores de la misma fuente, y checked_on es la de la observación, no la de cada día.
 const provenanceColumns = () => ({
   sourceId: text("source_id").notNull().references(() => dataSources.id),
   sourceRef: text("source_ref").notNull(),

@@ -12,8 +12,9 @@ Base: [PROYECTO.md §13](../PROYECTO.md#13-roadmap-por-fases). Se trabaja una fa
 | Adquisición y enriquecimiento experimental de precios, horarios y eventos | **Cerrada y aprobada** (2026-12-05). Resultados en [VIABILIDAD.md §11](VIABILIDAD.md#11-adquisición-experimental-de-precios-horarios-y-eventos-2026-12-05); decisiones en [§0.1](#01-decisiones-del-cierre-de-la-investigación-c) |
 | Implementación del enriquecimiento, fase 1: calidad del catálogo | **Cerrada y aprobada** (2026-12-05). Ver [§0.2](#02-plan-de-implementación-del-enriquecimiento) y [VIABILIDAD.md §12](VIABILIDAD.md#12-fase-1-calidad-del-catálogo-2026-12-05) |
 | Implementación del enriquecimiento, fase 2: protección de identificadores y asociaciones | **Cerrada y aprobada** (2026-12-05). Catálogo corregido de la fase 1 importado en la base de desarrollo |
+| Implementación del enriquecimiento, fases 3 a 5 y 7: almacenamiento, normalización e importación manual de horarios y precios | **Cerradas técnicamente** (2026-12-05); sin cobertura ampliada, sin eventos, sin referencias económicas validadas y sin tarea programada. Resultados en [VIABILIDAD.md §14](VIABILIDAD.md#14-fases-3-a-5-almacenamiento-normalización-e-importación-del-enriquecimiento-2026-12-05); pendientes en [§0.3](#03-pendientes-del-enriquecimiento) |
 
-Las fases del enriquecimiento ([§0.2](#02-plan-de-implementación-del-enriquecimiento)) están aprobadas como planificación y se ejecutan una a una, con aprobación entre fases. Criterios: [PROYECTO.md §6.2, §6.3, §6.5 y §7](../PROYECTO.md#62-precios); frecuencias: [PROYECTO.md §7.2](../PROYECTO.md#72-actualización).
+Las fases del enriquecimiento ([§0.2](#02-plan-de-implementación-del-enriquecimiento)) están aprobadas como planificación y se ejecutan una a una, con aprobación entre fases. La base de datos queda lista para comenzar el desarrollo funcional (los pendientes de [§0.3](#03-pendientes-del-enriquecimiento) no lo bloquean). Criterios: [PROYECTO.md §6.2, §6.3, §6.5 y §7](../PROYECTO.md#62-precios); frecuencias: [PROYECTO.md §7.2](../PROYECTO.md#72-actualización).
 
 ### 0.1 Decisiones del cierre de la investigación [C]
 
@@ -34,11 +35,22 @@ Aprobadas por el usuario el 2026-12-05 (registro en [ARQUITECTURA.md §8](ARQUIT
 |---|---|---|
 | 1. Calidad del catálogo | Corregir clasificaciones claramente erróneas, excluir lugares inadecuados, resolver duplicados confirmados y URLs evidentemente erróneas, priorizando entretenimiento, cultura, patrimonio, atracciones y espacios públicos; casos ambiguos a revisión posterior; correcciones reproducibles (reglas de normalización o excepciones versionadas) | **Cerrada y aprobada** ([VIABILIDAD.md §12](VIABILIDAD.md#12-fase-1-calidad-del-catálogo-2026-12-05)) |
 | 2. Protección de identificadores y del enriquecimiento | Resolver D2 y D3 ([VIABILIDAD.md §11.8](VIABILIDAD.md#118-desviaciones-de-implementación-reporte-sin-corregir-el-código)): que el enriquecimiento sobreviva a una reconstrucción del catálogo y a un cambio de ancla del `lugar-` | **Cerrada y aprobada** ([ARQUITECTURA §3](ARQUITECTURA.md#identificadores-y-asociaciones-con-el-catálogo-c), [VIABILIDAD.md §13](VIABILIDAD.md#13-fase-2-protección-de-identificadores-y-asociaciones-2026-12-05)) |
-| 3. Almacenamiento | Resolver D1, D4 y D5: guardar horarios, precios (tipo, unidad de cobro, condición), eventos, procedencia, fecha de comprobación y frecuencia por fuente. Migraciones autorizadas en esta fase | Pendiente |
-| 4. Integraciones ATP y SIC | Adquisición productiva de horarios y precios desde All The Places y SIC, con procedencia, fecha real y coincidencia con el catálogo | Pendiente |
-| 5. Referencias económicas | Configuración versionada por subcategoría: rango, moneda, unidad de cobro, concepto de consumo, evidencia, fecha de revisión y estado de validación; provisionales solo en desarrollo y pruebas | Pendiente |
-| 6. Tarea programada centralizada | Frecuencia configurable por fuente (30 días horarios y precios; 24 h eventos futuros); conserva la última información válida; idempotente; con bloqueo contra ejecuciones simultáneas; registro básico de ejecuciones | Pendiente |
-| 7. Pruebas de validación | Pruebas de las reglas críticas del enriquecimiento (procedencia, fechas, desconocido ≠ gratuito, conservación ante fallos, referencias no validadas fuera de producción) | Pendiente |
+| 3. Almacenamiento | Resolver D1, D4 y D5: guardar horarios, precios (tipo, unidad de cobro, condición), eventos, procedencia, fecha de comprobación y frecuencia por fuente. Migraciones autorizadas en esta fase | **Cerrada** (2026-12-05): tablas `opening_hours`, `prices` y `events`, fuentes y frecuencias; 5 migraciones ([ARQUITECTURA §3](ARQUITECTURA.md#enriquecimiento-horarios-precios-y-eventos-c)) |
+| 4. Integraciones ATP y SIC | Adquisición productiva de horarios y precios desde All The Places y SIC, con procedencia, fecha real y coincidencia con el catálogo | **Cerrada en su forma manual** (2026-12-05): normalización e importación de las cachés de la investigación (`enriquecer:*`); 42 horarios y 7 precios en la base de desarrollo. La adquisición automática depende de la fase 6 y sigue pendiente |
+| 5. Referencias económicas | Configuración versionada por subcategoría: rango, moneda, unidad de cobro, concepto de consumo, evidencia, fecha de revisión y estado de validación; provisionales solo en desarrollo y pruebas | **Parcial**: estructura y validación implementadas (`src/config/referencias-economicas.ts`); **sin entradas** por falta de evidencia suficiente |
+| 6. Tarea programada centralizada | Frecuencia configurable por fuente (30 días horarios y precios; 24 h eventos futuros); conserva la última información válida; idempotente; con bloqueo contra ejecuciones simultáneas; registro básico de ejecuciones | **Pendiente.** Solo existen las frecuencias por fuente (`data_sources.enrichment_refresh_days`) y comandos manuales independientes |
+| 7. Pruebas de validación | Pruebas de las reglas críticas del enriquecimiento (procedencia, fechas, desconocido ≠ gratuito, conservación ante fallos, referencias no validadas fuera de producción) | **Cerrada para lo implementado** (2026-12-05): esquema, normalización e importador; las de la tarea programada quedan con la fase 6 |
+
+### 0.3 Pendientes del enriquecimiento
+
+Ninguno bloquea el desarrollo funcional de Plan B. El estado de cada uno, con su fase del [§0.2](#02-plan-de-implementación-del-enriquecimiento):
+
+- **Eventos** (fases 3 y 4): incorporar una fuente autorizada y su importador (la tabla `events` existe vacía; el importador solo acepta la ausencia declarada). Cartelera independiente: pospuesta.
+- **Referencias económicas** (fase 5): reunir evidencia suficiente para validar las de gastronomía (hoy sin entradas).
+- **Cobertura de horarios y precios** (fase 4): hoy 22 recomendables con horario y 4 con precio ([VIABILIDAD.md §14.5](VIABILIDAD.md#145-cobertura-real-postgresql-bun-run-enriquecercobertura)); ampliarla requiere nuevas fuentes autorizadas o muestras.
+- **Tarea programada** (fase 6): sigue **pendiente**; la actualización es manual (`enriquecer:obtenido`, `enriquecer:normalizar`, `enriquecer:importar`).
+- **Calidad del catálogo**: los hallazgos identificados y no corregidos (p. ej. «mi casa», `osm:node/13821613714`, vivienda particular en el catálogo OSM; duplicados sin fusionar que dejan sucursales ambiguas) siguen pendientes de revisión.
+- **Pospuestos antes de esta fase** (solo ante una necesidad concreta del MVP): script de revisión de coincidencias, registro de cambios por importador y sincronización incremental.
 
 ## 1. Fases
 
