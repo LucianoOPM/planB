@@ -6,7 +6,7 @@ Da recomendaciones, no garantías: cada plan incluye alternativas compatibles pa
 
 ## Estado
 
-**Datos y base de datos completados.** Catálogo consolidado de lugares (DENUE, Overture y SIC; OSM aparte) importado en PostgreSQL con Drizzle, con migraciones y datos de referencia versionados. Aún no hay interfaz web, endpoints ni motor de recomendaciones. Siguiente etapa: investigación de fuentes de precios, horarios y eventos. Ver [docs/ROADMAP.md](docs/ROADMAP.md).
+**Datos y base de datos completados.** Catálogo consolidado de lugares (DENUE, Overture y SIC; OSM aparte) importado en PostgreSQL con Drizzle, con migraciones y datos de referencia versionados. Aún no hay interfaz web, endpoints ni motor de recomendaciones. Adquisición experimental de precios, horarios y eventos entregada, pendiente de aprobación. Ver [docs/ROADMAP.md](docs/ROADMAP.md).
 
 ## Alcance
 

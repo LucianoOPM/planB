@@ -9,9 +9,9 @@ Base: [PROYECTO.md §13](../PROYECTO.md#13-roadmap-por-fases). Se trabaja una fa
 | Preparación de datos de lugares: adquisición, normalización, deduplicación y consolidación | **Cerrada y aprobada** |
 | Base de datos: PostgreSQL, Drizzle, esquema, migraciones con datos de referencia, importación y validación | **Cerrada y aprobada** |
 | Alineación del alcance con la definición de Plan B y auditoría | **Cerrada y aprobada** ([§5](#5-auditoría-de-alcance-2026-12-05)) |
-| **Siguiente: investigación de fuentes de precios, horarios y eventos** | No iniciada; requiere autorización del usuario |
+| **Adquisición y enriquecimiento experimental de precios, horarios y eventos** | **Entregada** el 2026-12-05; pendiente de evaluación externa y aprobación. Resultados en [VIABILIDAD.md §11](VIABILIDAD.md#11-adquisición-experimental-de-precios-horarios-y-eventos-2026-12-05) |
 
-Siguiente etapa, solo investigación (sin importadores, scrapers, integraciones, tareas programadas ni procesos con IA): identificar fuentes candidatas, sus permisos de reutilización, cobertura real en la zona, confiabilidad, mecanismo de adquisición más sencillo, frecuencia proporcional y costo; documentarlas en [VIABILIDAD.md](VIABILIDAD.md) y proponer rangos, fuentes, frecuencias y reglas de almacenamiento para aprobación. Criterios: [PROYECTO.md §6.2, §6.3, §6.5 y §7](../PROYECTO.md#62-precios). Contratar servicios comerciales o construir extracción compleja exige justificarlo antes.
+Etapa entregada (pendiente de aprobación): evaluar fuentes y sus permisos de reutilización, y adquirir de forma **experimental** precios, horarios y eventos (descargas autorizadas, consultas públicas, scraping ligero permitido y scripts pequeños en `research/`), para proponer fuentes, referencias económicas por subcategoría y almacenamiento. No autorizado en esta etapa: modificar PostgreSQL, su esquema o sus datos; migraciones; modificar importadores; reconstruir el catálogo; corregir registros automáticamente; integraciones o tareas programadas productivas; contratar servicios, crear cuentas o contactar empresas. Criterios: [PROYECTO.md §6.2, §6.3, §6.5 y §7](../PROYECTO.md#62-precios). Frecuencias ya aprobadas: [PROYECTO.md §7.2](../PROYECTO.md#72-actualización).
 
 ## 1. Fases
 
@@ -60,7 +60,8 @@ Siguiente etapa, solo investigación (sin importadores, scrapers, integraciones,
   - Pospuesto: script para revisar las coincidencias ambiguas.
   - [ ] Precios publicados, estimados o desconocidos claramente distinguidos, con fuente y fecha; desconocido nunca como gratuito; sin precios ficticios. Formato de almacenamiento: tras la investigación.
   - [ ] Horarios solo publicados por una fuente, nunca inventados; cierres conocidos representables.
-  - [ ] Eventos con fecha conocida, estado (finalizado o cancelado) y fuente; actualización diaria sin tiempo real.
+  - [ ] Eventos con fecha conocida, ubicación identificable, estado (finalizado o cancelado) y fuente; actualización cada 24 h sin tiempo real.
+  - [ ] Procedencia, fecha de comprobación y estado vigente/desactualizado/desconocido de precios, horarios y eventos; ante fallos se conserva la última información válida.
   - [x] Fixtures sintéticos solo en `tests/`, identificados como tales.
   - [x] Atribuciones requeridas registradas en `data_sources`.
 
@@ -113,7 +114,7 @@ Siguiente etapa, solo investigación (sin importadores, scrapers, integraciones,
 | # | Riesgo | Impacto | Mitigación |
 |---|---|---|---|
 | R1 | No hay precios en fuentes abiertas (H1, H2) | Menos precisión al ajustar planes al presupuesto | Estrategia híbrida: publicados donde existan, rangos por establecimiento o categoría con evidencia, desconocido identificado (nunca gratuito); captura manual auxiliar |
-| R2 | Eventos locales solo en redes sociales (H4) | Menos variedad en los planes (los eventos son complementarios, no obligatorios) | Fuentes estructuradas primero; captura manual sostenible vía scripts/CSV; acuerdos con recintos |
+| R2 | Eventos locales solo en redes sociales (H4) | Menos variedad en los planes (los eventos son complementarios, no obligatorios) | Fuentes estructuradas primero; scraping ligero de fuentes oficiales con reutilización permitida; captura manual sostenible vía scripts/CSV como auxiliar. Sin convenios comerciales ni contacto con recintos (decisión del 2026-12-05) |
 | R3 | Dependencia de captura manual | Carga operativa alta; contradice el objetivo de operación automatizada | Priorizar datos abiertos, APIs, carteleras autorizadas e IA con extracción; archivos versionados solo como auxiliar |
 | R11 | Extracción con IA imprecisa o con fuentes no verificables | Datos falsos en el catálogo | Exigir URL y fecha por dato; validar con Zod; descartar lo no verificable; medir precisión en fase 0 |
 | R4 | Transporte público sin estimación (H5) | Opción `transit` casi siempre «sin estimación» | Mostrarlo honestamente; valorar ocultar la opción si no aporta |
@@ -131,11 +132,10 @@ Siguiente etapa, solo investigación (sin importadores, scrapers, integraciones,
 
 | Decisión | Necesaria antes de | Quién |
 |---|---|---|
-| Inicio de la investigación de fuentes de precios, horarios y eventos | Siguiente etapa | Usuario |
 | Qué claves de API obtener, si alguna | Pruebas con claves de esa investigación | Usuario, con la recomendación del agente |
 | Presupuesto mensual máximo para servicios de pago | Antes de cualquier contratación | Usuario |
 | Quién hace la captura manual de referencia, si se necesita | Investigación de precios y horarios | Usuario |
-| Fuentes, rangos, frecuencias y almacenamiento de precios, horarios y eventos | Final de la investigación | Propuesta del agente, aprobación del usuario |
+| Fuentes, rangos por subcategoría y almacenamiento de precios, horarios y eventos (frecuencias ya aprobadas) | Final de la adquisición experimental | Propuesta del agente, aprobación del usuario |
 | Cantidad de alternativas, mecanismo de sustitución y precio desconocido en planes con presupuesto | Fase 3 | Propuesta del agente, aprobación del usuario |
 | Proveedor de rutas, teselas e IA | Final de fase 0 | Propuesta del agente, aprobación del usuario |
 | Hosting y PostgreSQL de producción | Fase 6 (preferible antes de fase 3 por costos) | Usuario |

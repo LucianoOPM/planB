@@ -220,7 +220,7 @@ Coordenadas precisas del usuario: solo en memoria durante la solicitud; nunca a 
 
 - Desarrollo: Astro vía Bun; PostgreSQL en Docker Compose **[C]**.
 - Producción: Dockerfile + PostgreSQL persistente; adaptador Node de Astro **[P]** (Bun como runtime de Astro no está decidido; verificar compatibilidad antes de instalar).
-- Importaciones: scheduler externo; un candado (por ejemplo `pg_try_advisory_lock`) evita ejecuciones simultáneas del mismo importador **[P]**.
+- Actualización de datos **[C]**: una tarea programada centralizada (scheduler externo o del hosting) decide qué fuentes toca actualizar según su frecuencia configurable (eventos 24 h; precios específicos y horarios 30 días) y ejecuta sus scripts independientes; ante un fallo conserva la última información válida. El motor nunca hace scraping ni consulta fuentes durante la generación de planes. Un candado (por ejemplo `pg_try_advisory_lock`) evita ejecuciones simultáneas del mismo script **[P]**.
 - Límites de abuso: sin Redis. Un limitador en memoria solo es válido con una única instancia; si se escala, usar el de la plataforma **[P]**.
 - Respaldos de PostgreSQL y retención de planes compartidos: definir antes del lanzamiento **[?]**.
 
@@ -273,3 +273,7 @@ Formato ligero: fecha, decisión, estado, motivo. Añadir al final; no reescribi
 | 2026-12-05 | Horarios complementarios: publicado vs. duración estimada vs. horario sugerido; sin horario sigue siendo recomendable; nunca horarios inventados; cierres conocidos considerados | [C] | Aprobado por el usuario; PROYECTO.md §6.3 |
 | 2026-12-05 | Eventos complementarios, no obligatorios; actualización diaria; sin boletos ni accesos; cartelera independiente pospuesta | [C] | Aprobado por el usuario; PROYECTO.md §6.5 |
 | 2026-12-05 | Pruebas con `bun:test`; Vitest solo con necesidad concreta | [C] | Ya en AGENTS.md; sustituye las menciones a Vitest de PROYECTO.md §8.1 y §12 y de la nota «Vitest y Zod se adoptan al iniciar la aplicación» |
+| 2026-12-05 | Precios: publicado, estimación específica, estimación por subcategoría o desconocido, con unidad de cobro; gastronomía con referencias propias por subcategoría a partir de muestras locales (presencial y delivery separados); recreación y cultura con precios específicos publicados; sin precios inventados | [C] | Aprobado por el usuario; PROYECTO.md §6.2. Sustituye «estimación por categoría» |
+| 2026-12-05 | Horarios opcionales, nunca asignados por categoría; eventos con fecha conocida y ubicación identificable, hora y precio opcionales | [C] | Aprobado por el usuario; PROYECTO.md §6.3 y §6.5 |
+| 2026-12-05 | Adquisición: datos abiertos, APIs gratuitas y scraping ligero de fuentes con reutilización permitida; sin convenios ni contacto con establecimientos; procedencia y fecha de comprobación; vigente/desactualizado/desconocido; sin scraping durante la generación de planes | [C] | Aprobado por el usuario; PROYECTO.md §7. Sustituye «acuerdos con recintos» (ROADMAP R2) |
+| 2026-12-05 | Actualización automatizada: eventos cada 24 h, precios específicos y horarios cada 30 días, frecuencias configurables por fuente, tarea programada centralizada y última información válida ante fallos | [C] | Aprobado por el usuario; PROYECTO.md §7.2. Sustituye «precios y horarios: frecuencia pendiente» y el scheduler por importador |

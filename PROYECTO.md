@@ -1,6 +1,6 @@
 # Plan B — Documento maestro del proyecto
 
-> Estado: preparación de datos y base de datos completadas; siguiente etapa: investigación de fuentes de precios, horarios y eventos (ver [docs/ROADMAP.md](docs/ROADMAP.md)) · Nombre técnico: `hangout-app` · Mercado inicial: Tampico, Ciudad Madero y Altamira, Tamaulipas, México.
+> Estado: preparación de datos y base de datos completadas; adquisición experimental de precios, horarios y eventos entregada, pendiente de aprobación (ver [docs/ROADMAP.md](docs/ROADMAP.md)) · Nombre técnico: `hangout-app` · Mercado inicial: Tampico, Ciudad Madero y Altamira, Tamaulipas, México.
 
 ## 1. Propósito del documento
 
@@ -43,15 +43,15 @@ No es un directorio exhaustivo de establecimientos, una alternativa a Google Map
 | Distancia | Radio máximo opcional; zona metropolitana como cobertura inicial |
 | Transporte | Automóvil, a pie o transporte público como dato opcional; mostrar distancias y tiempos aproximados |
 | Resultados | Actividades individuales y planes compuestos; cantidad dinámica, objetivo orientativo de 3–6 planes |
-| Alternativas | Cada actividad principal con alternativas compatibles cuando existan opciones razonables; cantidad y mecanismo de sustitución se definen en la etapa del generador ([§6.4](#64-diversidad-cantidad-y-alternativas)) |
+| Alternativas | Cada plan contempla actividades principales y alternativas compatibles ante imprevistos, según presupuesto, tiempo, ubicación y propósito; la incertidumbre se resuelve con alternativas, no con garantías de disponibilidad; cantidad y mecanismo de sustitución se definen en la etapa del generador ([§6.4](#64-diversidad-cantidad-y-alternativas)) |
 | Diversidad | Permitir actividades repetidas entre planes, evitar planes equivalentes |
-| Precios | Estrategia híbrida: publicado, estimado (por establecimiento o por categoría) o desconocido; desconocido nunca equivale a gratuito ([§6.2](#62-precios)) |
-| Horarios | Información complementaria y criterio de compatibilidad; su ausencia no impide recomendar ([§6.3](#63-tiempo-horarios-y-desplazamiento)) |
-| Eventos | Actividades complementarias que enriquecen los planes; nunca una dependencia obligatoria para generarlos ([§6.5](#65-eventos)) |
+| Precios | Estrategia híbrida: publicado, estimación específica, estimación por subcategoría o desconocido, con unidad de cobro; desconocido nunca equivale a gratuito ([§6.2](#62-precios)) |
+| Horarios | Opcionales; criterio de selección y priorización por compatibilidad; su ausencia no impide recomendar; nunca inventados ([§6.3](#63-tiempo-horarios-y-desplazamiento)) |
+| Eventos | Actividades complementarias que enriquecen los planes; nunca una dependencia obligatoria para generarlos; requieren fecha conocida y ubicación identificable ([§6.5](#65-eventos)) |
 | Agenda | Cartelera independiente de eventos **pospuesta** fuera del MVP (decisión del 2026-12-05) |
 | Interacción | Regenerar, reemplazar, bloquear actividades y compartir mediante enlace; el detalle se define en la etapa del generador |
 | IA | Complemento del algoritmo desde el MVP, no autoridad sobre hechos o cálculos; para extraer datos, solo cuando esté justificado |
-| Datos | Fuentes externas públicas o autorizadas, importaciones y mantenimiento interno mediante scripts; enriquecimiento progresivo ([§7](#7-datos-estrategia-y-fase-de-viabilidad)) |
+| Datos | Datos abiertos, APIs gratuitas compatibles y scraping ligero de fuentes públicas con reutilización permitida; sin convenios comerciales ni contacto con establecimientos; enriquecimiento progresivo y actualización automatizada por fuente ([§7](#7-datos-estrategia-y-fase-de-viabilidad)) |
 | Disponibilidad | Informativa; recomendaciones, no garantías; advertir cuando no esté verificada |
 | Cuentas | Sin registro de visitantes ni autenticación en MVP |
 | Negocio | Gratuito inicialmente; monetización futura posible |
@@ -111,12 +111,14 @@ Estrategia **híbrida** (aprobada el 2026-12-05). Se admiten, en este orden de p
 
 1. Precios publicados por fuentes identificables.
 2. Estimaciones específicas de un establecimiento cuando exista evidencia suficiente.
-3. Estimaciones generales por categoría cuando sean razonablemente confiables.
+3. Estimaciones por subcategoría cuando sean razonablemente confiables.
 4. Precio desconocido cuando no exista información suficiente.
+
+Prioridad por tipo de actividad (aprobada el 2026-12-05): en **gastronomía**, referencias propias por subcategoría respaldadas por muestras locales de precios, expresadas como un consumo de referencia consistente (por ejemplo, plato principal y bebida, combo individual, bebida y postre o porción individual) y distinguiendo consumo presencial y delivery; no se busca el precio individual de cada establecimiento gastronómico. En **actividades recreativas y culturales**, precios específicos publicados del establecimiento o la actividad. Todo precio indica su **unidad de cobro** (persona, entrada, partida, mesa, hora, grupo u otra) y sus condiciones conocidas. No inventar precios cuando no exista evidencia suficiente: se conservan como desconocidos.
 
 Distinguir siempre precio publicado, estimado y desconocido. Un precio desconocido **nunca** se interpreta como gratuito; la gratuidad debe estar respaldada por información razonablemente confiable. Usar rangos cuando sea posible en lugar de estimaciones con precisión artificial; no asignar precios específicos ficticios. Los precios sirven para evaluar la compatibilidad de actividades y alternativas con el presupuesto; no es necesario conocer el precio exacto de todo el catálogo. No implementar precios en tiempo real, monitoreo permanente de menús, procesamiento de pagos ni integraciones comerciales solo para mejorar la precisión.
 
-Pendientes de investigación: rangos definitivos, fuentes, mecanismos de adquisición, frecuencias de actualización y reglas de almacenamiento. Como punto de partida para esa investigación (no como decisión): modelar gratuito, por persona, por grupo, por hora, consumo estimado y rango, con unidad, moneda, mínimo, máximo, fuente, fecha de observación y confianza, y tarifas por edad cuando haya evidencia.
+Pendientes de aprobación tras la etapa de adquisición experimental: rangos por subcategoría, fuentes, mecanismos de adquisición y reglas de almacenamiento (frecuencias: [§7.2](#72-actualización)). Como punto de partida para esa investigación (no como decisión): modelar gratuito, por persona, por grupo, por hora, consumo estimado y rango, con unidad, moneda, mínimo, máximo, fuente, fecha de observación y confianza, y tarifas por edad cuando haya evidencia.
 
 Trabajar con centavos enteros o decimal exacto; no usar aritmética monetaria de punto flotante. El costo grupal debe considerar cantidad, unidad y duración. Incluir cargos obligatorios conocidos. No incluir transporte en el presupuesto de actividades en el MVP; advertir expresamente esta exclusión y no describir un plan de $0 como salida totalmente gratuita si el traslado pudiera costar dinero.
 
@@ -124,13 +126,13 @@ Regla conservadora propuesta: un plan se considera ajustado cuando la suma de m�
 
 ### 6.3 Tiempo, horarios y desplazamiento
 
-Los horarios de los establecimientos son información complementaria y un criterio de compatibilidad (aprobado el 2026-12-05). Distinguir tres conceptos:
+Los horarios de los establecimientos son **opcionales**: información complementaria y criterio de selección y priorización por compatibilidad horaria (aprobado el 2026-12-05). Distinguir tres conceptos:
 
 - **Horario publicado** del establecimiento: dato de una fuente.
 - **Duración estimada** de una actividad: sugerencia del planificador; puede estimarse con reglas generales por categoría.
 - **Horario sugerido** dentro de un plan: resultado del planificador.
 
-Con horario publicado: usarlo para priorizar actividades compatibles con el intervalo solicitado y evitar recomendaciones que contradigan horarios vigentes conocidos, sin presentarlo como garantía de apertura. Sin horario conocido: el establecimiento sigue siendo recomendable, se identifica la incertidumbre y puede recibir menor prioridad frente a opciones equivalentes con horario conocido. No inventar horarios de apertura o cierre mediante IA, estimaciones por categoría u otros mecanismos sin evidencia. Considerar los cierres temporales y permanentes conocidos. No se monitorean establecimientos en tiempo real.
+Con horario publicado: usarlo para priorizar actividades compatibles con el intervalo solicitado y evitar recomendaciones que contradigan horarios vigentes conocidos, sin presentarlo como garantía de apertura. Sin horario conocido: el establecimiento sigue siendo recomendable, se identifica la incertidumbre y puede recibir menor prioridad frente a opciones equivalentes con horario conocido. No inventar horarios de apertura o cierre mediante IA, ni asignarlos por categoría u otros mecanismos sin evidencia; la duración estimada de una actividad no es un horario de apertura. Considerar los cierres temporales y permanentes conocidos. No se monitorean establecimientos en tiempo real.
 
 El total del plan incluye duración de actividades, traslados entre ellas y margen razonable cuando sea necesario. Cuando se conozca el origen y se utilice para planificar, incluir el traslado inicial en la duración estimada e indicar si el regreso está excluido. Respetar horarios publicados conocidos, fechas de eventos e intervalos sin solapamiento; no afirmar compatibilidad horaria verificada cuando falte el horario.
 
@@ -153,15 +155,15 @@ Las alternativas forman parte de la propuesta de valor (aprobado el 2026-12-05).
 
 Los eventos son actividades complementarias que enriquecen y diversifican los planes; no son una dependencia obligatoria para generarlos (aprobado el 2026-12-05). Un plan puede combinar actividades permanentes y eventos temporales.
 
-- Exigir fecha conocida para recomendar un evento dentro de un plan fechado.
+- Exigir fecha conocida y ubicación identificable para recomendar un evento dentro de un plan fechado; la hora y el precio pueden ser desconocidos.
 - Excluir eventos finalizados y cancelaciones conocidas (y los agotados solo si la fuente lo publica; no se consulta disponibilidad de boletos).
 - Permitir eventos sin hora publicada, identificando la incertidumbre.
 - Aplicar la estrategia híbrida de precios ([§6.2](#62-precios)) sin inventar estimaciones poco confiables.
 - Permitir sustituir un evento por una actividad permanente compatible.
 - Priorizar fuentes estructuradas y reutilizables; usar IA para extraer información solo cuando esté justificado.
-- Actualización diaria, sin monitoreo en tiempo real. No verificar boletos ni gestionar accesos.
+- Actualización automatizada cada 24 horas, sin monitoreo en tiempo real. No verificar boletos ni gestionar accesos.
 
-Mostrar el evento con enlace oficial y aviso cuando no se conozca su disponibilidad. Distinguir fecha de publicación, fecha del evento y fecha de última comprobación; señalar que un plan compartido puede estar desactualizado. Nunca garantizar precios o entradas. Adquisición, actualización, almacenamiento y normalización de eventos: pendientes de la etapa de investigación.
+Mostrar el evento con enlace oficial y aviso cuando no se conozca su disponibilidad. Distinguir fecha de publicación, fecha del evento y fecha de última comprobación; señalar que un plan compartido puede estar desactualizado. Nunca garantizar precios o entradas. Adquisición experimental entregada ([§7](#7-datos-estrategia-y-fase-de-viabilidad)); almacenamiento y normalización definitivos: pendientes de aprobación.
 
 ### 6.6 Ejemplo conceptual
 
@@ -171,7 +173,15 @@ Presupuesto total de $1,500, dos personas, cinco horas: una alternativa puede co
 
 El principal riesgo del producto es la calidad, cobertura, actualidad y costo de los datos regionales. La existencia de una fuente nacional no demuestra cobertura local suficiente. Estado de lugares, licencias y catálogo: [docs/VIABILIDAD.md](docs/VIABILIDAD.md) y [docs/LICENCIAS.md](docs/LICENCIAS.md).
 
-**Enriquecimiento progresivo** (aprobado el 2026-12-05): no es necesario completar toda la información de todos los establecimientos antes del MVP. Priorizar fuentes estructuradas, con permisos de reutilización compatibles y suficientemente confiables; mecanismos de adquisición sencillos; actualización proporcional a la utilidad del dato; y aprovechar la información existente. La contratación de servicios comerciales o los mecanismos complejos de extracción deben justificarse antes. La investigación de fuentes de precios, horarios y eventos está pendiente; la tabla siguiente lista candidatas, no decisiones.
+**Enriquecimiento progresivo** (aprobado el 2026-12-05): no es necesario completar toda la información de todos los establecimientos antes del MVP ni perseguir cobertura completa. Reglas de adquisición (aprobadas el 2026-12-05):
+
+- Priorizar datos abiertos, APIs gratuitas compatibles y **scraping ligero** de fuentes públicas cuya reutilización esté permitida; preferir fuentes directas, recientes y confiables, y datos estructurados (JSON-LD, JSON, HTML) antes que navegadores automatizados o IA.
+- No depender de convenios comerciales ni contactar establecimientos.
+- Conservar procedencia (fuente y URL) y fecha de comprobación de cada dato, y diferenciar información **vigente**, **desactualizada** y **desconocida**.
+- No ejecutar scraping ni consultas a fuentes durante la generación de planes: el motor usa solo datos ya almacenados.
+- Infraestructura sencilla y proporcional al MVP. La contratación de servicios comerciales o los mecanismos complejos de extracción deben justificarse antes.
+
+La tabla siguiente es la lista inicial de candidatas; los resultados de su evaluación están en [docs/VIABILIDAD.md](docs/VIABILIDAD.md).
 
 | Fuente candidata | Uso | Evaluación pendiente |
 |---|---|---|
@@ -198,11 +208,11 @@ Filtrar los establecimientos del DENUE a categorías potencialmente útiles para
 
 ### 7.2 Actualización
 
-Eventos: una vez al día, sin monitoreo en tiempo real, con expiración basada en la fecha (aprobado; sustituye la propuesta inicial de 6–12 h y 1–3 h). Establecimientos: según disponibilidad de nuevas versiones de cada fuente. Precios y horarios: frecuencia proporcional a su utilidad, pendiente de investigación. Mostrar última comprobación. Usar cron o scheduler de despliegue con scripts independientes y evitar ejecuciones simultáneas del mismo importador.
+Actualización automatizada (aprobada el 2026-12-05): **eventos cada 24 horas**, sin monitoreo en tiempo real y con expiración basada en la fecha (sustituye la propuesta inicial de 6–12 h y 1–3 h); **precios específicos y horarios cada 30 días**; establecimientos según la disponibilidad de nuevas versiones de cada fuente. Las frecuencias son **configurables por fuente**. Una **tarea programada centralizada** (cron o scheduler del despliegue) determina qué fuentes corresponde actualizar y ejecuta sus scripts independientes, sin ejecuciones simultáneas del mismo script. Ante un fallo de extracción se **conserva la última información válida** y se registra el error; la información no comprobada dentro de su periodo pasa a desactualizada. Mostrar la fecha de última comprobación.
 
 ### 7.3 Prueba de concepto obligatoria
 
-Antes de construir toda la aplicación, obtener una muestra real de los tres municipios (lugares: completado; precios, horarios y eventos: siguiente etapa). Medir por municipio y categoría: lugares válidos, porcentaje con coordenadas, horarios y precios, eventos próximos, duplicados, antigüedad, costo y condiciones de uso. Probar escenarios de $0, $200, $500, $1,000 y $2,000 para distintos tamaños de grupo y duraciones.
+Antes de construir toda la aplicación, obtener una muestra real de los tres municipios (lugares: completado; precios, horarios y eventos: muestra experimental entregada, ver [VIABILIDAD.md §11](docs/VIABILIDAD.md#11-adquisición-experimental-de-precios-horarios-y-eventos-2026-12-05)). Medir por municipio y categoría: lugares válidos, porcentaje con coordenadas, horarios y precios, eventos próximos, duplicados, antigüedad, costo y condiciones de uso. Probar escenarios de $0, $200, $500, $1,000 y $2,000 para distintos tamaños de grupo y duraciones.
 
 Entregable: informe `docs/VIABILIDAD.md` con fuentes verificadas, muestra, métricas, limitaciones y recomendación de proveedores. No fijar cuotas ni costos sin comprobar documentación actual. Si no existe cobertura suficiente, reducir categorías o recurrir a mantenimiento interno antes de ampliar la arquitectura.
 
@@ -432,7 +442,7 @@ Mantener este documento como referencia de decisiones; enlazar secciones en luga
 
 ## 15. Pendientes y supuestos explícitos
 
-- Fuentes, permisos, costos, cobertura, rangos, frecuencias y almacenamiento de precios, horarios y eventos (siguiente etapa).
+- Fuentes, rangos por subcategoría y almacenamiento de precios, horarios y eventos (propuestas en [VIABILIDAD.md §11](docs/VIABILIDAD.md#11-adquisición-experimental-de-precios-horarios-y-eventos-2026-12-05), pendientes de aprobación; frecuencias ya aprobadas en [§7.2](#72-actualización)).
 - Cantidad de alternativas por actividad, mecanismo de sustitución y tratamiento del precio desconocido en planes con presupuesto (etapa del generador).
 - Proveedores definitivos de rutas, IA, mapas/teselas y hosting; límites operativos mensuales.
 - Nombre comercial, identidad visual y política final de retención de planes compartidos.

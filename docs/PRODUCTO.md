@@ -52,14 +52,15 @@ Las reglas completas están en [PROYECTO.md §6](../PROYECTO.md#6-reglas-de-nego
 |---|---|---|
 | Límite de presupuesto | Por persona × participantes = límite grupal | [C] |
 | Aritmética | Centavos enteros (`amountMinor`); nunca punto flotante | [C] |
-| Precios | Híbrido: publicado > estimado por establecimiento > estimado por categoría > desconocido; siempre se distingue cuál es; rangos mejor que precisión artificial | [C] |
-| Fuentes, rangos, frecuencia y almacenamiento de precios | Pendientes de investigación | [?] |
+| Precios | Híbrido: publicado > estimación específica > estimación por subcategoría > desconocido; siempre se distingue cuál es, con unidad de cobro (persona, entrada, partida, mesa, hora, grupo…); rangos mejor que precisión artificial. Gastronomía: consumo de referencia por subcategoría con muestras locales (presencial y delivery por separado). Recreación y cultura: precios específicos publicados | [C] |
+| Frecuencia de actualización | Eventos cada 24 h; precios específicos y horarios cada 30 días; configurable por fuente; última información válida ante fallos; datos vigentes, desactualizados o desconocidos | [C] |
+| Fuentes, rangos por subcategoría y almacenamiento de precios | Pendientes de la adquisición experimental | [?] |
 | Plan ajustado | Suma de **máximos** estimados ≤ presupuesto | [P] regla conservadora |
 | Solo cabe el mínimo | Se muestra aparte como «puede exceder el presupuesto», no como plan validado | [P] |
 | Precio desconocido | Nunca equivale a gratuito | [C] |
 | Precio desconocido en planes con presupuesto | Excluir, menor prioridad o aviso: se decide en la etapa del generador (sustituye «excluida del generador; visible en agenda») | [?] |
 | Presupuesto $0 | Solo actividades con gratuidad respaldada; advertir que el traslado puede costar | [C] |
-| Horarios | Publicado → priorizar compatibles y no contradecirlo, sin garantizar apertura. Desconocido → recomendable con incertidumbre y posible menor prioridad. Nunca inventados (ni por IA ni por categoría) | [C] |
+| Horarios | Opcionales. Publicado → priorizar compatibles y no contradecirlo, sin garantizar apertura. Desconocido → recomendable con incertidumbre y posible menor prioridad. Nunca inventados (ni por IA ni por categoría) | [C] |
 | Duración de actividad | Estimable por reglas de categoría (sugerencia del planificador, no dato del lugar) | [C] |
 | Cierres conocidos | Temporales y permanentes se consideran; sin monitoreo en tiempo real | [C] |
 | Alternativas | Por actividad principal cuando existan opciones razonables; pueden ser de otra categoría con propósito equivalente; nunca inventadas ni incompatibles | [C] |
@@ -69,7 +70,7 @@ Las reglas completas están en [PROYECTO.md §6](../PROYECTO.md#6-reglas-de-nego
 | Duración omitida | Planes razonables dentro del mismo día, duración visible | [C] |
 | Distancias | Haversine solo para prefiltrar; rutas solo para candidatos relevantes; sin transporte público fiable → decirlo | [C] |
 | Diversidad | Objetivo 3–6 planes, no cuota; actividades repetidas permitidas, duplicados exactos y reordenamientos no | [C] |
-| Eventos | Complementarios, no obligatorios. Fecha conocida para entrar en un plan fechado; sin hora publicada → permitido con aviso; nunca finalizados ni cancelados conocidos; sustituibles por una actividad permanente; actualización diaria; sin verificar boletos | [C] |
+| Eventos | Complementarios, no obligatorios; combinables con actividades permanentes. Fecha conocida y ubicación identificable para entrar en un plan fechado; sin hora o sin precio publicados → permitido con aviso; nunca finalizados ni cancelados conocidos; sustituibles por una actividad permanente; actualización cada 24 h; sin verificar boletos | [C] |
 | IA | Incluida desde el MVP como complemento, sujeta a validación técnica y económica en fase 0. Solo propone secuencias de IDs existentes y textos; nunca precios, horarios ni disponibilidad | [C] |
 | Datos recopilados (incl. por IA) | Toda información lleva fuente identificable y fecha de consulta | [C] |
 

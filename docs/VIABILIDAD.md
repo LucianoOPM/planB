@@ -1,6 +1,6 @@
 # Viabilidad de fuentes de datos (fase 0)
 
-> **Estado (2026-12-05):** pasos 1 (revisión documental), 2 (descarga de datos base) y 3 (normalización, deduplicación y consolidación de lugares) completados. Siguiente: investigación de fuentes de precios, horarios y eventos ([ROADMAP.md §0](ROADMAP.md#0-estado-actual-2026-12-05)), con los criterios de [PROYECTO.md §6–§7](../PROYECTO.md#62-precios). Lo que no se ha medido figura como *hipótesis* o «no verificado». No es asesoría legal; las conclusiones sobre términos requieren revisión jurídica antes del lanzamiento.
+> **Estado (2026-12-05):** pasos 1 (revisión documental), 2 (descarga de datos base) y 3 (normalización, deduplicación y consolidación de lugares) completados. Paso 4 (adquisición experimental de precios, horarios y eventos): entregado, pendiente de aprobación; resultados en [§11](#11-adquisición-experimental-de-precios-horarios-y-eventos-2026-12-05), con los criterios de [PROYECTO.md §6–§7](../PROYECTO.md#62-precios). Lo que no se ha medido figura como *hipótesis* o «no verificado». No es asesoría legal; las conclusiones sobre términos requieren revisión jurídica antes del lanzamiento.
 
 Base: [PROYECTO.md §7](../PROYECTO.md#7-datos-estrategia-y-fase-de-viabilidad).
 
@@ -8,7 +8,7 @@ Base: [PROYECTO.md §7](../PROYECTO.md#7-datos-estrategia-y-fase-de-viabilidad).
 
 ¿Podemos construir y mantener un catálogo regional suficientemente confiable mediante procesos **mayoritariamente automatizados**? La captura manual solo se usa en fase 0 como referencia y en operación como mecanismo auxiliar. «Suficiente» se mide por la capacidad de generar planes útiles con alternativas, no por cobertura exhaustiva ni por el porcentaje de campos completos; el enriquecimiento es progresivo ([PROYECTO.md §7](../PROYECTO.md#7-datos-estrategia-y-fase-de-viabilidad)).
 
-Orden de preferencia de mecanismos: 1) bases abiertas descargables, 2) APIs externas, 3) carteleras oficiales y fuentes públicas autorizadas, 4) IA con búsqueda web y extracción estructurada.
+Orden de preferencia de mecanismos (actualizado el 2026-12-05): 1) bases abiertas descargables, 2) APIs gratuitas compatibles, 3) scraping ligero de fuentes públicas oficiales cuya reutilización esté permitida (JSON-LD, JSON o HTML antes que navegadores automatizados), 4) IA con búsqueda web y extracción estructurada, solo si se justifica. Sin convenios comerciales ni contacto con establecimientos.
 
 ## 2. Zona y objetivos de investigación
 
@@ -248,7 +248,7 @@ Lectura: con DENUE, SIC, OSM, Ticketmaster y Haiku 5.5 (recopilación y combinac
 
 2. **Descarga de datos base** (cerrada el 2026-12-05; Datos Abiertos Tamaulipas queda como fuente complementaria pendiente de descarga manual y no bloquea el avance): DENUE, SIC, OSM, Overture y Marco Geoestadístico en `data/raw/`; estado y verificación en §10.
 3. Definición de categorías y campos con los criterios de [PRODUCTO.md §3.2](PRODUCTO.md#32-clasificación-del-catálogo-y-criterios-de-selección); limpieza, normalización, recorte por municipio, deduplicación y consolidación (completado el 2026-12-05).
-4. Investigación de fuentes de precios, horarios y eventos (siguiente etapa, sin iniciar): fuentes estructuradas y reutilizables primero; pruebas con claves (Ticketmaster, OpenRouteService, Anthropic, FSQ OS Places, agendas del ITCA) solo si se aprueban y aportan a los planes.
+4. Adquisición experimental de precios, horarios y eventos (entregada el 2026-12-05, pendiente de aprobación; [§11](#11-adquisición-experimental-de-precios-horarios-y-eventos-2026-12-05)): fuentes estructuradas y reutilizables primero; pruebas con claves (Ticketmaster, OpenRouteService, Anthropic, FSQ OS Places) solo si se aprueban, porque requieren crear cuentas.
 5. Escenarios de presupuesto, grupo y duración (requieren el motor: fase 3).
 6. Informe final y decisión de proveedores.
 
@@ -269,3 +269,155 @@ Notas de la preparación (2026-12-03):
 - `denue_28_csv.zip` respondió como ZIP válido (14,637,360 bytes). El archivo nacional por sector `denue_00_72_csv.zip` no existe con ese nombre (devuelve HTML).
 - Los archivos del SIC con prefijo `28_` (no documentado en la página) contienen solo Tamaulipas; los de prefijo `0_` son nacionales.
 - La consulta de Overpass encontró las relaciones de los tres municipios por `INEGI:MUNID` y un conteo previo de 111 (Tampico), 39 (Ciudad Madero) y 85 (Altamira) elementos.
+
+## 11. Adquisición experimental de precios, horarios y eventos (2026-12-05)
+
+Paso 4, con los criterios de [PROYECTO.md §6–§7](../PROYECTO.md#62-precios). Experimental: sin tocar PostgreSQL, importadores ni catálogo. Scripts en [research/enriquecimiento/](../research/enriquecimiento/) y resultados en `research/samples/enriquecimiento/` (no versionado). Cada resultado lleva `lugar_id`, valor original y normalizado, fuente y URL, fecha de obtención y de comprobación, unidad de cobro, tipo de precio y limitaciones. Montos en centavos enteros; horarios en sintaxis `opening_hours`; fechas en `America/Monterrey`. **Real** = leído en la fuente; **propuesta** = cálculo o criterio pendiente de aprobación.
+
+### 11.1 Fuentes evaluadas
+
+| Fuente | Dato | Mecanismo | Condiciones | Resultado | Decisión |
+|---|---|---|---|---|---|
+| All The Places (run 2026-11-28) | Horarios de cadenas | GeoJSON por spider (descarga parcial, sin el ZIP de 3.4 GB) | CC0 | 45 spiders consultados; 1,017 elementos en la zona, 30 de giros de Plan B, 27 con horario | **Aceptada** para cadenas. Sin spiders de KFC, Little Caesars, Starbucks, Carl's Jr., Cinépolis, Subway MX, Vips, Sanborns ni Toks; un Liverpool con dirección de Cabo San Lucas |
+| SIC, fichas (`ficha.php`) | Horarios y costos de cultura | HTML ligero (sección «Horarios y costos») | Uso libre citando la fuente; robots solo bloquea `/_et` | 57 fichas de la zona, 25 con horario (5 museos, 18 bibliotecas, zona arqueológica), 4 con precio | **Aceptada**. Fichas modificadas entre 2022 y 2026: verificar vigencia |
+| Sitios oficiales (Altama, MATT, Turibus) | Horarios y tarifas | Revisión manual de HTML | Sin términos que lo prohíban; robots permite | Ver §11.2–§11.3 | **Aceptada** caso por caso |
+| OlaClick (`*.ola.click`) y menús propios | Precios de menú | JSON-LD schema.org `Menu`, o importes en el HTML | Sin términos visibles | Ver §11.4 | **Aceptada** para muestras agregadas |
+| Plick | Precios de menú | Aplicación de una sola página; su API privada no se usa | Sin términos visibles | Sin datos estáticos | Descartada (requeriría navegador o API privada) |
+| Uff un Menú, Más Pedidos | Precios de menú | — | Sus términos reclaman la propiedad del contenido | No consultadas | **Descartadas** |
+| Agregadores de delivery (Rappi, Uber Eats, DiDi) | Precios | — | No evaluados | No consultados | Fuera de esta etapa |
+| Sitios de cadenas (KFC, McDonald's, Burger King, Domino's, Starbucks, Little Caesars, Dairy Queen, Carl's Jr.) | Precios nacionales | HTML | — | Aplicaciones de una sola página o 403/404; KFC publica promociones dentro del estado de Next.js, McDonald's 3 elementos en JSON-LD | Descartados como fuente sistemática; precios nacionales, no locales |
+| Cinépolis, Cinemex, Cinebox | Precios de cine | — | — | Cinépolis 403; Cinemex y Cinebox sin precios estáticos | Descartados; precio de cine sigue desconocido |
+| Recórcholis | Precios | HTML | — | No publica precios | Sin datos |
+| Portales municipales con WordPress REST (Tampico, Ciudad Madero) | Eventos | `/wp-json/wp/v2/posts` | Tampico declara `Content-Signal: use=reference, ai-train=no` | 0 eventos futuros el 2026-12-05; los anuncios llegan con 0–7 días de antelación (15 comunicados con fechas posteriores a su publicación entre octubre y noviembre) | **Aceptada** como fuente diaria de baja cobertura |
+| Cartelera del Espacio Cultural Metropolitano (PDF enlazado desde su linktr.ee oficial) | Eventos | PDF de imágenes; transcripción manual | Difusión pública sin licencia declarada; solo datos factuales con enlace | 16 eventos de diciembre (14 vigentes) | **Aceptada** con revisión manual (automatizarla exigiría OCR, no autorizado) |
+| tamaulipas.gob.mx (cultura y datos abiertos) | Eventos y atractivos | — | Protección anti-bots (ShieldSquare); no se elude | Sin acceso | Pendiente de descarga manual |
+| ITCA, INAH | Eventos, horarios | — | — | Sin respuesta / error 502 | Reintentar en otra fecha |
+| México es Cultura | Eventos | — | — | Tamaulipas no aparece en su selector | Descartada |
+| Ticketmaster Discovery | Eventos | API con clave | Requiere cuenta | No consultada (cuentas no autorizadas) | Pendiente de autorización |
+| Prensa y blogs | Precios (tranvía, lanchas) | — | Terceros, no fuente directa | Solo referencias indirectas | Descartados |
+
+### 11.2 Horarios (real)
+
+- **ATP**: 25 coincidencias confiables (≤150 m y similitud ≥0.6) y 5 probables, restringidas a giros compatibles por spider. **22 horarios incorporables, 19 de lugares recomendables** (Burger King, Domino's, Dairy Queen, McDonald's y Liverpool), tras descartar un Liverpool con código postal de Cabo San Lucas; las 5 probables requieren revisión.
+- **SIC**: 25 horarios completos convertidos a `opening_hours`; de lugares recomendables: 5 museos y la zona arqueológica Las Flores.
+- **Sitios oficiales**: Altama City Center `Mo-Su 11:00-21:00` (restaurantes hasta 24:00); MATT `Tu-Su 10:00-18:00` (coincide con el SIC); Turibus `Tu-Su 11:00-19:00` (sin lugar en el catálogo).
+- Ningún horario se asignó por categoría; lo no interpretable queda en `null`.
+
+### 11.3 Precios específicos de recreación y cultura (real)
+
+| Lugar | Precio publicado | Unidad y condición | Fuente |
+|---|---|---|---|
+| MATT | $80 general · $20 niños | persona | SIC |
+| Barco Museo del Niño | $40 mayores de 12 · $20 de 3 a 12 · gratis menores de 3 | persona | SIC |
+| Museo de la Cultura Huasteca | $80 general; gratuidad con credencial y domingos (condiciones sin estructurar) | persona | SIC |
+| Museo de Geología | Entrada libre | persona | SIC |
+| Turibus Circuito Tampico | $130 adulto · $110 adulto local · $75 niño de 3 a 11 o INAPAM · $80 por persona en grupo de 10 | persona | Sitio oficial |
+
+Cines, boliches, billares, arcades y parques de diversiones: sin precio publicado accesible; quedan como **desconocido**, sin estimación (no hay muestra suficiente para una razonable).
+
+### 11.4 Gastronomía: muestras y referencias por subcategoría
+
+Extracción con límite de 10 minutos por ejecución (los sitios caídos no se reintentan): 317 URLs propias de 420 lugares gastronómicos no pendientes; 109 con error o fuera de servicio (incluidos 4 menús de OlaClick dados de baja), 16 bloqueadas por robots.txt y 40 con importes.
+
+- **Muestras aptas (real, JSON-LD)**: 6 menús de establecimientos independientes, todos de pedido en línea salvo uno con canal no especificado. Consumo de referencia por persona calculado con la mediana de cada tipo de elemento del menú (método **propuesto**):
+
+  | Establecimiento | Subcategoría | Canal | Consumo de referencia | Estimación |
+  |---|---|---|---|---|
+  | Heroes and Villains | comida_rapida | pedido en línea (OlaClick) | 1 principal + 1 bebida | $187 |
+  | Ribbs Hot Dogs | comida_rapida | no especificado (menú digital) | 1 principal + 1 bebida | $147 |
+  | Karuna | restaurante | pedido en línea (OlaClick) | 1 principal + 1 bebida | $175 |
+  | Tacontodo | restaurante | pedido en línea (sitio propio) | 1 principal + 1 bebida | $161 |
+  | Caribbean Crab | mariscos | pedido en línea (OlaClick) | 1 principal + 1 bebida | $220 |
+  | Tacos Orientales Las Haciendas | tacos_antojitos | pedido en línea (OlaClick) | 1 principal + 1 bebida | $85 |
+
+  Peccato Rosso (OlaClick) no es apta: su menú no publica bebidas. Estas cifras sirven como **estimación específica** candidata de cada establecimiento (precios de pedido en línea, que pueden diferir del consumo presencial), no como referencia de su subcategoría.
+- **Muestras no aptas**: 33 páginas con importes en texto libre. La revisión mostró promociones, montos mínimos de envío, precios de catering, HTML binario mal decodificado y textos ajenos al menú (p. ej. cuotas de un grupo scout); quedan como `requiere_revision_manual` y no entran en ningún rango. Sitios de cadenas: precios nacionales o promociones, no menús locales.
+- **Referencias por subcategoría**: ninguna subcategoría alcanza la muestra mínima propuesta de 5 establecimientos por canal. Por tanto **no se propone ningún rango**, y las ocho subcategorías (restaurante, tacos_antojitos, comida_rapida, mariscos, cafeteria_neveria, heladeria, bar y antro) quedan con evidencia insuficiente. Cafetería, heladería, bar y antro no tienen ninguna muestra apta. No hay muestras de consumo presencial distinguibles.
+- **Para completar la evidencia** [P]: transcribir a mano menús publicados por los propios establecimientos (fotos de carta en su sitio, menús QR), con consumo presencial y delivery por separado, hasta reunir ≥5 por subcategoría y canal. Los agregadores de delivery siguen sin evaluar.
+
+### 11.5 Eventos (real)
+
+- Cartelera METRO de diciembre: 16 eventos, 14 vigentes al 2026-12-05 (2 finalizados el 3 de diciembre), todos con fecha y recinto enlazado al catálogo; 13 con hora; precio: 5 gratuitos publicados y el resto desconocido.
+- Portales municipales: sin eventos futuros publicados el día de la medición; su antelación (0–7 días) obliga a consultarlos a diario, como ya prevé la frecuencia de 24 h.
+- Ninguna fuente pública revisada publica una cartelera estructurada de la zona; la cobertura de eventos dependerá de pocas fuentes y de revisión manual. Ningún evento depende de boletaje o reservación.
+
+### 11.6 Cobertura (real, sobre 7,284 lugares recomendables)
+
+Solo valores incorporables (coincidencia confiable o por identificador, lugar del catálogo, dato vigente). Archivo: `cobertura/cobertura.json`, que incluye el desglose por subcategoría.
+
+| Dato | Recomendables con el dato | Fuentes (recomendables) |
+|---|---|---|
+| Horario | 26 (0.36 %) | ATP 19 · SIC 6 · sitio oficial 2 (MATT coincide con el SIC) |
+| Precio específico publicado | 4 (museos) | SIC 4 (Turibus no tiene lugar en el catálogo) |
+| Evento vigente | 2 recintos, 14 eventos | Cartelera METRO |
+| Muestra de menú apta | 8 registros (6 menús) | JSON-LD |
+
+| Categoría | Recomendables | Horario | Precio específico | Evento | Menú |
+|---|---|---|---|---|---|
+| comida | 5,920 | 14 | 0 | 0 | 8 |
+| cafe_postres | 707 | 5 | 0 | 0 | 0 |
+| vida_nocturna | 332 | 0 | 0 | 0 | 0 |
+| aire_libre | 142 | 0 | 0 | 0 | 0 |
+| compras | 70 | 1 | 0 | 0 | 0 |
+| entretenimiento | 56 | 0 | 0 | 0 | 0 |
+| cultura | 46 | 5 | 4 | 2 | 0 |
+| patrimonio | 11 | 1 | 0 | 0 | 0 |
+
+| Municipio | Recomendables | Horario | Precio específico | Evento | Menú |
+|---|---|---|---|---|---|
+| Tampico | 3,660 | 20 | 3 | 2 | 6 |
+| Ciudad Madero | 2,026 | 3 | 1 | 0 | 1 |
+| Altamira | 1,598 | 3 | 0 | 0 | 1 |
+
+Conclusión: el enriquecimiento automático alcanza cadenas y cultura institucional; entretenimiento, vida nocturna y aire libre no tienen horarios ni precios en fuentes accesibles. Esto confirma que el producto debe funcionar con la incertidumbre visible ([PROYECTO.md §6](../PROYECTO.md#62-precios)).
+
+**Automatización y permisos por fuente** (`consolidado/fuentes.json`):
+
+| Fuente | Automatizable | Permiso de reutilización |
+|---|---|---|
+| All The Places | Sí (GeoJSON estable) | **Confirmado** (CC0) |
+| SIC, fichas | Parcial (texto libre en «Horarios y costos») | **Confirmado** (uso libre citando la fuente) |
+| Menús con JSON-LD (OlaClick y sitios propios) | Sí | Sin confirmar (sin términos visibles) |
+| Menús en texto libre | Parcial; requiere revisión manual | Sin confirmar |
+| Sitios oficiales (Altama, MATT, Turibus) | Parcial (HTML propio de cada sitio) | Sin confirmar |
+| Portales municipales (WordPress REST) | Parcial (API estable, fechas en texto libre) | Sin confirmar; Tampico declara `use=reference` |
+| Cartelera METRO (PDF de imágenes) | No: manual | Sin confirmar |
+
+### 11.7 Calidad del catálogo (reporte, sin corregir)
+
+[calidad.ts](../research/enriquecimiento/calidad.ts) revisa 2,558 lugares de entretenimiento, cultura, patrimonio, aire libre, centros comerciales y mercados. Las reglas por nombre requieren revisión humana.
+
+- **146 clasificaciones dudosas**, entre ellas: «cine» con Bolsas Plásticas de Tampico, Cemex y un laboratorio universitario; «museo» con Tamales Plaza, Secretaría de Turismo y un archivo histórico; «centro_comercial» con Oxxo, HEB, ISUZU, una congeladora y Muebles Liverpool; «mercado» con Telcel; «marina_muelle» con terminales industriales (Protamsa, Termimar, Puerto Altamira); «arcade» con Pronósticos y tragamonedas (apuestas); «area_natural» con una pastelería, una capilla, albercas, ranchos y lugares nombrados en Veracruz o SLP con coordenadas en la zona; «parque_diversiones» con Six Flags México y salones de fiestas; «sitio_historico» con ~40 ejidos, fraccionamientos y torres; «monumento» con lápidas. Corrección sugerida en cada registro.
+- **172 grupos de duplicados probables** (≤300 m y nombres similares): Cinépolis Altama ×4, Museo de la Ciudad ×3, Espacio Cultural Metropolitano ×3, Antigua Aduana ×2, Recórcholis ×2, Incrediboul/Increibowl, parques y playas repetidos. Algunos son falsos positivos (p. ej. «Campo Villa Hermosa 1» y «2»).
+- **Sitios web ajenos**: Cine Olimpia enlazado a una nota de prensa; otro registro a un dominio sospechoso.
+- 434 lugares recomendables están afectados por algún hallazgo.
+
+### 11.8 Desviaciones de implementación (reporte, sin corregir el código)
+
+| # | Desviación | Decisión afectada | Sugerencia [P] |
+|---|---|---|---|
+| D1 | El esquema no tiene dónde guardar horarios, precios, unidad de cobro, tipo de precio, cierre conocido, marca ni fecha de comprobación por dato (hallazgo F1 de [ROADMAP §5](ROADMAP.md#5-auditoría-de-alcance-2026-12-05)); ARQUITECTURA §3 ya describe referencias de precio que no existen | PROYECTO.md §6.2, §6.3, §7 | Tablas propias de enriquecimiento en la etapa que las necesite, sin tocar las del catálogo |
+| D2 | `db:import --reconstruir` borra y recrea el catálogo: un enriquecimiento guardado con FK a `places` se perdería | §7.2 «conservar la última información válida» | El enriquecimiento debe sobrevivir a una recarga del catálogo |
+| D3 | El id `lugar-…` es el hash del registro ancla: si una nueva consolidación cambia el ancla, el id cambia y el enriquecimiento queda huérfano | §7 procedencia | Enlazar el enriquecimiento por `place_sources.record_id` (estable por fuente) o mantener una tabla de correspondencias |
+| D4 | `data_sources` no tiene frecuencia de actualización ni estado de la última ejecución | §7.2 frecuencias configurables por fuente | Columnas de frecuencia y última ejecución cuando exista la tarea programada |
+| D5 | `horario_fuente` solo guarda el texto de OSM (2.2 %) | §6.3 | Sin cambio urgente: los horarios nuevos vendrán de otras fuentes |
+
+### 11.9 Recomendaciones de almacenamiento y actualización [P]
+
+- Una tabla de valores enriquecidos por lugar (horario o precio), con fuente, URL, valor original y normalizado, unidad de cobro, tipo de precio, fechas de obtención y comprobación y vigencia calculada (vigente, desactualizada, desconocida). La IA y el motor solo leen esta tabla; nunca consultan fuentes.
+- Eventos en su propia tabla, con fecha, lugar del catálogo o ubicación identificable, hora y precio opcionales, fuente y estado (vigente, finalizado, cancelado conocido).
+- Referencias gastronómicas por subcategoría como datos versionados (migración de datos de referencia o archivo revisado), no calculadas en caliente: su muestra cambia poco y requiere revisión.
+- Un script por fuente (ATP, SIC, sitios oficiales, menús, portales municipales) invocado por la tarea programada única según la frecuencia de cada fuente; ante error, conservar el último valor y marcarlo desactualizado cuando venza su frecuencia.
+- Revisión manual explícita para fuentes sin estructura (carteleras en PDF), registrada como tal en la procedencia.
+
+### 11.10 Limitaciones y permisos
+
+- Ningún sitio revisado autoriza ni prohíbe expresamente el acceso automatizado; se respetaron robots.txt, una petición por segundo y caché local. La conclusión sobre términos no es asesoría legal.
+- No se crearon cuentas, no se usaron APIs privadas, navegadores automatizados, OCR ni IA de extracción, y no se contactó a ningún establecimiento.
+- Coincidencias de ATP por distancia y nombre: las «probables» no se cuentan como horarios nuevos.
+- Precios de cadenas: nacionales, sin garantía de que apliquen en la zona.
+- La revisión visual de la cartelera en PDF puede contener errores de lectura; lo ilegible quedó como desconocido.
+
+### 11.11 Scripts
+
+Desde la raíz, con Bun y en este orden: `atp.ts`, `sic_fichas.ts`, `menus.ts` (límite `MENUS_MINUTOS`, 10 por omisión), `eventos.ts` y `eventos_anticipacion.ts` (requieren red; caché en `research/samples/enriquecimiento/cache/`); después `recreativos.ts`, `eventos_curados.ts`, `referencias.ts`, `consolidar.ts`, `calidad.ts` y `cobertura.ts` (sin red). `bash research/enriquecimiento/empaquetar.sh` genera el ZIP de entrega. Índice en [research/enriquecimiento/LEEME.md](../research/enriquecimiento/LEEME.md). Pruebas: `bun test research/enriquecimiento`.
