@@ -27,12 +27,14 @@ Revisión del 2026-12-05, sobre los archivos versionados y todo el historial de 
 | 16 eventos de la cartelera de diciembre del Espacio Cultural Metropolitano (título, fecha, hora, recinto, precio si se publica) | `research/enriquecimiento/eventos_curados.ts` | Cartelera publicada por el recinto (enlace oficial en el archivo); sin licencia declarada. Solo datos factuales transcritos, sin imágenes ni textos de la cartelera |
 | Consumo de referencia calculado para 6 establecimientos | `docs/VIABILIDAD.md` §11.4 | Cálculo propio a partir de menús publicados; no se versiona ningún menú ni lista de platillos |
 | Conteos de horarios de cadenas | `docs/VIABILIDAD.md` §11 | All The Places (CC0-1.0); no se versiona ningún dato suyo |
+| Límites de Tampico, Ciudad Madero y Altamira, reproyectados a WGS84, y la línea de costa derivada de ellos (añadido el 2026-12-06) | `src/features/plan/dominio/municipios.json` | INEGI, Marco Geoestadístico (Términos de Libre Uso, según los metadatos del producto) |
 
 El enriquecimiento normalizado (`data/enrichment/`) y las cachés de la investigación (`research/samples/`) no se versionan. Las pruebas (`tests/`) usan solo datos sintéticos. El texto de las licencias y la información de los proveedores pertenecen a sus autores; este repositorio no les aplica ninguna licencia propia.
 
 ### Atribución
 
 - Fuente: INEGI, Directorio Estadístico Nacional de Unidades Económicas (DENUE), edición 11/2026, consultada el 2026-12-05. Datos transformados (normalizados, deduplicados y clasificados); el INEGI no respalda este proyecto ni sus resultados. [Términos de Libre Uso de la Información del INEGI](https://www.inegi.org.mx/inegi/terminos.html).
+- Fuente: INEGI, Marco Geoestadístico, Encuesta Intercensal 2025 (edición 2026), Tamaulipas, consultado el 2026-12-05. Datos transformados (reproyectados, recortados a tres municipios y redondeados); el INEGI no respalda este proyecto y advierte que este producto no es fuente oficial de la división político-administrativa. [Términos de Libre Uso de la Información del INEGI](https://www.inegi.org.mx/inegi/terminos.html).
 - Fuente: Sistema de Información Cultural, Secretaría de Cultura (directorios de Tamaulipas y fichas de los lugares), consultado el 2026-12-05. [Uso de los datos del SIC](https://sic.cultura.gob.mx/datos.php).
 - © OpenStreetMap contributors, disponible bajo la [Open Database License (ODbL) 1.0](https://opendatacommons.org/licenses/odbl/1-0/); <https://www.openstreetmap.org/copyright>. Extracto de la consulta Overpass del 2026-12-05.
 - Overture Maps Foundation, Places, versión 2026-11-18.0; datos de Meta y Microsoft bajo la [Community Data License Agreement – Permissive 2.0](https://cdla.dev/permissive-2-0/). El texto completo de la licencia se incluye en [licencias/CDLA-Permissive-2.0.txt](licencias/CDLA-Permissive-2.0.txt), como exige su §2.1 al compartir datos.

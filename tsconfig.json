@@ -24,7 +24,8 @@
       "@deduplicar/*": ["./scripts/deduplicar/*"],
       "@enriquecer/*": ["./scripts/enriquecer/*"],
       "@importacion/*": ["./scripts/db/*"],
-      "@normalizar/*": ["./scripts/normalizar/*"]
+      "@normalizar/*": ["./scripts/normalizar/*"],
+      "@plan/*": ["./src/features/plan/*"]
     }
   },
   "include": [".astro/types.d.ts", "src", "scripts", "tests", "drizzle.config.ts"]

@@ -17,7 +17,7 @@ Este documento es la fuente de verdad del **estado**, las **fases de implementac
 | Implementación del enriquecimiento, fase 2: protección de identificadores y asociaciones | **Cerrada y aprobada** (2026-12-05). Catálogo corregido de la fase 1 importado en la base de desarrollo |
 | Implementación del enriquecimiento, fases 3 a 5 y 7: almacenamiento, normalización e importación manual de horarios y precios | **Cerradas técnicamente** (2026-12-05); sin cobertura ampliada, sin eventos, sin referencias económicas validadas y sin tarea programada. Resultados en [VIABILIDAD.md §14](VIABILIDAD.md#14-fases-3-a-5-almacenamiento-normalización-e-importación-del-enriquecimiento-2026-12-05); pendientes en [§0.3](#03-pendientes-del-enriquecimiento) |
 | Planificación funcional, técnica y visual del MVP | **Aprobada y consolidada en la documentación** (2026-12-06): [PROYECTO.md](../PROYECTO.md), [PRODUCTO.md](PRODUCTO.md), [ARQUITECTURA.md](ARQUITECTURA.md) y [DESIGN.md](DESIGN.md). La parte de la prueba técnica de compatibilidad (desechable, ya eliminada) está registrada en [ARQUITECTURA §2.2](ARQUITECTURA.md#22-runtime-dependencias-y-despliegue-c) |
-| Implementación del MVP | **En curso.** [F1](#f1-fundaciones-de-la-aplicación) implementada y verificada (2026-12-06). No existen planificador, Actions ni motor de recomendaciones; F2 requiere la aprobación del usuario |
+| Implementación del MVP | **En curso.** [F1](#f1-fundaciones-de-la-aplicación) y [F2](#f2-cobertura-geográfica-y-acceso-a-datos) implementadas y verificadas (2026-12-06). No existen planificador, Actions ni motor de recomendaciones; F3 requiere la aprobación del usuario |
 
 Las fases del enriquecimiento ([§0.2](#02-plan-de-implementación-del-enriquecimiento)) están aprobadas como planificación y se ejecutan una a una, con aprobación entre fases; **no se retoman** mientras no exista una necesidad concreta del MVP. La base de datos queda lista para comenzar el desarrollo funcional (los pendientes de [§0.3](#03-pendientes-del-enriquecimiento) no lo bloquean). Criterios: [PROYECTO.md §6.2, §6.3, §6.5 y §7](../PROYECTO.md#62-precios); frecuencias: [PROYECTO.md §7.2](../PROYECTO.md#72-actualización).
 
@@ -78,7 +78,7 @@ Medidas con consultas de solo lectura sobre la base `hangout`; sirven para dimen
 - **Horarios: 42 observaciones**, concentradas en cultura (24 de los 37 lugares recomendables de esa categoría) y 13 lugares de comida; casi nada en el resto.
 - **Gratuidad de espacios públicos:** la base no guarda `fee` ni `access` de OSM; en el archivo normalizado solo 3 de 164 lugares recomendables tienen `access=yes` y ninguno `fee`. No hay evidencia individual de gratuidad en parques, plazas ni playas. Candidatos a «Sin costo previsto» según el tipo de espacio: en OSM, 126 parques y plazas, 3 playas, 14 monumentos y 13 áreas naturales; en Overture, 104 parques recomendables.
 - Contacto de los lugares recomendables de comida: sitio web 514 de 5,921; teléfono 4,284. Todos los recomendables tienen coordenadas.
-- `municipalities` solo guarda código y nombre; los polígonos están en el intermedio de normalización (`data/normalized/_intermedio/municipios_4326.ndjson`, no versionado) y su copia versionada se crea en la fase F2.
+- `municipalities` solo guarda código y nombre; los polígonos están en el intermedio de normalización (`data/normalized/_intermedio/municipios_4326.ndjson`, no versionado) y su copia versionada, creada en F2, en `src/features/plan/dominio/municipios.json`.
 
 ## 1. Fases de implementación del MVP
 
@@ -122,15 +122,29 @@ Principios que aplican a todas las fases:
 
 - **Objetivo:** que la aplicación pueda leer el catálogo de forma acotada y de solo lectura, y saber si una ubicación está cubierta.
 - **Depende de:** F1.
-- **Alcance:** copia **pequeña, versionada y reproducible** de los polígonos municipales del INEGI con una comprobación derivada de `enPoligono` y `asignarMunicipio` ([ARQUITECTURA §3](ARQUITECTURA.md#3-datos)), con la tolerancia costera de 300 m solo en casos justificados, utilizable en el navegador y en el servidor; `datos.ts` con `cargarCandidatos(filtro)` y `cargarPorRef(refs[])`, horarios y precios por lotes, resolución de `record_id` a la identidad vigente y configuración de catálogos habilitados (principal y OSM separados); lista acotada de puntos de referencia; ajuste del pool, de los tiempos máximos de consulta y del acceso de solo lectura; **definición de qué lugares sirven como puntos de referencia** (para aprobación).
-- **Entregables:** módulo de cobertura y su copia de datos versionada; `datos.ts`; script de medición de solo lectura con el catálogo real (aparte de las pruebas).
+- **Alcance:** copia **pequeña, versionada y reproducible** de los polígonos municipales del INEGI con una comprobación derivada de `enPoligono` y `asignarMunicipio` ([ARQUITECTURA §3](ARQUITECTURA.md#3-datos)), con la tolerancia costera de 300 m solo en casos justificados, utilizable en el navegador y en el servidor; repositorio (`repositorio.ts`) con `cargarCandidatos(filtro)` y `cargarPorRef(refs[])`, horarios y precios por lotes, resolución de `record_id` a la identidad vigente y configuración de catálogos habilitados (principal y OSM separados); lista acotada de puntos de referencia; ajuste del pool, de los tiempos máximos de consulta y del acceso de solo lectura; **definición de qué lugares sirven como puntos de referencia** (para aprobación).
+- **Entregables:** módulo de cobertura y su copia de datos versionada; repositorio y servicio del catálogo ([ARQUITECTURA §2.1](ARQUITECTURA.md#21-estructura-y-reglas-firmes-c)); script de medición de solo lectura con el catálogo real (aparte de las pruebas).
 - **Pruebas:** puras de cobertura (dentro, fuera, borde costero, límite entre municipios, los tres municipios, ubicaciones distintas de los centroides del catálogo); de integración en `hangout_test` con fixtures pequeños: filtros por estado y catálogo, referencias distintas del mismo establecimiento resueltas al mismo lugar, consultas por lotes (sin N+1; se comprueba el número de consultas por operación), solo lectura; medición real aparte, sin cantidades fijas como aserciones.
 - **Criterios de aceptación:**
-  - [ ] AC-35 (parte pura): una ubicación fuera de cobertura se identifica sin cambiarla.
-  - [ ] Los dos catálogos permanecen separados; ninguna consulta los cruza.
-  - [ ] Ninguna operación de la aplicación escribe en PostgreSQL.
-  - [ ] Los tiempos y conteos de las consultas se **miden** con el catálogo real y se registran como medición, no como requisito.
-- **Pendiente detectado en F1:** el arranque solo exige que la conexión esté configurada (una URL inválida o inalcanzable no lo impide).
+  - [x] AC-35 (parte pura): una ubicación fuera de cobertura se identifica sin cambiarla.
+  - [x] Los dos catálogos permanecen separados; ninguna consulta los cruza.
+  - [x] Ninguna operación de la aplicación escribe en PostgreSQL.
+  - [x] Los tiempos y conteos de las consultas se **miden** con el catálogo real y se registran como medición, no como requisito.
+- **Pendiente detectado en F1, resuelto en F2:** el arranque solo exigía que la conexión estuviera configurada; ahora ejecuta `select 1` y no arranca si falla ([ARQUITECTURA §2.2](ARQUITECTURA.md#22-runtime-dependencias-y-despliegue-c)).
+- **Puntos de referencia [C]:** definidos en [PRODUCTO §2.1](PRODUCTO.md#21-generar-planes-flujo-principal-c).
+- **Verificación (2026-12-06):** `bun run typecheck`, `bun run test` (228 pruebas), `bunx drizzle-kit generate` sin cambios, `bun run build` e imagen de Docker. El arranque falla, sin mostrar la contraseña, con contraseña incorrecta, base inexistente, servidor inaccesible o URL mal formada. La asignación de municipio de la normalización, recalculada sobre 17,418 registros con las funciones movidas, no cambia, y `data/MANIFIESTO.sha256` sigue coincidiendo.
+- **Medición (2026-12-06, `bun scripts/db/medir.ts`; PostgreSQL en Docker sobre el equipo de desarrollo, 5 repeticiones; no es un requisito):**
+
+  | Operación | Resultados | Consultas | Total (mediana / máx.) | Consulta más lenta |
+  |---|---|---|---|---|
+  | Candidatos de todas las ranuras | 7,431 | 6 | 167 / 207 ms | 43 ms |
+  | Candidatos de un municipio (009) | 2,052 | 6 | 50 / 65 ms | 13 ms |
+  | Candidatos en una caja de ≈ 6 km | 2,551 | 6 | 64 / 70 ms | 15 ms |
+  | 30 referencias | 30 | 3 | 6 / 26 ms | 1 ms |
+  | Puntos de referencia | 417 (de 423 elegibles) | 2 | 11 / 13 ms | 4 ms |
+
+  Con 1, 5, 10 y 20 cargas completas a la vez: 113, 273, 424 y 867 ms, sin fallos. La cobertura calculada con la copia versionada coincide con el municipio guardado en los 14,340 lugares con municipio del catálogo principal y los 357 de OSM (3 por tolerancia costera), a 6–11 µs por comprobación.
+- **Para fases posteriores:** F5 debe comprobar que una referencia recibida como punto de referencia sea elegible (`cargarPorRef` devuelve cualquier estado) y decidir si hace falta un plazo total de carga (el límite actual es por consulta). La cobertura no se ha probado en un navegador (F6).
 - **No implementar todavía:** PostGIS, cachés, catálogo permanente en memoria, servicios externos de geolocalización, cambios del esquema, creación del rol de solo lectura (F9), Actions.
 
 ### F3. Motor: evaluación
@@ -150,7 +164,7 @@ Principios que aplican a todas las fases:
 ### F4. Motor: generación
 
 - **Objetivo:** generar tandas de experiencias reproducibles a partir de una solicitud y el catálogo, con alternativas y memoria, sin interfaz.
-- **Depende de:** **F3** (dependencia funcional: la combinación, la validación final, las alternativas y la reevaluación llaman al evaluador de F3; ninguna regla económica, temporal o de distancia se reimplementa en la generación) y **F2** (cargadores de `datos.ts` y mediciones con el catálogo real; la lógica pura puede desarrollarse antes con fixtures, pero la fase no se cierra sin F2).
+- **Depende de:** **F3** (dependencia funcional: la combinación, la validación final, las alternativas y la reevaluación llaman al evaluador de F3; ninguna regla económica, temporal o de distancia se reimplementa en la generación) y **F2** (cargadores del repositorio y mediciones con el catálogo real; la lógica pura puede desarrollarse antes con fixtures, pero la fase no se cierra sin F2).
 - **Alcance:** las nueve plantillas y sus ranuras en configuración validada contra los vocabularios reales ([PRODUCTO §3.3](PRODUCTO.md#33-plantillas-y-ranuras-c)); selección y orden de candidatos con desempate FNV-1a y semilla; combinación voraz con reintentos y presupuesto de trabajo determinista; complementos opcionales; admisión (diversidad, afinidad, cobertura, novedad con la escalera de cinco niveles, repetición); memoria de generación y sus límites; alternativas bajo demanda; estados de respuesta diferenciados ([ARQUITECTURA §4](ARQUITECTURA.md#4-motor-de-recomendaciones)); script de **medición** con el catálogo real y los escenarios de la [fase 0 anterior](#04-fases-anteriores-del-roadmap-históricas).
 - **Entregables:** dominio del plan completo; script de medición; propuesta de calibración de parámetros y de topes de candidatos, reintentos y combinaciones (para aprobación).
 - **Pruebas:** puras para AC-09, AC-11 (el motor funciona sin IA, rutas ni mapa), AC-17 a AC-19, AC-24, AC-25, AC-28 y AC-29; colisiones de desempate; reproducibilidad sin depender del orden de iteración; agotamiento frente a presupuesto de trabajo; validación final tras una comprobación parcial; integración con `hangout_test`; medición real con el catálogo (tiempos, candidatos y concentración gastronómica), sin cifras asumidas.
@@ -287,7 +301,7 @@ No bloquean el inicio; se proponen en la fase indicada y requieren aprobación d
 
 | Definición | Fase |
 |---|---|
-| Qué lugares sirven como puntos de referencia en la búsqueda manual | F2 |
+| ~~Qué lugares sirven como puntos de referencia en la búsqueda manual~~ Resuelta en F2 ([PRODUCTO §2.1](PRODUCTO.md#21-generar-planes-flujo-principal-c)) | F2 |
 | Lista cerrada de «Sin costo previsto» y su criterio por fuente (incluido el filtro de clasificación confiable de Overture) | F3 |
 | Fórmula de certeza; tarifas por edad y composición con datos reales | F3 |
 | Duplicados físicos entre catálogos (no se crea un mecanismo de coincidencias; se mantiene la separación por licencia) | F4 |
