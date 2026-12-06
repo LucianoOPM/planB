@@ -130,7 +130,7 @@ Principios que aplican a todas las fases:
   - [ ] Los dos catálogos permanecen separados; ninguna consulta los cruza.
   - [ ] Ninguna operación de la aplicación escribe en PostgreSQL.
   - [ ] Los tiempos y conteos de las consultas se **miden** con el catálogo real y se registran como medición, no como requisito.
-- **Pendientes detectados en F1:** el arranque solo exige que la conexión esté configurada (una URL inválida o inalcanzable no lo impide); y `PGDATABASE` en el entorno sustituye a la base de la URL, también en las pruebas de integración, cuya guarda solo revisa la URL.
+- **Pendiente detectado en F1:** el arranque solo exige que la conexión esté configurada (una URL inválida o inalcanzable no lo impide).
 - **No implementar todavía:** PostGIS, cachés, catálogo permanente en memoria, servicios externos de geolocalización, cambios del esquema, creación del rol de solo lectura (F9), Actions.
 
 ### F3. Motor: evaluación

@@ -1,6 +1,7 @@
 // Fixtures sintéticos del catálogo consolidado (contrato de data/consolidated/) y utilidades de limpieza para las pruebas de
 // PostgreSQL de los importadores. Nunca se mezclan con el catálogo real. Categoría por defecto: cafe_postres/cafeteria_neveria,
 // cuyos intereses son comer y relajarse y cuya actividad es tomar_cafe_o_postre (así la derivación del importador las reproduce).
+import { SQL } from "bun";
 import { sql } from "drizzle-orm";
 
 export type Db = { execute: (q: ReturnType<typeof sql>) => PromiseLike<unknown> };
@@ -32,4 +33,7 @@ export function guardaBasePruebas(url: string, desarrollo: string | undefined) {
   let nombre: string;
   try { nombre = new URL(url).pathname; } catch { throw new Error("TEST_DATABASE_URL no es una URL válida"); }
   if (url === desarrollo || !/^\/[^/]+_test$/.test(nombre)) throw new Error("TEST_DATABASE_URL debe apuntar a una base aislada cuyo nombre termine en _test, nunca a la de desarrollo");
+  // La URL no basta: PGDATABASE o ?dbname= la sustituyen. options.database es la base que Bun SQL usará (no conecta).
+  const efectiva = new SQL({ url }).options.database;
+  if (efectiva !== nombre.slice(1)) throw new Error(`Bun SQL usaría la base «${efectiva}» y no la de TEST_DATABASE_URL: quita PGDATABASE o ?dbname=`);
 }

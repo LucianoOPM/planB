@@ -128,6 +128,23 @@ describe("guarda de la base de pruebas (TEST_DATABASE_URL)", () => {
     malo("postgres://u:p@localhost:5432/hangout_rediseno"); malo("postgres://u:p@localhost:5432/test_hangout");
     malo("postgres://u:p@localhost:5432/"); malo("postgres://u:p@localhost:5432/a/hangout_test"); malo("no es una url");
   });
+  test("rechaza que Bun SQL vaya a usar una base distinta de la de la URL (PGDATABASE o ?dbname=)", () => {
+    const url = "postgres://u:p@localhost:5432/hangout_test";
+    const previa = process.env.PGDATABASE;
+    try {
+      process.env.PGDATABASE = "hangout";
+      expect(() => guardaBasePruebas(url, dev)).toThrow("Bun SQL usaría la base «hangout»");
+      process.env.PGDATABASE = "otra_test"; // aunque termine en _test, es ambiguo
+      expect(() => guardaBasePruebas(url, dev)).toThrow("Bun SQL usaría la base «otra_test»");
+      process.env.PGDATABASE = "hangout_test";
+      expect(() => guardaBasePruebas(url, dev)).not.toThrow();
+      delete process.env.PGDATABASE;
+      expect(() => guardaBasePruebas(`${url}?dbname=hangout`, dev)).toThrow("Bun SQL usaría la base «hangout»");
+    } finally {
+      if (previa === undefined) delete process.env.PGDATABASE;
+      else process.env.PGDATABASE = previa;
+    }
+  });
   test("el mensaje de error no incluye la URL ni sus credenciales", () => {
     try { guardaBasePruebas("postgres://usuario:secreto@localhost:5432/hangout", dev); } catch (e) { expect(String((e as Error).message)).not.toMatch(/secreto|usuario/); }
   });

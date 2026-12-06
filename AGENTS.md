@@ -54,7 +54,7 @@ Base de datos (desde la raíz, en PowerShell o Git Bash; requiere Docker y un `.
 - `bun run test` — todas las pruebas; las de PostgreSQL usan `TEST_DATABASE_URL` (nunca la base de desarrollo) y se omiten si no está definida.
 - `bun run typecheck` — genera los tipos de Astro (`astro sync`) y comprueba con `tsc`.
 - `bunx drizzle-kit generate` — si `src/db/schema.ts` coincide con las migraciones responde «No schema changes» y no escribe nada (comprobación no destructiva; si genera una migración, borrarla). No se usa `push`.
-- Las pruebas de integración exigen una base aislada cuyo nombre termine en `_test`; nunca contra `hangout`. Antes de escribir en una base, confirmar cuál es (`bun run enriquecer:importar` la informa y acepta `-- --base=hangout`).
+- Las pruebas de integración exigen una base aislada cuyo nombre termine en `_test`; nunca contra `hangout`. La guarda (`tests/fixtures-catalogo.ts`) comprueba la base que Bun SQL usará de verdad y aborta si `PGDATABASE` o `?dbname=` la cambian. Antes de escribir en una base, confirmar cuál es (`bun run enriquecer:importar` la informa y acepta `-- --base=hangout`).
 
 Enriquecimiento (horarios y precios; manual, tres pasos independientes que no forman parte de `db:import`; requisitos y archivos locales en [README «Enriquecimiento»](README.md#enriquecimiento-horarios-y-precios)):
 
