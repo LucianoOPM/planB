@@ -124,8 +124,11 @@ export const osmPlaces = pgTable("osm_places", {
 // ON DELETE RESTRICT, nunca por id de lugar (ARQUITECTURA §3). Sin información no hay fila: desconocido nunca es gratuito
 // ni cerrado. Un dato nunca se borra solo; envejece según checked_on y enrichment_refresh_days de su fuente.
 
-/** Cómo se asoció el dato al registro: por identificador de la fuente o por proximidad y nombre (con la evidencia medida). */
-type Match = { metodo: "identificador" } | { metodo: "proximidad_nombre"; distancia_m: number; similitud: number };
+/**
+ * Cómo se asoció el dato al registro: por identificador de la fuente, o por nombre, cercanía y la regla de evidencia que
+ * lo respaldó (teléfono y dirección frente a los del catálogo), con lo medido, para poder revisarlo después.
+ */
+export type Match = { metodo: "identificador" } | { metodo: "proximidad_nombre"; distancia_m: number; similitud: number; regla: string; telefono: string; direccion: string };
 
 export const priceKind = pgEnum("price_kind", ["publicado", "estimado"]);
 export const priceUnit = pgEnum("price_unit", ["persona", "entrada", "partida", "mesa", "hora", "grupo", "otra"]);
