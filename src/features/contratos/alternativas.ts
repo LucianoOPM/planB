@@ -38,8 +38,8 @@ export const peticionAlternativas = z.strictObject({
 
 export function respuestaAlternativas(consulta: ConsultaAlternativas) {
   if (consulta.tipo !== "alternativas") return consulta;
-  const { tipo, alternativas, motivo } = consulta;
-  return { tipo, alternativas: alternativas.map((a) => ({ ...planPublico(a), mismaActividad: a.mismaActividad })), motivo };
+  const { tipo, alternativas, fichas, motivo } = consulta;
+  return { tipo, alternativas: alternativas.map((a) => ({ ...planPublico(a, fichas), mismaActividad: a.mismaActividad })), motivo };
 }
 
 export type RespuestaAlternativas = ReturnType<typeof respuestaAlternativas>;

@@ -51,4 +51,14 @@ describe("Referencias económicas generales", () => {
     expect(() => validarReferencias([ref(), ref()])).toThrow(/repetida/);
     expect(() => validarReferencias([ref(), ref({ canal: "delivery" })])).not.toThrow();
   });
+  test("rechaza una estructura incompleta o una fecha de revisión que no existe", () => {
+    for (const o of [{ categoria: " " }, { subcategoria: "" }, { canal: "web" }, { moneda: "USD" }, { unidad: "grupo" }, { estado: "borrador" }]) {
+      expect(() => validarReferencias([ref(o as Partial<ReferenciaEconomica>)])).toThrow(/estructura inválida/);
+    }
+    expect(() => validarReferencias([ref({ concepto: " " })])).toThrow(/concepto/);
+    for (const fecha of ["", "05/12/2026", "2026-02-30", "2026-13-01"]) {
+      expect(() => validarReferencias([ref()], fecha)).toThrow(/fecha de revisión/);
+    }
+    expect(() => validarReferencias([ref()], "2026-12-05")).not.toThrow();
+  });
 });

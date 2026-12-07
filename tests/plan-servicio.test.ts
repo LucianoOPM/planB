@@ -23,7 +23,12 @@ const OTROS_REGISTROS = new Map<string, string>();
 function preparar(...lugares: Lugar[]) {
   const pedidos: Filtro[] = [];
   const consultas = { intereses: 0 };
+  const fichasPedidas: string[][] = [];
   const servicio = new PlanServicio({
+    cargarFichas: async (pedidas) => {
+      fichasPedidas.push(pedidas.map((l) => l.ref).sort());
+      return new Map(pedidas.map((l) => [l.ref, FICHA]));
+    },
     cargarActividades: async () => new Map([["museo", ["visitar_exposicion"]], ["cafeteria_neveria", ["tomar_cafe_o_postre"]]]),
     cargarCandidatos: async (f) => (pedidos.push(f), lugares),
     cargarPorRef: async (refs) => new Map(refs.flatMap((ref) => {
@@ -32,8 +37,14 @@ function preparar(...lugares: Lugar[]) {
     })),
     cargarIntereses: async () => (consultas.intereses++, new Map([["museo", ["arte_cultura"]], ["restaurante", ["comer"]], ["cafeteria_neveria", ["comer"]]])),
   });
-  return { servicio, pedidos, consultas };
+  return { servicio, pedidos, consultas, fichasPedidas };
 }
+
+const FICHA = {
+  direccion: "CALLE NINGUNO SN, ZONA CENTRO", contactos: { phone: [{ value: "8330000001" }], other: [{ value: "x" }] },
+  fuentes: [{ id: "denue", consultado: "2026-12-01" }],
+};
+const FICHA_PUBLICA = { direccion: "ZONA CENTRO", contactos: [{ tipo: "phone" as const, valor: "8330000001" }], fuentes: FICHA.fuentes };
 
 async function tanda(lugares: Lugar[], o: Partial<PeticionPlanes> = {}) {
   const respuesta = await preparar(...lugares).servicio.generar(peticion(o), AHORA);
@@ -264,11 +275,12 @@ describe("generar más", () => {
     ["generaciones", { generacion: 20 }],
     ["experiencias", { experiencias: Array.from({ length: 60 }, () => vista(lugar("restaurante"))) }],
   ])("limite_de_memoria por %s: no consulta ni cambia la memoria", async (_, llena) => {
-    const { servicio, pedidos } = preparar(lugar("restaurante"));
+    const { servicio, pedidos, fichasPedidas } = preparar(lugar("restaurante"));
     const previa = memoria(llena);
     const r = await servicio.generar(peticion({ memoria: previa }), AHORA);
-    expect(r).toMatchObject({ tipo: "tanda", planes: [], motivo: "limite_de_memoria", memoria: previa });
+    expect(r).toMatchObject({ tipo: "tanda", planes: [], motivo: "limite_de_memoria", memoria: previa, fichas: new Map() });
     expect(pedidos).toHaveLength(0);
+    expect(fichasPedidas).toHaveLength(0);
   });
 
   test("limite_de_memoria: la última tanda se recorta a lo que cabe", async () => {
@@ -431,15 +443,45 @@ describe("alternativas", () => {
   });
 });
 
+describe("fichas: solo de los lugares que se devuelven", () => {
+  const museo = lugar("museo");
+  const cafe = lugar("cafeteria_neveria");
+  const otroCafe = lugar("cafeteria_neveria");
+  const catalogo = [museo, cafe, otroCafe, lugar("biblioteca")]; // la biblioteca no entra en ninguna plantilla
+  const devueltos = (planes: { actividades: { lugar: Lugar }[] }[]) =>
+    [...new Set(planes.flatMap((p) => p.actividades.map((a) => a.lugar.ref)))].sort();
+
+  test("generar las pide una vez, ya limpias y por la referencia de cada lugar", async () => {
+    const { servicio, fichasPedidas } = preparar(...catalogo);
+    const r = await servicio.generar(peticion(), AHORA);
+    if (r.tipo !== "tanda") throw new Error(r.tipo);
+    expect(devueltos(r.planes)).toContain(museo.ref);
+    expect(fichasPedidas).toEqual([devueltos(r.planes)]);
+    expect(r.fichas.get(museo.ref)).toEqual(FICHA_PUBLICA);
+  });
+
+  test("alternativas pide las de sus planes", async () => {
+    const { servicio, fichasPedidas } = preparar(...catalogo);
+    const r = await servicio.alternativas({
+      ...peticion(), inicio: { fecha: DOMINGO, minuto: hhmm(12) }, ranura: "cafe",
+      plan: { plantilla: "visita_cultural", actividades: [{ ranura: "exposicion", ref: museo.ref }, { ranura: "cafe", ref: cafe.ref }] },
+    }, AHORA);
+    if (r.tipo !== "alternativas") throw new Error(r.tipo);
+    expect(fichasPedidas).toEqual([[museo.ref, otroCafe.ref].sort()]);
+    expect(r.fichas.get(otroCafe.ref)).toEqual(FICHA_PUBLICA);
+  });
+});
+
 describe("fallo del repositorio frente a catálogo sin candidatos (AC-11)", () => {
   const memoria: Memoria = {
     semilla: "s", generacion: 1, anclas: [], experiencias: [{ plantilla: "salir_a_comer", actividades: [{ ranura: "comida", ref: "denue:x" }] }],
   };
   const fallo = async () => { throw new Error("base caída"); };
 
-  test.each(["cargarCandidatos", "cargarIntereses", "cargarPorRef"] as const)("si falla %s, generar propaga el error", async (metodo) => {
+  test.each(["cargarCandidatos", "cargarIntereses", "cargarPorRef", "cargarFichas"] as const)("si falla %s, generar propaga el error", async (metodo) => {
     const servicio = new PlanServicio({
       cargarActividades: async () => new Map(),
+      cargarFichas: async () => new Map(),
       cargarCandidatos: async () => [],
       cargarIntereses: async () => new Map(),
       cargarPorRef: async () => new Map(),

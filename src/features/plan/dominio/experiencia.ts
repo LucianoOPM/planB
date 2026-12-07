@@ -70,6 +70,8 @@ export type Costo = {
   maxCentavos: number | null;
   /** Observaciones del lugar, tal como se publicaron. */
   tarifas: PrecioObservado[];
+  /** Referencia por subcategoría que aportó al monto (por persona); null si el costo no la usa. */
+  referencia: null | { concepto: string; canal: "presencial"; unidad: "persona"; minCentavos: number; maxCentavos: number };
 };
 
 export type Tiempo = {

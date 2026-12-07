@@ -7,7 +7,7 @@ import { eq, ne } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/bun-sql";
 import { migrate } from "drizzle-orm/bun-sql/migrator";
 import { INTERESES } from "@config/entrada";
-import { interests, osmPlaces, places, placeSources } from "@db/schema";
+import { dataSources, interests, osmPlaces, places, placeSources } from "@db/schema";
 import type { RespuestaAlternativas } from "@contratos/alternativas";
 import type { RespuestaGenerar } from "@contratos/generar";
 import type { RespuestaPuntosReferencia } from "@contratos/puntos-referencia";
@@ -60,6 +60,7 @@ async function tanda(servidor: Servidor, entrada: unknown) {
   return r.datos;
 }
 
+const CAMPOS_LUGAR = ["categoria", "contactos", "direccion", "fuentes", "horarios", "lat", "lon", "municipio", "nombre", "ref", "subcategoria"];
 const diaEnMonterrey = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Monterrey" });
 const HOY = diaEnMonterrey.format(new Date());
 const AYER = diaEnMonterrey.format(new Date(Date.now() - 864e5));
@@ -88,7 +89,8 @@ describe.skipIf(!url)("Actions sobre el servidor compilado", () => {
     await migrate(escritura, { migrationsFolder: "drizzle" });
     await vaciar(escritura);
     const catalogo = [
-      lugar("a-museo1", "cultura", "museo"), lugar("a-museo2", "cultura", "museo"),
+      lugar("a-museo1", "cultura", "museo", { addressText: "CALLE NINGUNO SN, ZONA CENTRO", contacts: { phone: [{ value: "8330000001", source_records: ["denue:a0"] }] } }),
+      lugar("a-museo2", "cultura", "museo"),
       lugar("a-cafe1", "cafe_postres", "cafeteria_neveria"), lugar("a-cafe2", "cafe_postres", "cafeteria_neveria"),
       lugar("a-comida1", "comida", "restaurante"), lugar("a-comida2", "comida", "restaurante"),
       lugar("a-bar1", "vida_nocturna", "bar"), lugar("a-parque1", "aire_libre", "parque"),
@@ -99,6 +101,7 @@ describe.skipIf(!url)("Actions sobre el servidor compilado", () => {
       ...catalogo.map((l, i) => registro(`denue:a${i}`, l.id)),
       registro("overture:a7b", "a-parque1", false),
     ]);
+    await escritura.update(dataSources).set({ retrievedOn: "2026-12-01" }).where(eq(dataSources.id, "denue"));
     await escritura.insert(osmPlaces).values({
       ...lugar("a-osm", "aire_libre", "parque"), recordId: "osm:node/901", activityEvidence: "OSM leisure=park",
     });
@@ -143,8 +146,16 @@ describe.skipIf(!url)("Actions sobre el servidor compilado", () => {
     expect(Object.keys(plan!).sort()).toEqual(["actividades", "hallazgos", "inicio", "plantilla", "total"]);
     const [actividad] = plan!.actividades;
     expect(Object.keys(actividad!).sort()).toEqual(["costo", "distanciaM", "lugar", "ranura", "tiempo"]);
-    expect(Object.keys(actividad!.lugar).sort())
-      .toEqual(["categoria", "horarios", "lat", "lon", "municipio", "nombre", "ref", "subcategoria"]);
+    expect(Object.keys(actividad!.lugar).sort()).toEqual(CAMPOS_LUGAR);
+    // Tal como llega tras serializarse: la ficha sale del catálogo y no hay referencias económicas activas.
+    for (const { lugar: l, costo } of r.planes.flatMap((p) => p.actividades)) {
+      // El parque denue:a7 reúne además un registro de Overture, sin fecha de consulta.
+      const denue = { id: "denue", consultado: "2026-12-01" };
+      expect(l.fuentes).toEqual(l.ref.startsWith("osm:") ? [{ id: "osm", consultado: null }]
+        : l.ref === PARQUE ? [denue, { id: "overture", consultado: null }] : [denue]);
+      expect([l.direccion, l.contactos]).toEqual(l.ref === "denue:a0" ? ["ZONA CENTRO", [{ tipo: "phone", valor: "8330000001" }]] : [null, []]);
+      expect(costo.referencia).toBeNull();
+    }
   });
 
   test("«hoy, desde ahora» empieza hoy según el reloj del servidor", async () => {
@@ -269,8 +280,8 @@ describe.skipIf(!url)("Actions sobre el servidor compilado", () => {
     expect(conjuntos(r.datos.alternativas)).toEqual(["denue:a0,denue:a3"]);
     const [plan] = r.datos.alternativas;
     expect(Object.keys(plan!).sort()).toEqual(["actividades", "hallazgos", "inicio", "mismaActividad", "plantilla", "total"]);
-    expect(Object.keys(plan!.actividades[0]!.lugar).sort())
-      .toEqual(["categoria", "horarios", "lat", "lon", "municipio", "nombre", "ref", "subcategoria"]);
+    expect(Object.keys(plan!.actividades[0]!.lugar).sort()).toEqual(CAMPOS_LUGAR);
+    expect(plan!.actividades[0]!.lugar).toMatchObject({ ref: "denue:a0", direccion: "ZONA CENTRO", fuentes: [{ id: "denue", consultado: "2026-12-01" }] });
     expect(plan!.mismaActividad).toBe(true);
     expect((await pedirAlternativas(conBase, consulta())).texto).toBe(r.texto);
   });
@@ -332,8 +343,10 @@ describe.skipIf(!url)("Actions sobre el servidor compilado", () => {
     expect(Object.keys(r.datos!)).toEqual(["puntos"]);
     // Sin el parque pendiente ni cafés, restaurantes o bares; ordenados por nombre.
     expect(r.datos!.puntos.map((p) => p.ref)).toEqual(["denue:a0", "denue:a1", "osm:node/901", "denue:a7"]);
-    expect(r.datos!.puntos[0]).toStrictEqual({ ref: "denue:a0", nombre: "a-museo1", subcategoria: "museo", municipio: "038" });
-    for (const p of r.datos!.puntos) expect(Object.keys(p).sort()).toEqual(["municipio", "nombre", "ref", "subcategoria"]);
+    expect(r.datos!.puntos[0]).toStrictEqual({
+      ref: "denue:a0", nombre: "a-museo1", subcategoria: "museo", municipio: "038", lat: 22.25, lon: -97.86, direccion: "ZONA CENTRO",
+    });
+    for (const p of r.datos!.puntos) expect(Object.keys(p).sort()).toEqual(["direccion", "lat", "lon", "municipio", "nombre", "ref", "subcategoria"]);
     expect((await pedirPuntos(conBase)).texto).toBe(r.texto);
   });
 

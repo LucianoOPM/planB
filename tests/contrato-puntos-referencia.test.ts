@@ -15,11 +15,11 @@ test.each([
   expect(peticionPuntosReferencia.safeParse(entrada).success).toBe(false);
 });
 
-test("de cada punto salen solo ref, nombre, subcategoría y municipio, en el orden recibido", () => {
-  const interno = { catalogo: "osm" as const, nombre: "Parque Sintético", subcategoria: "parque", municipio: "038", lat: 22.25, lon: -97.86 };
-  const publico = { nombre: "Parque Sintético", subcategoria: "parque", municipio: "038" };
-  expect(respuestaPuntosReferencia([{ ref: "osm:node/2", ...interno }, { ref: "osm:node/1", ...interno }]))
-    .toStrictEqual({ puntos: [{ ref: "osm:node/2", ...publico }, { ref: "osm:node/1", ...publico }] });
+test("de cada punto salen ref, nombre, subcategoría, municipio, coordenadas y dirección, sin el catálogo, en el orden recibido", () => {
+  const publico = { nombre: "Parque Sintético", subcategoria: "parque", municipio: "038", lat: 22.25, lon: -97.86 };
+  const interno = { catalogo: "osm" as const, ...publico };
+  expect(respuestaPuntosReferencia([{ ref: "osm:node/2", ...interno, direccion: "Av. 1" }, { ref: "osm:node/1", ...interno, direccion: null }]))
+    .toStrictEqual({ puntos: [{ ref: "osm:node/2", ...publico, direccion: "Av. 1" }, { ref: "osm:node/1", ...publico, direccion: null }] });
 });
 test("sin puntos, una lista vacía", () => {
   expect(respuestaPuntosReferencia([])).toStrictEqual({ puntos: [] });
