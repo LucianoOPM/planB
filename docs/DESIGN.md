@@ -1,122 +1,305 @@
-# Diseño de interfaz
+# Plan B — Identidad visual y criterios de diseño
 
-Base: [PROYECTO.md §5](../PROYECTO.md#5-experiencia-de-usuario) y las reglas de [PRODUCTO.md §2](PRODUCTO.md#2-flujos). Dirección visual **aprobada el 2026-12-06 [C]**: es una dirección, no un diseño exhaustivo ni un prototipo; los detalles se ajustan durante el desarrollo respetando estos criterios, y las cantidades indicadas (tokens, tamaños, iconos, breakpoints) **no son límites rígidos**: pueden cambiar cuando las pruebas de interfaz lo justifiquen. Los valores concretos marcados **[P]** se comprueban al implementar. Sin sistema de diseño complejo, UI kit, biblioteca de componentes, múltiples temas ni dependencias nuevas.
+**Estado:** dirección visual aprobada; decisiones de las exploraciones en [§13](#13-decisiones-consolidadas-de-las-exploraciones-2026-12-07).  
+**Ubicación prevista:** `docs/DESIGN.md`.
 
-## 1. Principios
+Este documento orienta el diseño en Penpot y la implementación posterior de Plan B. PRODUCTO, ARQUITECTURA y ROADMAP conservan la autoridad sobre requisitos funcionales, contratos y alcance. Penpot representa las pantallas aprobadas; este documento registra las decisiones visuales. Si existe una contradicción, debe resolverse antes de implementar.
 
-- **Mobile-first.** Diseñar para 360 px de ancho y ampliar. Una columna en móvil.
-- **Resultado rápido.** Solo ubicación (en la cabecera), presupuesto y personas son necesarios antes del primer resultado; las opciones avanzadas permanecen plegadas.
-- **Honestidad visible.** Plan B recomienda, no garantiza. Cada costo dice si es publicado, estimado, gratuito (confirmado o «Sin costo previsto») o desconocido; cada horario, si fue solicitado, publicado por una fuente, sugerido o desconocido. «Publicado» **no** es «verificado», y la fecha de consulta de un dato **no** confirma que el establecimiento esté abierto. Los supuestos (transporte excluido del presupuesto, distancias en línea recta, traslados como reservas orientativas, disponibilidad no verificada) se comunican **una sola vez** cuando corresponde, sin repetirlos en cada tarjeta.
-- **Alternativas a mano.** Las alternativas de cada actividad se consultan sin rehacer el plan, para cuando algo esté cerrado, lleno o no convenza.
-- **Poca carga visual.** Pocas tarjetas, jerarquía tipográfica clara, sin carruseles ni efectos. Plan B no debe parecer un directorio comercial, una aplicación de promociones ni una colección saturada de tarjetas, bordes, etiquetas o elementos decorativos.
-- **Nada de urgencia artificial.** Sin «¡últimos lugares!» ni conteos que la fuente no confirme.
-- **Lo secundario, después.** Divulgación progresiva: lo necesario para elegir en la lista; el resto en el detalle.
+## 1. Concepto y personalidad
 
-## 2. Dirección visual [C]
+Plan B ayuda a decidir qué hacer en la ciudad a partir de las condiciones de una salida. Debe sentirse como un amigo que propone ideas, no como un directorio turístico, un formulario administrativo o un asistente conversacional de IA.
 
-**Identidad.** Sobria, cálida y utilitaria. Wordmark sencillo «Plan B» en texto (sin logotipo definitivo). Sin fotografías, ilustraciones ni elementos decorativos innecesarios por ahora. Tuteo en español neutro; formatos regionales es-MX. Modo oscuro: **pospuesto**.
+La dirección aprobada es **minimalismo expresivo — Verano urbano**: juvenil, divertida, espontánea, cercana y moderna. Juvenil no significa infantil ni excluye a otros públicos. La claridad tiene prioridad sobre la decoración.
 
-**Tipografía.** Fuente del sistema (una sola familia). Texto principal de **18 px** (nombres, datos y cuerpo de resultados e itinerario) y texto secundario de **16 px**; solo notas legales o muy secundarias pueden ser menores y nunca por debajo de lo legible. Jerarquía simple (título de pantalla, título de experiencia o actividad, texto, secundario) con `rem` para respetar las preferencias del usuario, interlineado holgado y `tabular-nums` en horas y montos. Nunca se desactiva el zoom del usuario.
+La sensación buscada es «vamos a hacer algo», no «tengo que configurar una búsqueda». El color y la tipografía aportan personalidad; la estructura aporta simplicidad.
 
-**Paleta [P].** Propia, definida con **tokens semánticos** (fondo, superficie, texto, texto suave, acento, borde de campo y colores de aviso, error y confirmación con su fondo) en el bloque `@theme` de Tailwind; puede expresarse en OKLCH si resulta conveniente, conservando apariencia y contrastes. Sin escalas completas de colores. Valores iniciales de referencia:
+## 2. Decisiones y grado de definición
 
-| Token | Valor inicial | Uso |
-|---|---|---|
-| fondo / superficie | `#FAF8F5` / `#FFFFFF` | Fondo de página; tarjetas y campos |
-| texto / texto suave | `#1F2328` / `#4A4F57` | Texto principal; secundario |
-| acento | `#0B5C66` | Botón primario (texto blanco), enlaces, foco |
-| borde de campo | `#8C867C` | Bordes de controles |
-| aviso | texto `#6B4200` sobre `#FFF3D6` | Incertidumbre, cierre próximo |
-| error | texto `#9B1C1C` sobre `#FDECEC` | Errores de validación y técnicos |
-| confirmado | texto `#1B5E35` sobre `#E6F3EA` | Gratuidad confirmada |
+| Aspecto | Decisión | Estado |
+| --- | --- | --- |
+| Personalidad | Divertida, espontánea y cercana | Aprobada |
+| Estética | Minimalismo expresivo, composición abierta | Aprobada |
+| Paleta | Verano urbano, varios colores vivos | Aprobada |
+| Tipografía | Plus Jakarta Sans | Aprobada |
+| Apariencia | Preferencia claro, oscuro o sistema; sistema es la predeterminada | Aprobada (2026-12-07) |
+| Navegación móvil | Isla flotante de acciones contextuales | Aprobada como dirección |
+| Navegación escritorio | Sin sidebar por defecto | Aprobada |
+| Cards | Uso selectivo, no estructura universal | Aprobada |
+| Resultados | Planes separados por espacio y líneas; ninguno se presenta como el mejor sin una regla de producto que lo justifique | Aprobada (2026-12-07) |
+| Isla contextual | Carbón con acción principal coral | Aprobada (2026-12-07) |
+| Itinerario | Paradas numeradas, con la misma correspondencia en el mapa | Aprobada (2026-12-07) |
+| Alternativas | Dentro del itinerario, en su parada | Aprobada (2026-12-07) |
+| Contraste | Colores derivados de la paleta cuando haga falta para accesibilidad | Aprobada (2026-12-07); valores por revisar |
+| Nombres de establecimientos | Se muestran como vienen en el catálogo | Provisional (2026-12-07) |
+| Recursos gráficos | Combinación equilibrada; no depender de fotos | Aprobada |
+| Comunicación | Casual, como un amigo, en español mexicano | Aprobada |
+| Formas | Cápsulas, geometría y curvas moderadas | Aprobada con Penpot (2026-12-07) |
+| Tokens, medidas, composición exacta | Páginas 01 a 05 de Penpot y [§13](#13-decisiones-consolidadas-de-las-exploraciones-2026-12-07) | Aprobada (2026-12-07); contraste por comprobar en la interfaz |
+| Logotipo y eslogan | Marca tipográfica provisional | No definitivos |
 
-Contraste (cálculo con la fórmula WCAG; **no sustituye la comprobación en el producto**): los pares de **texto** (principal, suave, acento y blanco sobre acento, avisos) resultan entre 6.8:1 y 15.8:1 frente al mínimo de **4.5:1** para texto; los **componentes** (borde de campo, indicador de foco) se miden contra el mínimo de **3:1** (≈3.4–3.6:1 el borde sobre fondo y superficie; el acento supera 7:1). Estos requisitos son distintos y se verifican por separado al implementar. Ningún estado depende solo del color: se acompaña de icono y texto.
+## 3. Color
 
-**Espaciado.** Escala de 4 px de Tailwind, **holgado**, con un ritmo corto (grupo, elementos, bloques, secciones) y márgenes laterales de 16 px; contenido en una columna centrada de ancho acotado.
+### Paleta de referencia
 
-**Componentes básicos.** Controles **nativos** cuando sean adecuados (`input`, `radio`, `checkbox`, `details`, `button`, `a`) y componentes pequeños solo ante repetición real, con clases directas de Tailwind (sin `@apply` por defecto): botón (primario, secundario, de texto), campo (etiqueta, ayuda y error), aviso (informativo, advertencia, error), tarjeta de experiencia (una sola variante, **sin borde y sombra a la vez**) y etiqueta (solo para lo no habitual: incierto, «Orientado a adultos», «+18», «Bloqueada», «Modificada»). **Iconos SVG sencillos** en línea, sin dependencia. Una **acción primaria** claramente identificable por pantalla; áreas táctiles amplias.
+| Color | HEX | Uso inicial propuesto |
+| --- | --- | --- |
+| Coral | `#FF6948` | Marca y acciones principales |
+| Amarillo solar | `#FFD447` | Descubrimiento, acentos y énfasis |
+| Azul urbano | `#3975EF` | Acentos secundarios y recursos gráficos |
+| Verde menta | `#36C9A3` | Variedad visual y elementos complementarios |
+| Crema | `#FFF8EE` | Fondo base claro |
+| Carbón | `#212121` | Texto principal sobre crema y fondo base oscuro |
 
-## 3. Pantallas
+La identidad multicolor no obliga a utilizar todos los colores en cada pantalla. Evitar fondos saturados en grandes áreas de lectura y no asignar significado funcional exclusivamente mediante color. Las categorías pueden utilizar acentos si ayudan a distinguirlas, sin convertir cada elemento en una tarjeta multicolor.
 
-| Pantalla | Contenido mínimo | Versión |
-|---|---|---|
-| Planificador (`/`): cabecera y formulario | Cabecera con «Plan B» y el control de ubicación (GPS, punto de referencia o municipio); pantalla inicial sencilla de permiso cuando corresponda; presupuesto vacío con Total/Por persona y equivalencia; personas (1); intereses visibles con «Sorpréndeme»; opciones avanzadas plegadas; botón «Generar planes» sin barra fija | Primera |
-| Resultados | Cabecera compacta de la solicitud con «Editar»; lista de tarjetas (tres por generación); «Generar más» al final; estados de pocos o ningún resultado | Primera |
-| Detalle | Itinerario vertical; información económica y desglose; advertencias; alternativas; información del establecimiento; mapa complementario bajo demanda; procedencia y atribuciones | Primera |
-| Personalización | Acciones por actividad (alternativas, bloquear, quitar un complemento), regenerar parcialmente, restaurar el original | MVP público |
-| Plan compartido (`/p/…`) | El mismo detalle en solo lectura, con aviso visible de posibles cambios y «Encontrar mi propio plan» | MVP público |
-| Avisos legales y atribuciones | Privacidad, términos, atribuciones de datos y mapas | Lanzamiento |
-| Agenda | Pospuesta; los eventos no están en los planes iniciales | — |
+### Tokens y temas
 
-### 3.1 Formulario
+- Separar valores de marca de roles semánticos: fondo, superficie, texto, texto secundario, borde, acción principal, acción secundaria, foco, error, advertencia y éxito.
+- Proponer variantes mediante OKLCH, compatibles con Tailwind y variables CSS. Los HEX anteriores son referencias de marca, no una obligación de utilizarlos sin ajustes en todos los roles.
+- Diseñar ambos temas explícitamente. En oscuro usar carbón como punto de partida, superficies diferenciadas y texto claro; no invertir automáticamente el tema claro.
+- Ofrecer claro, oscuro y sistema, con sistema como predeterminada. **Aprobado [C] (2026-12-07):** recordar solo esta preferencia en `localStorage`, como única excepción a la prohibición de almacenamiento del navegador; nunca búsquedas, ubicaciones, planes, presupuestos ni otros datos del usuario.
+- Verificar contraste de cada pareja real de texto/fondo, incluidos estados interactivos. No asumir que blanco sobre coral o azul es accesible; preferir carbón sobre coral, amarillo y menta cuando el contraste lo permita.
+- Los colores semánticos deben acompañarse de texto o iconos comprensibles. No confundir coral de marca con error ni menta con éxito.
 
-Mantiene todas las decisiones funcionales ([PRODUCTO §2.1](PRODUCTO.md#21-generar-planes-flujo-principal-c)) y **no añade campos**: ubicación en la cabecera, presupuesto vacío con modalidad Total, una persona, ocho intereses habilitados y «Sorpréndeme», y opciones avanzadas plegadas (fecha y hora, tiempo máximo, menores, radio con origen preciso y «Caminando» desactivado). Debe completarse rápido desde un teléfono. Las validaciones aparecen junto a cada campo, un error no impide editar otros y, si falta la ubicación, se facilita resolverla desde la cabecera. Los errores se anuncian con `aria-live`.
+## 4. Tipografía
 
-### 3.2 Resultados
+Usar **Plus Jakarta Sans** como familia principal única. Reservar fuentes alternativas para fallback del sistema. Verificar soporte de español, números y signos monetarios; utilizar archivos y licencia adecuados para web. Favorecer una carga eficiente, idealmente WOFF2 variable si está disponible y resulta conveniente.
 
-Una columna de tarjetas resumen con divulgación progresiva. Cada tarjeta responde qué voy a hacer, cuánto podría costarme, cuánto tiempo necesito y, con origen preciso, qué tan lejos empieza:
+Escala inicial para móvil (ajustable tras revisión):
 
-- Identidad de la experiencia (título basado en la plantilla) y actividades en orden.
-- Duración orientativa y resumen económico. **No se describen todos los costos como aproximados**: se distinguen publicados, estimados con respaldo, gratuitos (confirmados o «Sin costo previsto») y desconocidos; nunca un $0 cuando el costo se desconoce.
-- Distancia en línea recta hasta la primera actividad, solo cuando existe un origen preciso.
-- Advertencias relevantes, compactas y sin un máximo rígido por tarjeta: **no se impone una sola línea de incertidumbre si ocultaría información importante**.
+| Rol | Tamaño | Peso |
+| --- | --- | --- |
+| Titular principal | 36–44 px | 800 |
+| Título de pantalla | 28–32 px | 700 |
+| Título de plan | 22–24 px | 700 |
+| Subtítulo | 18–20 px | 600 |
+| Cuerpo | 16 px | 400 |
+| Botón | 16 px | 600 |
+| Información secundaria | 14 px | 400 |
+| Precio destacado | 28–36 px | 800 |
 
-El título de la solicitud y las limitaciones generales aparecen una vez. «Generar más» es una acción explícita que añade debajo sin reemplazar; al volver del detalle se conserva el desplazamiento.
+Usar jerarquía, peso y espacio antes que contenedores. Evitar mayúsculas extensas, texto comprimido, truncado de datos esenciales y tamaños fijos que impidan ampliar texto. El precio, las unidades y las condiciones deben leerse juntos. Permitir saltos de línea en nombres reales largos.
 
-### 3.3 Detalle e itinerario
+## 5. Composición, formas y componentes
 
-Itinerario vertical con hora orientativa (tabular), nombre y actividad, y debajo precio y horario con su tipo. Se mantiene la distinción entre: **hora solicitada**, **hora sugerida**, **duración estimada**, **horario habitual publicado**, **margen de desplazamiento** («Margen de traslado»), **espera** (visible, no presentada como actividad) e **información desconocida**. «Caminando» no es un modo de transporte verificado y no se afirma que una distancia corta sea transitable. Información secundaria en divulgación progresiva (sin una sección por cada tipo de dato). Acciones por actividad como botones de texto. Mapa **solo bajo demanda y complementario, también en escritorio**: no se carga Leaflet ni se solicitan teselas automáticamente por disponer de una pantalla grande; en `lg` el detalle puede pasar a dos columnas (itinerario y mapa), con el mapa cerrado hasta que el usuario lo abre; sin él, todo sigue disponible.
+### Composición abierta
 
-### 3.4 Personalización (MVP público)
+No construir la aplicación como un dashboard de tarjetas. Agrupar mediante alineación, espacio en blanco, encabezados y separadores. Las cards se reservan para unidades de información que necesiten delimitarse, por ejemplo un plan destacado o una opción realmente independiente. No anidar tarjetas por defecto ni envolver cada campo o icono en una caja.
 
-Las acciones son botones de texto con icono y texto, no solo color. Una actividad bloqueada se marca como tal (icono y texto «Bloqueada») y sus acciones de reemplazo o retirada no están disponibles hasta desbloquearla. La experiencia modificada se indica discretamente. «Restaurar original» describe antes de aplicar qué se limpia (bloqueos y retiradas) y, si la revalidación falla, informa y conserva lo actual. Los avisos al perder experiencias modificadas o bloqueadas al lanzar una búsqueda nueva son breves.
+| Elemento | Tratamiento de partida |
+| --- | --- |
+| Formulario | Secciones abiertas, campos claros y etiquetas persistentes |
+| Resultados | Lista abierta o tarjetas selectivas, sin ranking ficticio |
+| Detalle | Itinerario cronológico y secciones abiertas |
+| Alternativas | Lista asociada a la parada correspondiente |
+| Presupuesto | Cifra protagonista con unidad y alcance explícitos |
+| Intereses | Chips seleccionables, con estado visible y accesible |
+| Botones principales | Cápsulas; icono solo cuando aporte significado |
+| Campos y superficies | Bordes discretos, curvas moderadas |
+| Separadores | Líneas finas o espacio, según contexto |
+| Iconos | Familia coherente, trazos simples |
+| Ilustraciones | Geométricas, planas y expresivas |
 
-### 3.5 Vista compartida
+Proponer una escala de espacio pequeña y coherente (por ejemplo 4, 8, 12, 16, 24, 32 y 48 px). Radios y sombras deben responder a la función: evitar que toda la UI tenga exactamente la misma forma. Usar sombras con moderación, especialmente para separar la isla flotante del contenido. No fijar una biblioteca de componentes sin evaluar necesidad, accesibilidad y compatibilidad con el stack existente.
 
-Reutiliza el componente de detalle sin acciones de edición. Aviso visible (redacción ajustable al implementar), por ejemplo: «Este itinerario se guardó en el enlace. Precios, horarios y disponibilidad pueden haber cambiado.». Cabecera «Plan compartido · creado el …». No presenta una experiencia pasada como caducada automáticamente; para una fecha pasada indica que estaba prevista para ese momento. Distingue pasada, información actual insuficiente, incompatible hoy, establecimiento ya no disponible, enlace inválido y contenido manipulado. **No afirma que el enlace sea privado** por llevar `noindex`. Acción primaria: «Encontrar mi propio plan».
+### Recursos gráficos
 
-## 4. Estados
+Las fotografías son complementarias, no requisito del diseño. El catálogo no garantiza imágenes verificadas de cada lugar. No usar fotos de otros establecimientos como si fueran reales ni generar imágenes que simulen documentar un lugar. Se permiten ilustraciones de actividades y formas abstractas claramente decorativas. Evitar stock genérico dominante, degradados indiscriminados, glassmorphism excesivo y ornamentación sin función.
 
-Toda vista con datos remotos debe contemplar:
+## 6. Navegación y adaptación responsive
 
-| Estado | Comportamiento |
-|---|---|
-| Cargando | Texto («Buscando planes…») en una región `aria-live="polite"`, sin bloquear el formulario; no solo un indicador gráfico |
-| Pocos resultados | Mostrar los que haya sin rellenar; ofrecer ajustes concretos como acciones explícitas |
-| Sin resultados | Explicar solo causas fundamentadas (presupuesto, fecha u horario, radio cuando aplica, tiempo máximo, cobertura); **los menores y los intereses nunca son la causa**; no sugerir ampliar un radio que el modo de ubicación no usa; nunca ajustar en silencio |
-| Agotamiento, límite de búsqueda, falta de variedad o límite de memoria | Mensajes distintos entre sí; «No encontramos más experiencias con esta búsqueda» no afirma que no existan; con límite de memoria se conservan las experiencias y se ofrece una búsqueda nueva |
-| Permiso de ubicación denegado o error | Búsqueda manual desde la cabecera, sin mensaje alarmante |
-| Fuera de cobertura | Informar y permitir explorar manualmente una región compatible; nunca cambiar la ubicación en silencio |
-| Error técnico | Aviso con «Reintentar»; **no destruye los resultados existentes ni se presenta como ausencia de experiencias**; se conserva lo escrito |
-| Actividad sin alternativas compatibles | Decirlo; no rellenar con incompatibles |
-| Mapa no disponible | Aviso discreto; el itinerario, la información y los enlaces externos siguen disponibles |
-| Enlace compartido inválido, manipulado, antiguo o con un establecimiento ya no disponible | Pantalla clara con acceso al formulario; sin inventar nombres ni datos |
-| Presupuesto $0 | Recordar que llegar a los lugares puede costar (el transporte no está incluido) |
-| Experiencias que pierden vigencia | Tratamiento visual **pendiente** [?]; no se actualizan solas |
+Plan B tiene un flujo de formulario, resultados y detalle; consultar alternativas no constituye una nueva sección permanente. No inventar favoritos, perfiles, historial persistente o pestañas para justificar un menú.
 
-## 5. Componentes y contenido
+### Isla flotante contextual
 
-- Montos siempre en MXN con formato `es-MX` (`$1,500`); rangos como `$400 – $650`. Horas y duraciones legibles («2 h 30 min»).
-- Etiquetas y textos de confianza consistentes, redacción **[P]** que se fija al implementar: «Precio publicado», «Estimado», «Sin costo previsto», «Precio desconocido», «Horario no confirmado», «Disponibilidad no verificada», «Orientado a adultos», «+18». Nunca solo con color.
-- Islas React: una principal (`Planificador`) con cabecera de ubicación, formulario, resultados y detalle, y una pequeña para la vista compartida; el resto, HTML renderizado en el servidor. El mapa se carga bajo demanda. Los archivos `.astro` son delgados.
+En móvil, explorar una barra inferior flotante con acciones relevantes a la vista. La forma propuesta es una cápsula con una acción principal y acciones secundarias claramente identificables.
 
-## 6. Móvil y escritorio
+| Vista | Acción principal candidata | Secundaria candidata |
+| --- | --- | --- |
+| Formulario | Encontrar un plan | Según necesidad real |
+| Resultados | Dame más ideas | Editar búsqueda |
+| Detalle | Ver mapa, si corresponde al alcance aprobado | Volver |
 
-Diseño mobile-first con una columna centrada para formulario y resultados en todos los tamaños; el detalle puede ofrecer dos columnas en escritorio. Sin menú ni navegación compleja: la cabecera lleva «Plan B» y la ubicación; el pie, el acceso a «Acerca de los datos» (avisos y atribuciones). Los breakpoints se definen con Tailwind y se ajustan con las pruebas de interfaz.
+La isla no es una barra de pestañas ni debe sustituir la navegación nativa del navegador. Respetar la lógica de historial existente. Si una acción está agotada o no disponible, mostrarlo de forma comprensible; no dejar controles que simulen funcionalidad inexistente.
 
-## 7. Accesibilidad
+- Reservar espacio inferior suficiente para que la isla nunca tape contenido, atribuciones, mensajes o controles.
+- Considerar `safe-area-inset-bottom`, teclado virtual, zoom, pantallas pequeñas y orientación horizontal.
+- No duplicar acciones visualmente ni esconder controles imprescindibles cuando aparece el teclado.
+- Usar etiquetas accesibles, orden de foco lógico y áreas táctiles cómodas (objetivo de 44 × 44 px).
+- En escritorio, adaptar las acciones a la composición: barra contextual integrada, lateral o flotante solo si mejora el uso. No exigir sidebar ni trasladar literalmente el patrón móvil.
 
-Objetivo: **WCAG 2.2 nivel AA** como criterio de diseño e implementación. Una propuesta visual o un cálculo de contraste **no demuestran por sí solos el cumplimiento**: se comprueba con pruebas representativas (teclado, lector de pantalla en un dispositivo real, zoom, reflujo, móvil).
+### Responsive
 
-- Contraste: 4.5:1 en texto normal y 3:1 en texto grande; 3:1 en componentes, bordes y estados de foco (criterios distintos, verificados por separado).
-- Etiquetas visibles y asociadas; errores junto al campo, anunciados y comprensibles.
-- Navegación completa con teclado, foco visible y orden lógico; al cambiar de vista, el foco va al encabezado sin interferir con la restauración del desplazamiento.
-- Lectores de pantalla: roles y nombres correctos; número de resultados anunciado; el mapa es complementario y toda su información está en texto.
-- Reflujo a 320 px y zoom hasta 200 % sin pérdida de contenido o función.
-- Áreas táctiles de al menos 44 × 44 px (la meta de WCAG 2.2 es 24 × 24 px; se mantiene la más amplia).
-- No depender solo del color; respetar `prefers-reduced-motion` (animaciones solo cuando se admiten).
-- `lang="es-MX"` en el documento.
+Diseñar primero para móvil y comprobar anchos pequeños (por ejemplo 320–390 px), luego escritorio (por ejemplo 1280–1440 px). Son tamaños de referencia, no breakpoints obligatorios. Usar ancho de lectura razonable, columnas únicamente cuando aporten valor y contenido que fluya sin scroll horizontal. La aplicación debe ser usable con teclado y puntero, no solo mediante gestos táctiles.
 
-## 8. Tailwind CSS
+## 7. Pantallas y flujos de F6
 
-Tailwind 4.3.5 con `@tailwindcss/vite` (comprobado en F1). Un solo archivo global de estilos, `src/styles/global.css`, con `@import "tailwindcss" source("../");` (detecta clases solo en `src/`) y un bloque `@theme` con tokens semánticos; **clases directas de Tailwind en los componentes**, sin `tailwind.config.js`, plugins, escalas completas de colores ni bibliotecas de componentes. Se extrae un componente solo cuando la repetición es real. El peso del paquete cliente se mide cuando exista una implementación representativa.
+El agente debe contrastar estos criterios con PRODUCTO, ARQUITECTURA, ROADMAP y contratos vigentes antes de dibujar. No ampliar el alcance de F6 por una decisión estética.
+
+### Formulario
+
+- Presentar presupuesto, personas y origen de manera clara; reflejar correctamente las modalidades de presupuesto y origen disponibles.
+- Mostrar la fecha/hora según las modalidades reales; facilitar intereses y opciones adicionales sin esconder restricciones relevantes.
+- Diferenciar valores obligatorios, opcionales y predeterminados. Usar ayudas contextuales en vez de una explicación extensa inicial.
+- El selector de puntos de referencia debe permitir buscar localmente y distinguir opciones ambiguas con datos reales. Si hacen falta campos adicionales o exclusiones, proponerlos antes de cambiar contratos. No inventar colonias ni fusionar catálogos sin autorización.
+
+### Resultados
+
+- Mostrar las condiciones activas de búsqueda, no las de una solicitud pendiente.
+- Cada plan debe comunicar su propuesta de actividades y costo estimado; mostrar duración, horario, distancia y advertencias según disponibilidad y requisitos vigentes.
+- No presentar un plan destacado visualmente como «el mejor» si el motor no aporta esa distinción. La diferenciación gráfica no debe inventar una puntuación o garantía.
+- Generar más anexa experiencias y conserva la memoria; una nueva búsqueda aceptada sustituye la anterior. Representar agotamiento, poca variedad y límites sin prometer resultados adicionales.
+
+### Detalle y alternativas
+
+- Mostrar actividades en orden cronológico, con información disponible de cada lugar y traslados. Un itinerario no equivale a navegación GPS ni reserva.
+- Identificar costos estimados, datos ausentes y restricciones sin ocultarlos tras decoración.
+- Asociar las alternativas a la parada que se consulta; distinguir reemplazos de misma actividad y mismo propósito cuando corresponda.
+- Consultar alternativas no modifica el plan, memoria ni historial. No diseñar un botón de aplicar como funcionalidad disponible si pertenece a una fase posterior.
+- Mantener atribuciones visibles y acordes con las fuentes utilizadas; la selección final de teselas y condiciones legales se rige por la documentación del proyecto. No atribuir una imagen o dato a una fuente sin evidencia.
+
+### Estados
+
+Diseñar variantes representativas de carga inicial, carga adicional, error de validación, error de red, saturación, expiración, resultado vacío, agotamiento y poca variedad. Incluir consulta de alternativas en carga, vacía o fallida. Una búsqueda fallida conserva resultados anteriores; una tanda vacía válida de una nueva búsqueda los sustituye. No confundir saturación con falta de resultados.
+
+Mostrar progreso indeterminado cuando no exista información real de avance. Evitar barras o porcentajes inventados. No introducir reintentos automáticos ni modificar los plazos aprobados como parte del diseño.
+
+## 8. Comunicación y confianza
+
+Tono casual, natural y breve, en español mexicano. Evitar humor forzado, diminutivos excesivos, emojis repetidos y jerga técnica. Los mensajes de error deben decir qué ocurrió y qué acción puede tomar la persona.
+
+| Situación | Ejemplo orientativo |
+| --- | --- |
+| Inicio | ¿Qué hacemos hoy? |
+| Presupuesto | ¿Con cuánto contamos? |
+| Personas | ¿Cuántos somos? |
+| Acción principal | Encontrar un plan |
+| Resultados disponibles | ¡Ya hay plan! |
+| Generación adicional | Dame más ideas |
+| Consulta de reemplazos | ¿Y si hacemos otra cosa? |
+| Carga | Armando tu plan… |
+| Sin resultados | No encontramos un plan con estas opciones. Probemos con algo diferente. |
+| Saturación | Hay muchas solicitudes en este momento. Intenta de nuevo en unos segundos. |
+| Error de red | No pudimos conectar. Revisa tu conexión e intenta de nuevo. |
+| Hora expirada | La hora que elegiste ya pasó. Elige otra para seguir. |
+| Horario desconocido | Horario no confirmado |
+
+Los ejemplos no son copy definitivo. No atribuir una saturación necesariamente a muchas personas: también puede deberse a carga prolongada. No mostrar «¡Ya hay plan!» si no hay resultados.
+
+**Cinco estados de costo [C]:** publicado, estimado, gratuito confirmado, «Sin costo previsto» y desconocido, según la información real del contrato. **Un plan cuya evaluación económica es incierta no se presenta como compatible** ni se afirma que cabe en el presupuesto, que sigue siendo un parámetro fundamental de la experiencia. Mostrar MXN y si el importe corresponde al grupo o a una persona. No convertir estimaciones en precios garantizados, horarios desconocidos en cierres o aperturas confirmadas, distancias estimadas en rutas exactas ni alternativas en disponibilidad asegurada.
+
+## 9. Accesibilidad y movimiento
+
+Objetivo de diseño: WCAG 2.2 AA, sujeto a verificación en implementación (no constituye declaración de conformidad).
+
+- Contraste mínimo objetivo de 4.5:1 en texto normal y 3:1 en texto grande según su definición normativa; 3:1 en elementos no textuales relevantes cuando aplique.
+- Etiquetas explícitas, foco visible, navegación por teclado, orden de lectura correcto y avisos de error vinculados al campo correspondiente.
+- No depender únicamente del color, del icono, del hover o de un gesto.
+- Gestionar foco al navegar entre vistas y abrir/cerrar elementos superpuestos; anunciar cambios de estado relevantes sin exceso de mensajes.
+- Comprobar ampliación de texto, reflow, nombres largos, ambos temas y áreas táctiles.
+- Animaciones breves y funcionales (referencia inicial 120–220 ms); respetar `prefers-reduced-motion`. No animar continuamente adornos ni bloquear acciones por una transición.
+
+## 10. Trabajo en Penpot
+
+Usar el MCP conectado al agente de desarrollo como herramienta de diseño. Confirmar sus capacidades reales antes de prometer entregables o automatizaciones. No asumir que exporta código de producción fiel ni usar una imagen aplanada como sustituto de componentes editables.
+
+### Primera ronda: explorar móvil
+
+1. Leer documentación funcional y revisar contratos y estado actual.
+2. Crear una página de referencia con paleta, tipografía, ejemplos de composición y marca provisional.
+3. Proponer wireframes de formulario, resultados, detalle y consulta de alternativas; después aplicar la identidad visual a las composiciones principales.
+4. Presentar variantes únicamente cuando exista una decisión visual relevante (por ejemplo composición de resultados o isla contextual).
+5. Entregar enlaces o identificadores verificables de Penpot, capturas si es posible y una explicación breve de las decisiones y dudas. Detenerse para revisión humana.
+
+### Segunda ronda: extender lo aprobado
+
+Adaptar las pantallas principales a escritorio y tema oscuro. Diseñar estados representativos y componentes básicos: botones, campos, chips, separadores, iconos, lista/plan destacado e isla contextual. Usar estilos, componentes y variantes editables cuando aporten reutilización real. No construir una biblioteca exhaustiva ni representar cada combinación de estados.
+
+### Tercera ronda: implementación
+
+Solo después de aprobación explícita de las pantallas, acordar la división técnica de F6. Implementar en Astro, React y Tailwind respetando el reducer, hooks, contratos y navegación existentes. Penpot guía el aspecto; el repositorio gobierna comportamiento y datos. Retirar la página técnica temporal de F5 conforme al ROADMAP.
+
+## 11. Criterios de revisión visual
+
+Antes de autorizar código, verificar:
+
+- La marca se reconoce sin depender de fotografías, tarjetas repetidas o adornos excesivos.
+- Las acciones principales son evidentes y el flujo se entiende sin explicación técnica.
+- Los campos y resultados representan el alcance real; no hay funciones ficticias.
+- La isla contextual aporta utilidad, no tapa contenido ni exige secciones inventadas.
+- Los modos claro y oscuro son coherentes y las parejas de color se comprueban.
+- Los diseños móviles y de escritorio se adaptan, no son una ampliación literal.
+- Costos, horarios, incertidumbre y atribuciones son comprensibles.
+- Los estados de carga, error y ausencia de resultados tienen una salida clara.
+- Se utilizan componentes editables y reutilizables de manera proporcionada.
+
+## 12. Fuera de alcance y decisiones pendientes
+
+No se aprueba mediante este documento un logotipo o eslogan final, una biblioteca de componentes concreta, un proveedor de mapas, cambios de contratos o nuevas funcionalidades. Tampoco se modifican los límites del servidor ni se implementa escalado, balanceo o protección contra abuso; esas evaluaciones corresponden a las fases previstas en ROADMAP.
+
+Los tamaños, colores, composición de escritorio, ubicación de los controles y tratamiento de puntos ambiguos se validaron en Penpot ([§13](#13-decisiones-consolidadas-de-las-exploraciones-2026-12-07)). Si se modifica una decisión aprobada, actualizar este documento tras aprobación humana.
+
+No confundir un boceto visual aprobado con el cierre técnico de F6. La implementación deberá verificarse con datos reales, navegador, accesibilidad y criterios funcionales vigentes.
+
+## Anexo: criterios vigentes del documento anterior
+
+Se conservan de la versión aprobada el 2026-12-06 porque no son identidad visual y este documento no los sustituye. Si alguno ya no aplica, se retira con aprobación.
+
+- **Cabecera y flujo:** la ubicación vive en la cabecera, con pantalla inicial de permiso cuando corresponda ([PRODUCTO §2.1](PRODUCTO.md#21-generar-planes-flujo-principal-c)); los estados de ubicación, resultados, personalización y plan compartido siguen [PRODUCTO §2](PRODUCTO.md#2-flujos).
+- **Honestidad:** «publicado» no es «verificado»; los supuestos (transporte excluido, distancias en línea recta, disponibilidad no verificada) se comunican una sola vez; sin urgencia artificial. Con presupuesto $0 se recuerda que llegar puede costar.
+- **Formatos:** montos en MXN `es-MX` (`$1,500`, rangos `$400 – $650`), duraciones como «2 h 30 min», `tabular-nums` en horas y montos, tamaños en `rem`, zoom nunca desactivado y `lang="es-MX"`.
+- **Etiquetas de confianza** (redacción **[P]**): «Precio publicado», «Estimado», «Sin costo previsto», «Precio desconocido», «Horario no confirmado», «Disponibilidad no verificada», «Orientado a adultos», «+18» (pendiente: no se muestra sin restricciones de edad confirmadas, y la falta de información no confirma que se admitan menores).
+- **Mapa:** solo bajo demanda, también en escritorio.
+- **Implementación:** controles nativos cuando sean adecuados; Tailwind con un solo `src/styles/global.css` (`@import "tailwindcss" source("../");` y tokens en `@theme`), sin `tailwind.config.js` ni `@apply` por defecto; un componente se extrae solo ante repetición real.
+
+## 13. Decisiones consolidadas de las exploraciones (2026-12-07)
+
+Penpot: páginas 01 y 02 (exploraciones móviles), 03 (ajustes, ubicación, mapa, estados y oscuro móvil), 04 (escritorio e intermedio) y 05 (tema y componentes).
+
+### Aprobado [C]
+
+La segunda exploración móvil es la referencia visual.
+
+- Composición abierta; experiencias identificadas con bloques de color ligeramente inclinados; numeración de paradas con color constante.
+- Menta como único color de selección de intereses, con marca y borde. Botón coral único en el formulario.
+- Isla carbón con acción coral en resultados y detalle, contorno de 4 px y sombra reducida.
+- Itinerario como línea temporal; información del establecimiento desplegable; alternativas dentro de su parada en un contenedor menta, máximo tres, con carga, vacío y error propios. Un solo desplegable abierto por parada; pueden estar abiertos en paradas distintas.
+- Estados económicos diferenciados por texto, forma e icono.
+- **Formulario:** presupuesto vacío al inicio y distinto de $0; «Busco algo sin gastar»; lápiz de edición ligero; ubicaciones largas se recortan en la cabecera. Tiempo disponible: sin especificar (predeterminado, no significa infinito), 1, 2, 3, 4 o 6 h, u otra duración dentro de los límites del contrato.
+- **Resultados:** se puede abrir el detalle tocando toda la experiencia; el encabezado se adapta a la búsqueda y a lo que realmente se conoce; al pedir más ideas se acumulan sin perder la posición y el foco pasa a la primera nueva.
+- **Detalle:** el cambio de día se rotula; la hora sugerida se distingue de la publicada; el origen se representa según GPS, punto o municipio (en municipio no hay salida).
+- **Alternativas:** la distancia nombra desde dónde se mide; el costo de la parada se separa del costo del plan; sin colores buenos o malos por durar más o menos; reintento manual.
+- **Isla móvil:** el espacio inferior sigue la altura real de las acciones; respeta áreas seguras; pasa al flujo o apila las acciones cuando el teclado, 320 px o el texto ampliado lo exigen. Se verifica en navegadores reales durante la implementación.
+
+### Aprobado al cerrar el diseño [C]
+
+Con los ajustes pedidos al aprobar. **Donde Penpot difiera, manda este documento:** D1 (formulario de escritorio), D3 (detalle), la posición móvil del control de tema y el rótulo «pendiente» de L4 son anteriores a estos ajustes.
+
+- **Escritorio (1280):** formulario en dos columnas (presupuesto y personas; intereses, opciones y botón en el flujo), con los mismos elementos gráficos del formulario móvil; resultados en tres columnas separadas por líneas, que se acumulan por filas; la isla se mantiene centrada. Sin sidebar ni pestañas.
+- **Detalle:** sin mapa, una columna de anchura de lectura controlada, sin reservar espacio vacío; itinerario y mapa en dos columnas solo cuando se pide el mapa y hay espacio.
+- **Intermedio (768):** resultados en dos columnas; formulario y detalle en una columna, como en móvil.
+- En cualquier tamaño están todas las actividades y toda la información funcional.
+- **Ubicación:** pantalla de permiso con una sola acción; selector como vista en móvil y panel anclado a la cabecera en escritorio; homónimos con dirección cuando existe y «Ver en otro mapa», sin inventar diferencias. Además, mapa de desambiguación bajo demanda con los puntos de referencia existentes; no permite elegir coordenadas arbitrarias ([PRODUCTO §2.7](PRODUCTO.md#27-mapa-complementario-c)).
+- **Mapa del plan:** dentro del detalle, marcadores numerados, sin líneas ni punto de partida, panel del marcador seleccionado y atribución visible.
+- **Tema:** control «Sistema / Claro / Oscuro» en la cabecera compartida de las vistas principales; sistema es la predeterminada y `localStorage` guarda solo esta preferencia.
+- **Oscuro:** mismos acentos con texto carbón sobre ellos; la isla pasa a superficie elevada con borde; la selección segmentada se invierte. El mapa sigue claro mientras no se decida un proveedor de teselas.
+
+### Tokens medidos [C]
+
+| Rol | Claro | Oscuro |
+| --- | --- | --- |
+| Fondo | `#FFF8EE` | `#1A1917` |
+| Texto | `#212121` (15.3:1) | `#F5EFE4` (15.4:1) |
+| Texto secundario | `#5C5750` (6.8:1) | `#BDB5A8` (8.7:1) |
+| Enlace y foco | `#2456C4` (6.2:1) | `#8FB4FF` (8.5:1) |
+| Borde de control | `#8A8378` (3.6:1) | `#7E776B` (4.0:1) |
+| Línea decorativa | `#E7DECF` | `#38352F` |
+| Selección tenue | `#E3F7F1` | `#173A31` |
+| Error | `#B3261E` (6.2:1) | `#FF8A80` (7.7:1) |
+| Isla | `#212121` | `#34312B`, borde `#57524A` |
+
+Texto carbón sobre coral 5.7:1, amarillo 11.3:1 y menta 7.7:1; el azul queda para recursos decorativos. Contraste calculado sobre los valores, no medido en una interfaz implementada.
+
+### Componentes mínimos
+
+Botón principal, botón de contorno, enlace de acción, isla, chip, control segmentado, número de parada, bloque de familia, estado de costo (cinco), campo, aviso con acciones. Están dibujados en la página 05; no son componentes de biblioteca de Penpot.
