@@ -41,7 +41,6 @@ type Elegido = Experiencia["actividades"][number];
 const punto = (l: Lugar) => ({ lat: l.lat!, lon: l.lon! });
 const recortadaPorTiempo = (e: Evaluacion) => e.actividades.some((a) => a.tiempo?.reducidaPor === "tiempo_maximo");
 const mismosLugares = (plan: PlanGenerado) => plan.actividades.map((a) => a.lugar.ref).sort().join();
-const fueraDeFranja = (plan: PlanGenerado) => plan.evaluacion.actividades.filter((a) => a.tiempo!.franja !== "preferente").length;
 
 function admite(r: Ranura, l: Lugar): boolean {
   const subcategorias = l.estado === "recomendable" ? r.subcategorias : l.estado === "contextual" ? r.contextuales : undefined;
@@ -78,10 +77,11 @@ export function generarTanda({ plantillas, lugares, contexto, afines, semilla }:
 
   const azar = (...partes: string[]) => fnv1a([semilla, ...partes].join("|"));
   const afin = (l: Lugar) => afines.has(l.subcategoria ?? "");
+  const bandaDe = (km: number) => p.reservas.findIndex(([hasta]) => km <= hasta);
 
   /** Recomendables antes que contextuales; después afinidad, banda de proximidad y sorteo reproducible. */
   function ordenar(candidatos: Lugar[], ranura: string, desde: { lat: number; lon: number } | null): Lugar[] {
-    const banda = (l: Lugar) => (desde ? p.reservas.findIndex(([hasta]) => haversineKm(desde, punto(l)) <= hasta) : 0);
+    const banda = (l: Lugar) => (desde ? bandaDe(haversineKm(desde, punto(l))) : 0);
     return candidatos
       .map((l) => ({ l, nivel: [Number(l.estado !== "recomendable"), Number(!afin(l)), banda(l), azar(ranura, l.ref)] }))
       .sort((a, b) => comparar(a.nivel, b.nivel) || (a.l.ref < b.l.ref ? -1 : 1))
@@ -175,8 +175,21 @@ export function generarTanda({ plantillas, lugares, contexto, afines, semilla }:
     for (const suyas of pendientes) yield* suyas;
   }
 
+  /**
+   * Orden entre planes ya válidos, con lo que devuelve `evaluar`: compacidad (banda del tramo más largo entre actividades,
+   * para que unos metros no cuenten), certeza (costos y horarios desconocidos) y actividades fuera de la franja preferente.
+   */
+  function calidad({ evaluacion: { actividades } }: PlanGenerado): number[] {
+    return [
+      bandaDe(Math.max(0, ...actividades.slice(1).map((a) => a.distanciaM!)) / 1000),
+      actividades.filter((a) => a.costo.estado === "desconocido").length
+        + actividades.filter((a) => a.tiempo!.horario === "desconocido").length,
+      actividades.filter((a) => a.tiempo!.franja !== "preferente").length,
+    ];
+  }
+
   // Un grupo por nivel de afinidad. Sus planes se ordenan con uno de cada familia antes de repetir y, dentro de eso, por
-  // franja horaria; el sorteo, de familia y de plantilla, decide los empates.
+  // `calidad`; el sorteo, de familia y de plantilla, decide los empates.
   const sorteadas = preparadas.filter((x) => x.completa)
     .map((x) => ({ x, clave: [x.afinidad, azar("familia", x.plantilla.familia), azar("plantilla", x.plantilla.id)] }))
     .sort((a, b) => comparar(a.clave, b.clave));
@@ -201,16 +214,16 @@ export function generarTanda({ plantillas, lugares, contexto, afines, semilla }:
   const quedan = () => grupos.some((g) => g.some((c) => !c.terminada));
   while (quedan() && !completa() && evaluaciones < topes.evaluaciones) {
     for (const grupo of grupos) {
-      const porFranja = grupo.filter((c) => !c.terminada)
+      const porCalidad = grupo.filter((c) => !c.terminada)
         .flatMap((cola) => {
           const plan = turno(cola);
           return plan ? [{ plan, familia: cola.familia }] : [];
         })
-        .sort((a, b) => fueraDeFranja(a.plan) - fueraDeFranja(b.plan));
+        .sort((a, b) => comparar(calidad(a.plan), calidad(b.plan)));
       // `vez`: cuántos planes de su familia van delante, entre los ya presentados y los mejores de este grupo.
-      const enOrden = porFranja
+      const enOrden = porCalidad
         .map((h, i) => {
-          const delante = [...presentadas, ...porFranja.slice(0, i).map((o) => o.familia)];
+          const delante = [...presentadas, ...porCalidad.slice(0, i).map((o) => o.familia)];
           return { ...h, vez: delante.filter((f) => f === h.familia).length };
         })
         .sort((a, b) => a.vez - b.vez);

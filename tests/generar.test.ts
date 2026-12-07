@@ -214,6 +214,36 @@ describe("orden", () => {
     }
   });
 
+  // Visita cultural y Salida de diversión: dos actividades cada una, de familias distintas y en franja preferente.
+  const dosParejas = (km: number, boliche: Partial<Lugar>) =>
+    [lugar("museo"), lugar("cafeteria_neveria"), lugar("boliche", boliche), lugar("restaurante", alNorte(km))];
+  const solo = ["visita_cultural", "salida_diversion"];
+
+  test("a igualdad de intereses y variedad, va primero el plan más compacto, aunque tenga más datos desconocidos", () => {
+    for (const semilla of ["a", "b", "c", "d", "e", "f"]) {
+      const t = tanda(dosParejas(2, { precios: [precio()] }), { solo, semilla });
+      expect(t.planes.map((p) => p.plantilla)).toEqual(["visita_cultural", "salida_diversion"]);
+    }
+  });
+
+  // 400 m cae en la misma banda que 0 m: no cuenta como menos compacto.
+  test.each([
+    ["precio", { precios: [precio()] }],
+    ["horario", { horarios: [horario(todosLosDias([[hhmm(9), hhmm(23)]]))] }],
+  ])("a igual compacidad, va primero el plan con un %s conocido", (_, boliche) => {
+    for (const semilla of ["a", "b", "c", "d", "e", "f"]) {
+      const t = tanda(dosParejas(0.4, boliche), { solo, semilla });
+      expect(t.planes.map((p) => p.plantilla)).toEqual(["salida_diversion", "visita_cultural"]);
+    }
+  });
+
+  test("la certeza pesa más que la franja preferente", () => {
+    for (const semilla of ["a", "b", "c", "d", "e", "f"]) {
+      const t = tanda([lugar("bar", { precios: [precio()] }), lugar("parque")], { semilla });
+      expect(t.planes.map((p) => p.plantilla)).toEqual(["noche_fuera", "paseo_aire_libre"]);
+    }
+  });
+
   // Con las plantillas actuales no puede pasar; protege la regla si cambian.
   test("dos plantillas no repiten el mismo conjunto de lugares", () => {
     const cafe = PLANTILLAS.find((p) => p.id === "cafe_y_dulce")!;
