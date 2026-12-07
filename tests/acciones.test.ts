@@ -3,12 +3,14 @@
 // Se omite sin TEST_DATABASE_URL. Reescribe dist/.
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { parse } from "devalue"; // dependencia de Astro: el formato en que responden sus Actions
+import { eq, ne } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/bun-sql";
 import { migrate } from "drizzle-orm/bun-sql/migrator";
 import { INTERESES } from "@config/entrada";
 import { interests, osmPlaces, places, placeSources } from "@db/schema";
 import type { RespuestaAlternativas } from "@contratos/alternativas";
 import type { RespuestaGenerar } from "@contratos/generar";
+import type { RespuestaPuntosReferencia } from "@contratos/puntos-referencia";
 import { guardaBasePruebas, vaciar } from "./fixtures-catalogo";
 import { solicitudMayor } from "./fixtures-generar";
 
@@ -301,6 +303,71 @@ describe.skipIf(!url)("Actions sobre el servidor compilado", () => {
     expect(r.fallo!.issues![0]!.path.join(".")).toBe(ruta);
   });
 
+  const pedirPuntos = (servidor: Servidor, entrada: unknown = {}) => llamar<RespuestaPuntosReferencia>(servidor, entrada, "puntosReferencia");
+  const listados = async () => {
+    const r = await pedirPuntos(conBase);
+    if (!r.datos) throw new Error(r.texto);
+    return r.datos.puntos;
+  };
+  const origenAceptado = async (ref: string) => (await llamar(conBase, peticion({ origen: { tipo: "punto", ref } }))).datos?.tipo;
+
+  test("puntosReferencia: la lista completa, ordenada y solo con lo público", async () => {
+    const r = await pedirPuntos(conBase);
+    expect(r.estado).toBe(200);
+    expect(Object.keys(r.datos!)).toEqual(["puntos"]);
+    // Sin el parque pendiente ni cafés, restaurantes o bares; ordenados por nombre.
+    expect(r.datos!.puntos.map((p) => p.ref)).toEqual(["denue:a0", "denue:a1", "osm:node/901", "denue:a7"]);
+    expect(r.datos!.puntos[0]).toStrictEqual({ ref: "denue:a0", nombre: "a-museo1", subcategoria: "museo", municipio: "038" });
+    for (const p of r.datos!.puntos) expect(Object.keys(p).sort()).toEqual(["municipio", "nombre", "ref", "subcategoria"]);
+    expect((await pedirPuntos(conBase)).texto).toBe(r.texto);
+  });
+
+  test("todo punto listado es un origen que `generar` acepta; el que está fuera de cobertura no se lista", async () => {
+    await escritura.insert(places).values(lugar("a-lejos", "cultura", "biblioteca", { status: "contextual", lat: 19.43, lon: -99.13 }));
+    try {
+      await escritura.insert(placeSources).values(registro("sic:lejos", "a-lejos"));
+      const puntos = await listados();
+      expect(puntos.map((p) => p.ref)).not.toContain("sic:lejos");
+      expect(puntos.length).toBeGreaterThan(0);
+      for (const { ref } of puntos) expect([ref, await origenAceptado(ref)]).toEqual([ref, "tanda"]);
+    } finally {
+      await escritura.delete(places).where(eq(places.id, "a-lejos"));
+    }
+  });
+
+  test("un punto que deja de ser elegible tras cargar la lista: `generar` lo rechaza y ya no se lista", async () => {
+    expect((await listados()).map((p) => p.ref)).toContain("denue:a1");
+    try {
+      await escritura.update(places).set({ status: "pendiente" }).where(eq(places.id, "a-museo2"));
+      expect(await origenAceptado("denue:a1")).toBe("punto_no_disponible");
+      expect((await listados()).map((p) => p.ref)).not.toContain("denue:a1");
+    } finally {
+      await escritura.update(places).set({ status: "recomendable" }).where(eq(places.id, "a-museo2"));
+    }
+  });
+
+  test("sin ningún punto elegible, la lista sale vacía con estado 200", async () => {
+    try {
+      await escritura.update(places).set({ status: "pendiente" });
+      await escritura.update(osmPlaces).set({ status: "pendiente" });
+      expect(await pedirPuntos(conBase)).toMatchObject({ estado: 200, datos: { puntos: [] } });
+    } finally {
+      await escritura.update(places).set({ status: "recomendable" }).where(ne(places.id, "a-pendiente"));
+      await escritura.update(osmPlaces).set({ status: "recomendable" });
+    }
+  });
+
+  test.each([
+    ["una clave de más", { texto: "parque" }],
+    ["nulo", null],
+    ["un arreglo", []],
+    ["sin cuerpo", undefined],
+  ])("puntosReferencia con %s: solicitud inválida, rechazada antes de consultar la base", async (_, entrada) => {
+    const r = await llamar(sinBase, entrada, "puntosReferencia");
+    expect(r.estado).toBe(400);
+    expect(r.fallo!.type).toBe("AstroActionInputError");
+  });
+
   test("un fallo del repositorio es un error genérico, sin la consulta ni las coordenadas, tampoco en el registro", async () => {
     const r = await llamar(sinBase, peticion({ origen: { tipo: "gps", lat: 22.2512345, lon: -97.8612345 } }));
     expect(r.estado).toBe(500);
@@ -310,10 +377,15 @@ describe.skipIf(!url)("Actions sobre el servidor compilado", () => {
     expect(otra.estado).toBe(500);
     expect(otra.fallo).toMatchObject({ code: "INTERNAL_SERVER_ERROR", message: "No pudimos consultar alternativas." });
     expect(otra.texto).not.toMatch(/select|22\.2|97\.8|127\.0\.0\.1|nadie/i);
+    const puntos = await pedirPuntos(sinBase);
+    expect(puntos.estado).toBe(500);
+    expect(puntos.fallo).toMatchObject({ code: "INTERNAL_SERVER_ERROR", message: "No pudimos cargar los puntos de referencia." });
+    expect(puntos.texto).not.toMatch(/select|places|127\.0\.0\.1|nadie|sin_base|node_modules|dist\//i);
     sinBase.proceso.kill();
     const registro = await sinBase.salida;
     expect(registro).toContain("generar:");
     expect(registro).toContain("alternativas:");
+    expect(registro).toContain("puntosReferencia:");
     expect(registro).not.toMatch(/select|22\.2|97\.8|nadie/i);
   }, 30_000);
 

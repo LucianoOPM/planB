@@ -2,13 +2,18 @@
 import { ActionError, defineAction } from "astro:actions";
 import { peticionAlternativas, respuestaAlternativas } from "@contratos/alternativas";
 import { peticionGenerar, respuestaGenerar } from "@contratos/generar";
+import { peticionPuntosReferencia, respuestaPuntosReferencia } from "@contratos/puntos-referencia";
 import { crearDbLectura } from "@db/lectura";
 import { CatalogoRepositorio } from "@plan/repositorio";
-import { PlanServicio } from "@plan/servicio";
+import { CatalogoServicio, PlanServicio } from "@plan/servicio";
 
-// Se crea con la primera solicitud válida: compilar no exige la conexión.
-let servicio: PlanServicio | undefined;
-const planes = () => (servicio ??= new PlanServicio(new CatalogoRepositorio(crearDbLectura())));
+// Se crean con la primera solicitud válida (compilar no exige la conexión) y comparten repositorio y conexiones.
+let servicios: { planes: PlanServicio; catalogo: CatalogoServicio } | undefined;
+function crear() {
+  const repositorio = new CatalogoRepositorio(crearDbLectura());
+  return { planes: new PlanServicio(repositorio), catalogo: new CatalogoServicio(repositorio) };
+}
+const servicio = () => (servicios ??= crear());
 
 /** El error original trae la consulta y sus parámetros (la zona del usuario): ni al cliente ni al registro. */
 async function protegida<T>(accion: string, mensaje: string, tarea: () => Promise<T>): Promise<T> {
@@ -25,12 +30,18 @@ export const server = {
   generar: defineAction({
     input: peticionGenerar,
     handler: (peticion) =>
-      protegida("generar", "No pudimos generar planes.", async () => respuestaGenerar(await planes().generar(peticion, new Date()))),
+      protegida("generar", "No pudimos generar planes.", async () => respuestaGenerar(await servicio().planes.generar(peticion, new Date()))),
   }),
   alternativas: defineAction({
     input: peticionAlternativas,
     handler: (peticion) =>
       protegida("alternativas", "No pudimos consultar alternativas.", async () =>
-        respuestaAlternativas(await planes().alternativas(peticion, new Date()))),
+        respuestaAlternativas(await servicio().planes.alternativas(peticion, new Date()))),
+  }),
+  puntosReferencia: defineAction({
+    input: peticionPuntosReferencia,
+    handler: () =>
+      protegida("puntosReferencia", "No pudimos cargar los puntos de referencia.", async () =>
+        respuestaPuntosReferencia(await servicio().catalogo.puntosReferencia())),
   }),
 };

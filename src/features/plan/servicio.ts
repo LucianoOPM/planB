@@ -14,9 +14,12 @@ import type { CatalogoRepositorio } from "./repositorio";
 export class CatalogoServicio {
   constructor(private readonly repositorio: Pick<CatalogoRepositorio, "cargarPuntos">) {}
 
-  /** Lista acotada de puntos de referencia para elegir como origen. */
+  /** Lista acotada de puntos de referencia para elegir como origen, ordenada por nombre, municipio y referencia. */
   async puntosReferencia(): Promise<PuntoReferencia[]> {
-    return unificarPuntos(await this.repositorio.cargarPuntos(SUBCATEGORIAS_DE_REFERENCIA));
+    // La cobertura va antes de unir repetidos: uno de fuera no puede llevarse consigo al que está dentro.
+    const cubiertos = (await this.repositorio.cargarPuntos(SUBCATEGORIAS_DE_REFERENCIA)).filter((p) => cobertura(p));
+    return unificarPuntos(cubiertos).sort((a, b) =>
+      a.nombre.localeCompare(b.nombre, "es-MX") || a.municipio.localeCompare(b.municipio) || (a.ref < b.ref ? -1 : 1));
   }
 }
 
