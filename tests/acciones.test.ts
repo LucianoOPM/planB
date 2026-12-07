@@ -1,4 +1,4 @@
-// Flujo real de la Action `generar`: compila la aplicación, arranca el servidor y le habla por HTTP. Un servidor lee la base
+// Flujo real de las Actions: compila la aplicación, arranca el servidor y le habla por HTTP. Un servidor lee la base
 // de pruebas con filas sintéticas; el otro apunta a una base inalcanzable, así que todo lo que consultara fallaría.
 // Se omite sin TEST_DATABASE_URL. Reescribe dist/.
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
@@ -7,6 +7,7 @@ import { drizzle } from "drizzle-orm/bun-sql";
 import { migrate } from "drizzle-orm/bun-sql/migrator";
 import { INTERESES } from "@config/entrada";
 import { interests, osmPlaces, places, placeSources } from "@db/schema";
+import type { RespuestaAlternativas } from "@contratos/alternativas";
 import type { RespuestaGenerar } from "@contratos/generar";
 import { guardaBasePruebas, vaciar } from "./fixtures-catalogo";
 import { solicitudMayor } from "./fixtures-generar";
@@ -39,15 +40,15 @@ async function arrancar(baseDeDatos: string): Promise<Servidor> {
 
 type Fallo = { code?: string; type?: string; message?: string; issues?: { path: (string | number)[] }[] };
 
-async function llamar({ base }: Servidor, entrada: unknown) {
-  const respuesta = await fetch(`${base}/_actions/generar`, {
+async function llamar<T = RespuestaGenerar>({ base }: Servidor, entrada: unknown, accion = "generar") {
+  const respuesta = await fetch(`${base}/_actions/${accion}`, {
     method: "POST",
     headers: { "content-type": "application/json", accept: "application/json", origin: base },
     body: JSON.stringify(entrada),
   });
   const texto = await respuesta.text();
   return respuesta.ok
-    ? { estado: respuesta.status, datos: parse(texto) as RespuestaGenerar, texto }
+    ? { estado: respuesta.status, datos: parse(texto) as T, texto }
     : { estado: respuesta.status, fallo: JSON.parse(texto) as Fallo, texto };
 }
 
@@ -66,7 +67,7 @@ const peticion = (o: object = {}) => ({
   cuando: { modo: "propuesta", fecha: FUTURA }, ...o,
 });
 
-describe.skipIf(!url)("Action generar sobre el servidor compilado", () => {
+describe.skipIf(!url)("Actions sobre el servidor compilado", () => {
   if (url) guardaBasePruebas(url, process.env.DATABASE_URL);
   const escritura = drizzle({ connection: { url: url! } });
   let conBase: Servidor;
@@ -239,14 +240,80 @@ describe.skipIf(!url)("Action generar sobre el servidor compilado", () => {
     expect(r.fallo!.issues![0]!.path.join(".")).toBe(ruta);
   });
 
+  const PLAN = { plantilla: "visita_cultural", actividades: [{ ranura: "exposicion", ref: "denue:a0" }, { ranura: "cafe", ref: "denue:a2" }] };
+  const consulta = (o: object = {}) => ({ ...peticion(), semilla: "s", plan: PLAN, inicio: { fecha: FUTURA, minuto: 660 }, ranura: "cafe", ...o });
+  const pedirAlternativas = (servidor: Servidor, entrada: unknown) => llamar<RespuestaAlternativas>(servidor, entrada, "alternativas");
+
+  test("alternativas: planes completos con la parada cambiada, igual al repetir la consulta", async () => {
+    const r = await pedirAlternativas(conBase, consulta());
+    if (r.datos?.tipo !== "alternativas") throw new Error(r.texto);
+    expect(Object.keys(r.datos).sort()).toEqual(["alternativas", "motivo", "tipo"]);
+    expect(r.datos.motivo).toBe("agotado");
+    expect(conjuntos(r.datos.alternativas)).toEqual(["denue:a0,denue:a3"]);
+    const [plan] = r.datos.alternativas;
+    expect(Object.keys(plan!).sort()).toEqual(["actividades", "hallazgos", "inicio", "mismaActividad", "plantilla", "total"]);
+    expect(Object.keys(plan!.actividades[0]!.lugar).sort())
+      .toEqual(["categoria", "horarios", "lat", "lon", "municipio", "nombre", "ref", "subcategoria"]);
+    expect(plan!.mismaActividad).toBe(true);
+    expect((await pedirAlternativas(conBase, consulta())).texto).toBe(r.texto);
+  });
+
+  test("de un plan recién generado, con su semilla e inicio, sin efectos sobre «Generar más»", async () => {
+    const { memoria, planes } = await tanda(conBase, peticion());
+    const antes = await tanda(conBase, peticion({ memoria }));
+    for (const { plantilla, inicio, actividades } of planes) {
+      const plan = { plantilla, actividades: actividades.map((a) => ({ ranura: a.ranura, ref: a.lugar.ref })) };
+      const r = await pedirAlternativas(conBase, consulta({ semilla: memoria.semilla, plan, inicio, ranura: plan.actividades[0]!.ranura }));
+      expect(r.datos).toMatchObject({ tipo: "alternativas" });
+    }
+    expect(await tanda(conBase, peticion({ memoria }))).toEqual(antes);
+  });
+
+  test.each([
+    ["fuera_de_cobertura", { origen: { tipo: "gps", lat: 19.43, lon: -99.13 } }],
+    ["punto_no_disponible", { origen: { tipo: "punto", ref: "denue:a8" } }],
+    ["plan_no_disponible", { plan: { ...PLAN, actividades: [{ ranura: "exposicion", ref: "denue:nada" }, PLAN.actividades[1]] } }],
+  ])("alternativas responde %s con estado 200", async (tipo, o) => {
+    const r = await pedirAlternativas(conBase, consulta(o));
+    expect(r.estado).toBe(200);
+    expect(r.datos).toEqual({ tipo } as never);
+  });
+
+  test.each([
+    ["de hora indicada", { modo: "indicada", fecha: AYER, minuto: 0 }],
+    ["de «hoy, desde ahora»", { modo: "hoy_ahora" }],
+  ])("un plan %s de hace más de 12 horas: hora_expirada, sin consultar la base", async (_, cuando) => {
+    const r = await pedirAlternativas(sinBase, consulta({ cuando, inicio: { fecha: AYER, minuto: 0 } }));
+    expect(r.estado).toBe(200);
+    expect(r.datos).toEqual({ tipo: "hora_expirada" });
+  });
+
+  test.each([
+    ["la memoria", { memoria: { semilla: "s", generacion: 0, experiencias: [], anclas: [] } }, ""],
+    ["sin semilla", { semilla: undefined }, "semilla"],
+    ["un inicio que no concuerda", { inicio: { fecha: FUTURA, minuto: 720 } }, "inicio"],
+    ["un inicio futuro de «hoy, desde ahora»", { cuando: { modo: "hoy_ahora" } }, "inicio"],
+    ["una ranura que el plan no tiene", { ranura: "comida" }, "ranura"],
+  ])("alternativas con %s: solicitud inválida, rechazada antes de consultar la base", async (_, o, ruta) => {
+    const r = await pedirAlternativas(sinBase, consulta(o));
+    expect(r.estado).toBe(400);
+    expect(r.fallo!.type).toBe("AstroActionInputError");
+    expect(r.fallo!.issues![0]!.path.join(".")).toBe(ruta);
+  });
+
   test("un fallo del repositorio es un error genérico, sin la consulta ni las coordenadas, tampoco en el registro", async () => {
     const r = await llamar(sinBase, peticion({ origen: { tipo: "gps", lat: 22.2512345, lon: -97.8612345 } }));
     expect(r.estado).toBe(500);
     expect(r.fallo).toMatchObject({ code: "INTERNAL_SERVER_ERROR", message: "No pudimos generar planes." });
     expect(r.texto).not.toMatch(/select|22\.2|97\.8|127\.0\.0\.1|nadie/i);
+    const otra = await pedirAlternativas(sinBase, consulta({ origen: { tipo: "gps", lat: 22.2512345, lon: -97.8612345 } }));
+    expect(otra.estado).toBe(500);
+    expect(otra.fallo).toMatchObject({ code: "INTERNAL_SERVER_ERROR", message: "No pudimos consultar alternativas." });
+    expect(otra.texto).not.toMatch(/select|22\.2|97\.8|127\.0\.0\.1|nadie/i);
     sinBase.proceso.kill();
     const registro = await sinBase.salida;
     expect(registro).toContain("generar:");
+    expect(registro).toContain("alternativas:");
     expect(registro).not.toMatch(/select|22\.2|97\.8|nadie/i);
   }, 30_000);
 

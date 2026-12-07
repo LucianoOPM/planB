@@ -230,11 +230,13 @@ Principios que aplican a todas las fases:
   - [ ] Los errores técnicos se distinguen de los resultados funcionales (no encontrar experiencias no es un error).
   - [ ] Los límites están documentados con su medición.
   - [ ] La URL, `history.state` y los registros no contienen coordenadas ni solicitudes.
-- **Avance (2026-12-06), Action `generar`:** contrato, DTO y controlador, probados sobre el servidor compilado. Faltan `alternativas`, `puntosReferencia`, el límite de concurrencia, el plazo total de carga, el reducer, el hook de historial y la página de comprobación.
+- **Avance (2026-12-06), Action `generar`:** contrato, DTO y controlador, probados sobre el servidor compilado. Faltan `puntosReferencia`, el límite de concurrencia, el plazo total de carga, el reducer, el hook de historial y la página de comprobación.
   - Límites de entrada aprobados **[C]** ([PRODUCTO §5](PRODUCTO.md#5-parámetros-provisionales-y-pendientes), en `src/config/entrada.ts`); técnicos: semilla de 64 caracteres, referencia de 100 y cuerpo de 64 KB.
   - Medido en el equipo de desarrollo con el catálogo real (Tampico, municipio, 12:00, $1,000, 2 personas): 20 tandas seguidas sin repetidas y `limite_de_memoria` en la solicitud 21; máximo de 234 ms por solicitud (la primera), 10.5 KB enviados y 11.4 KB recibidos. La solicitud válida más grande cabe en los 64 KB. Peor caso medido con todos los límites al máximo (radio de 50 km, 7,429 candidatos, 03:00): 1.4 s y 2,000 evaluaciones en una solicitud.
   - Pendiente **[C]**: evaluar ese peor caso junto con el control de concurrencia, y comprobar la imagen Docker y el flujo en el navegador antes de cerrar F5.
   - Pendiente de calibración **[?]**: el margen de traslado se queda en 30 min a partir de 5 km, también con radios de 10 a 50 km; las reglas de F3 y F4 no se modifican por ahora.
+- **Avance (2026-12-06), Action `alternativas`:** contrato, DTO, vigencia y controlador, probados sobre el servidor compilado.
+  - Medido en el equipo de desarrollo con el catálogo real: 175 consultas de planes generados, mediana de 19 ms y máximo de 265 ms; hasta 574 B enviados y 6 KB recibidos; la solicitud válida más grande, 968 B. Peor caso (radio de 50 km, 03:00): 2,000 evaluaciones, hasta 6,627 candidatos y menos de 300 ms; el de `generar` sigue siendo el mayor.
 - **No implementar todavía:** `modificar`, `regenerar`, `reevaluar`, `compartir`; interfaz definitiva; limitador de frecuencia (F9); cualquier persistencia en cliente o servidor.
 
 ### F6. Primera versión funcional

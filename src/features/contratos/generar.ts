@@ -9,7 +9,7 @@ import type { PlanGenerado } from "@plan/dominio/generar";
 import type { Generacion } from "@plan/servicio";
 
 type Ruta = (string | number)[];
-const rechazo = (path: Ruta, motivo: string) => ({ code: "custom" as const, path, params: { motivo } });
+export const rechazo = (path: Ruta, motivo: string) => ({ code: "custom" as const, path, params: { motivo } });
 
 /** Los caracteres de los record_id: ASCII, así su tamaño en bytes está acotado y PostgreSQL siempre los admite. */
 const ref = z.string().max(LIMITES.ref).regex(/^[a-z]+:[A-Za-z0-9_./:-]+$/);
@@ -22,7 +22,9 @@ const origen = z.discriminatedUnion("tipo", [
   z.strictObject({ tipo: z.literal("municipio"), codigo: z.string().regex(/^\d{3}$/) }),
 ]);
 
-const fecha = z.iso.date();
+export const fecha = z.iso.date();
+export const minuto = z.int().min(0).max(1439);
+export const semilla = z.string().min(1).max(LIMITES.semilla);
 
 /**
  * Solo la forma y el horizonte (con la fecha de America/Monterrey del reloj del servidor). Que la fecha o la hora ya hayan
@@ -30,7 +32,7 @@ const fecha = z.iso.date();
  */
 const cuando = z.discriminatedUnion("modo", [
   z.strictObject({ modo: z.literal("hoy_ahora") }),
-  z.strictObject({ modo: z.literal("indicada"), fecha, minuto: z.int().min(0).max(1439) }),
+  z.strictObject({ modo: z.literal("indicada"), fecha, minuto }),
   z.strictObject({ modo: z.literal("propuesta"), fecha }),
 ]).superRefine((c, ctx) => {
   if (c.modo === "hoy_ahora") return;
@@ -38,7 +40,7 @@ const cuando = z.discriminatedUnion("modo", [
   if (c.fecha > ultima) ctx.addIssue(rechazo(["fecha"], "fuera_de_horizonte"));
 });
 
-const experiencia = z.strictObject({
+export const experiencia = z.strictObject({
   plantilla: z.string(),
   actividades: z.array(z.strictObject({ ranura: z.string(), ref }))
     .min(1).max(Math.max(...PLANTILLAS.map((p) => p.ranuras.length))),
@@ -54,7 +56,7 @@ const experiencia = z.strictObject({
 const { experienciasEnMemoria, generaciones } = PARAMETROS.topes;
 
 const memoria = z.strictObject({
-  semilla: z.string().min(1).max(LIMITES.semilla),
+  semilla,
   generacion: z.int().min(0).max(generaciones),
   experiencias: z.array(experiencia).max(experienciasEnMemoria),
   anclas: z.array(ref).max(experienciasEnMemoria),
@@ -65,7 +67,8 @@ const memoria = z.strictObject({
   });
 });
 
-export const peticionGenerar = z.strictObject({
+/** Lo que define una búsqueda: `alternativas` la recibe igual. */
+export const condiciones = {
   presupuesto: z.strictObject({ pesos: z.int().min(0).max(LIMITES.pesos), modalidad: z.enum(["total", "persona"]) }),
   personas: z.int().min(1).max(LIMITES.personas),
   menores: z.int().min(0).nullable().default(null),
@@ -74,13 +77,16 @@ export const peticionGenerar = z.strictObject({
   maxMinutos: z.int().min(1).max(LIMITES.maxMinutos).nullable().default(null),
   caminando: z.boolean().default(false),
   intereses: z.array(z.enum(INTERESES)).max(INTERESES.length).default([]),
-  memoria: memoria.optional(),
-}).superRefine(({ menores, personas }, ctx) => {
+};
+
+export function revisarMenores({ menores, personas }: { menores: number | null; personas: number }, ctx: z.RefinementCtx) {
   if (menores !== null && menores > personas) ctx.addIssue(rechazo(["menores"], "supera_personas"));
-});
+}
+
+export const peticionGenerar = z.strictObject({ ...condiciones, memoria: memoria.optional() }).superRefine(revisarMenores);
 
 /** El plan que ve el cliente: sin estado de uso, evidencia de clasificación ni diagnósticos de la búsqueda. */
-function planPublico({ plantilla, inicio, actividades, evaluacion }: PlanGenerado) {
+export function planPublico({ plantilla, inicio, actividades, evaluacion }: PlanGenerado) {
   return {
     plantilla,
     inicio,

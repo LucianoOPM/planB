@@ -4,7 +4,8 @@ import { PLANTILLAS } from "@config/plantillas";
 import { referenciasUsables } from "@config/referencias-economicas";
 import { buscarAlternativas, type Alternativas } from "./dominio/alternativas";
 import { cobertura, municipioCubierto } from "./dominio/cobertura";
-import { crearContexto, horaLocal, type Origen, type Solicitud } from "./dominio/experiencia";
+import { evaluar } from "./dominio/evaluar";
+import { crearContexto, horaLocal, type Contexto, type Origen, type Solicitud } from "./dominio/experiencia";
 import { generarTanda, type Tanda } from "./dominio/generar";
 import type { Lugar } from "./dominio/lugar";
 import { esPuntoDeReferencia, SUBCATEGORIAS_DE_REFERENCIA, unificarPuntos, type PuntoReferencia } from "./dominio/referencias";
@@ -57,10 +58,16 @@ export type ConsultaAlternativas =
   | SinOrigen
   /** Plantilla o ranura desconocidas, o una parada que ya no está en el catálogo: no se puede reevaluar el itinerario. */
   | { tipo: "plan_no_disponible" }
+  /** El plan ya terminó: pasó su final estimado o el tope desde su inicio. */
+  | { tipo: "hora_expirada" }
   | ({ tipo: "alternativas" } & Alternativas);
 
 /** `hora_expirada`: la hora indicada ya pasó, o la fecha sin hora ya llegó. No se sustituye: la elige el usuario. */
 export type Generacion = SinOrigen | { tipo: "hora_expirada" } | ({ tipo: "tanda"; semilla: string; memoria: Memoria } & Tanda);
+
+/** Minutos entre dos momentos locales: America/Monterrey no tiene cambio de horario. */
+const minutosEntre = (desde: Contexto["inicio"], hasta: Contexto["inicio"]) =>
+  (Date.parse(hasta.fecha) - Date.parse(desde.fecha)) / 60_000 + hasta.minuto - desde.minuto;
 
 /** Preselección de la consulta. Con 111 km por grado (algo menos que el real) la caja contiene todo el radio. */
 function zonaDe(origen: Origen) {
@@ -154,6 +161,9 @@ export class PlanServicio {
   async alternativas(peticion: PeticionAlternativas, ahora: Date): Promise<ConsultaAlternativas> {
     const { plan, inicio, ranura, intereses = [], semilla = "" } = peticion;
     // Se evalúa a la hora del plan, también en «hoy, desde ahora»: reevaluar con el momento actual es otra operación.
+    // La hora actual solo decide si el plan sigue vigente.
+    const transcurridos = minutosEntre(inicio, horaLocal(ahora));
+    if (transcurridos > PARAMETROS.vigenciaMaximaMin) return { tipo: "hora_expirada" };
     const origen = await this.resolverOrigen(peticion.origen);
     if (!origen) return { tipo: "punto_no_disponible" };
     const contexto = crearContexto({ ...peticion, origen, cuando: { modo: "indicada", ...inicio } }, ahora, this.referencias);
@@ -164,6 +174,12 @@ export class PlanServicio {
     if (!plantilla || !suRanura || !plan.actividades.some((a) => a.ranura === ranura)) return { tipo: "plan_no_disponible" };
     const vigentes = await this.repositorio.cargarPorRef(plan.actividades.map((a) => a.ref));
     if (plan.actividades.some((a) => !vigentes.has(a.ref))) return { tipo: "plan_no_disponible" };
+    const actividades = plan.actividades.map((a) => ({ ranura: a.ranura, lugar: vigentes.get(a.ref)! }));
+    if (transcurridos > 0) {
+      // El final estimado sale de evaluar el plan tal como es; si no tiene tiempos, queda solo el tope.
+      const fin = evaluar({ plantilla, actividades }, contexto).actividades.at(-1)?.tiempo?.finMin;
+      if (fin !== undefined && transcurridos > fin - inicio.minuto) return { tipo: "hora_expirada" };
+    }
 
     const lugares = await this.repositorio.cargarCandidatos({
       subcategorias: suRanura.subcategorias, contextuales: suRanura.contextuales ?? [], ...zonaDe(contexto.origen),
@@ -171,8 +187,7 @@ export class PlanServicio {
     return {
       tipo: "alternativas",
       ...buscarAlternativas({
-        plantilla, ranura, lugares, contexto, semilla,
-        actividades: plan.actividades.map((a) => ({ ranura: a.ranura, lugar: vigentes.get(a.ref)! })),
+        plantilla, ranura, lugares, contexto, semilla, actividades,
         actividadesDe: await this.repositorio.cargarActividades(),
         intereses: await this.interesesPedidos(intereses),
       }),

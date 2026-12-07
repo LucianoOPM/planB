@@ -12,6 +12,8 @@ const dura = (min: number, tipica: number, subcategorias: string[]) =>
 
 export const PARAMETROS = {
   radioKmPredeterminado: 3,
+  /** Tope para consultar alternativas de un plan ya empezado, aunque su final estimado sea posterior. */
+  vigenciaMaximaMin: 12 * 60,
   /** Distancia máxima en línea recta entre actividades consecutivas. */
   distanciaMaximaKm: 3,
   distanciaMaximaCaminandoKm: 1,
