@@ -1,5 +1,5 @@
 // Medición de solo lectura con el catálogo real (ROADMAP F2). No son requisitos ni aserciones: son datos para ajustar el
-// pool y los tiempos. Uso: bun scripts/db/medir.ts
+// pool y los tiempos. Uso: bun scripts/medir/medir.ts
 import { crearDbLectura } from "@db/lectura";
 import { categories, osmPlaces, places } from "@db/schema";
 import { cobertura } from "@plan/dominio/cobertura";

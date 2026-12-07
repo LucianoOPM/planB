@@ -41,7 +41,7 @@ Requisitos: [Bun](https://bun.sh) (la versión de `@types/bun` en `package.json`
 
 ### Aplicación
 
-Compilar y arrancar no necesitan los datos locales. La página actual es una **comprobación técnica temporal** (condiciones en JSON y estado en texto); sus búsquedas sí consultan el catálogo importado. Lleva `noindex`, que no restringe el acceso: no está pensada para publicarse. `bun run start` sí exige PostgreSQL levantado. `bun scripts/db/medir.ts` mide, sin escribir, las consultas de la aplicación sobre el catálogo importado.
+Compilar y arrancar no necesitan los datos locales. La página actual es una **comprobación técnica temporal** (condiciones en JSON y estado en texto); sus búsquedas sí consultan el catálogo importado. Lleva `noindex`, que no restringe el acceso: no está pensada para publicarse. `bun run start` sí exige PostgreSQL levantado. `bun scripts/medir/medir.ts` mide, sin escribir, las consultas de la aplicación sobre el catálogo importado.
 
 | Comando | Qué hace |
 |---|---|

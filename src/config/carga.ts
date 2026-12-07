@@ -1,4 +1,4 @@
-// Control de carga de las Actions, por proceso (ARQUITECTURA §7), y espera del navegador (§5.2). Aprobados con las mediciones de scripts/db/medir-carga.ts.
+// Control de carga de las Actions, por proceso (ARQUITECTURA §7), y espera del navegador (§5.2). Aprobados con las mediciones de scripts/medir/medir-carga.ts.
 // `puntosReferencia` no tiene cupo ni plazo de carga (dos consultas, sin motor): nada acota su tiempo total.
 export const CARGA = {
   /** Solicitudes en curso por Action, cada una con su contador. */

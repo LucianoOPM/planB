@@ -1,6 +1,6 @@
 // Medición de solo lectura de la generación con el catálogo real (ROADMAP F4): la matriz de 45 escenarios desde seis
 // orígenes y las salidas nocturnas, con los topes actuales y con los de búsqueda multiplicados por 10. No son aserciones.
-// Uso: bun scripts/db/medir-generacion.ts [candidatos|matriz|noche|variedad]   (sin argumento, todo; tarda varios minutos)
+// Uso: bun scripts/medir/medir-generacion.ts [candidatos|matriz|noche|variedad]   (sin argumento, todo; tarda varios minutos)
 import { PARAMETROS } from "@config/parametros";
 import { PLANTILLAS } from "@config/plantillas";
 import { referenciasUsables } from "@config/referencias-economicas";

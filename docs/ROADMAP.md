@@ -136,7 +136,7 @@ Principios que aplican a todas las fases:
 - **Pendiente detectado en F1, resuelto en F2:** el arranque solo exigía que la conexión estuviera configurada; ahora ejecuta `select 1` y no arranca si falla ([ARQUITECTURA §2.2](ARQUITECTURA.md#22-runtime-dependencias-y-despliegue-c)).
 - **Puntos de referencia [C]:** definidos en [PRODUCTO §2.1](PRODUCTO.md#21-generar-planes-flujo-principal-c).
 - **Verificación (2026-12-06):** `bun run typecheck`, `bun run test` (228 pruebas), `bunx drizzle-kit generate` sin cambios, `bun run build` e imagen de Docker. El arranque falla, sin mostrar la contraseña, con contraseña incorrecta, base inexistente, servidor inaccesible o URL mal formada. La asignación de municipio de la normalización, recalculada sobre 17,418 registros con las funciones movidas, no cambia, y `data/MANIFIESTO.sha256` sigue coincidiendo.
-- **Medición (2026-12-06, `bun scripts/db/medir.ts`; PostgreSQL en Docker sobre el equipo de desarrollo, 5 repeticiones; no es un requisito):**
+- **Medición (2026-12-06, `bun scripts/medir/medir.ts`; PostgreSQL en Docker sobre el equipo de desarrollo, 5 repeticiones; no es un requisito):**
 
   | Operación | Resultados | Consultas | Total (mediana / máx.) | Consulta más lenta |
   |---|---|---|---|---|
@@ -164,7 +164,7 @@ Principios que aplican a todas las fases:
   - [x] La lista cerrada de «Sin costo previsto» está aprobada por el usuario.
 - **Alcance de AC-16:** `evaluar` no recibe precios, costos ni totales, solo lugares cargados por el servidor; el rechazo de datos del cliente se comprueba con el contrato (F5).
 - **Verificación (2026-12-06):** pruebas puras con fixtures sintéticos (`tests/{contexto,economia,horario,evaluar}.test.ts`). Los horarios contradictorios solo se probaron así: el catálogo real no tiene ninguno.
-- **Medición (2026-12-06, `bun scripts/db/medir.ts`; no es un requisito):** cada uno de los 7,431 candidatos como plan de una actividad, a las 12:00 y para dos personas: 13 µs por plan. Costos: 7,288 desconocidos, 139 «Sin costo previsto», 3 publicados y 1 gratuito confirmado. Con $0 resultan válidos 140; con $1,000, todos.
+- **Medición (2026-12-06, `bun scripts/medir/medir.ts`; no es un requisito):** cada uno de los 7,431 candidatos como plan de una actividad, a las 12:00 y para dos personas: 13 µs por plan. Costos: 7,288 desconocidos, 139 «Sin costo previsto», 3 publicados y 1 gratuito confirmado. Con $0 resultan válidos 140; con $1,000, todos.
 - **No implementar todavía:** selección, combinación, admisión, memoria, alternativas, IA, proveedores de rutas, eventos, cambios del esquema.
 
 ### F4. Motor: generación
@@ -238,7 +238,7 @@ Principios que aplican a todas las fases:
   - Medido en el equipo de desarrollo con el catálogo real: 175 consultas de planes generados, mediana de 19 ms y máximo de 265 ms; hasta 574 B enviados y 6 KB recibidos; la solicitud válida más grande, 968 B. Peor caso (radio de 50 km, 03:00): 2,000 evaluaciones, hasta 6,627 candidatos y menos de 300 ms; el de `generar` sigue siendo el mayor.
 - **Avance (2026-12-06), Action `puntosReferencia`:** contrato, DTO, orden, cobertura y controlador, probados sobre el servidor compilado.
   - Medido en el equipo de desarrollo con el catálogo real: 417 puntos; 50 KB transferidos, porque el servidor no comprime (con gzip serían unos 16 KB, estimado); mediana de 12 ms, p95 de 16 ms y 122 ms la primera solicitud. `generar` acepta los 417 como origen.
-- **Avance (2026-12-07), control de carga:** cupos de 4 `generar` y 8 `alternativas`, y plazo de 10 s ([ARQUITECTURA §7](ARQUITECTURA.md#7-operación-y-pruebas)), probados sobre el servidor compilado. Medido con `scripts/db/medir-carga.ts` en el equipo de desarrollo (12 CPU), en Windows y en el contenedor Linux (Docker Desktop):
+- **Avance (2026-12-07), control de carga:** cupos de 4 `generar` y 8 `alternativas`, y plazo de 10 s ([ARQUITECTURA §7](ARQUITECTURA.md#7-operación-y-pruebas)), probados sobre el servidor compilado. Medido con `scripts/medir/medir-carga.ts` en el equipo de desarrollo (12 CPU), en Windows y en el contenedor Linux (Docker Desktop):
 
     | Escenario | Windows | Docker |
     |---|---|---|

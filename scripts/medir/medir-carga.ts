@@ -3,7 +3,7 @@
 //
 // Requisitos: `bun run build` y PostgreSQL con el catálogo importado (DATABASE_URL o PG*, como la aplicación; Bun lee .env).
 // Solo lectura: la aplicación y este script abren sesiones con default_transaction_read_only.
-// Uso, desde la raíz: bun scripts/db/medir-carga.ts [--docker] [una|rafagas|sondas|presion|puntos]. Sin escenarios, todo (unos 4 min).
+// Uso, desde la raíz: bun scripts/medir/medir-carga.ts [--docker] [una|rafagas|sondas|presion|puntos]. Sin escenarios, todo (unos 4 min).
 // Con --docker el servidor es el servicio app de Compose: requiere `docker compose build app` (y no `bun run build`), la
 // recrea por escenario con compose.medicion.yaml, usa el puerto 4321 y la deja retirada al terminar.
 //
@@ -86,7 +86,7 @@ async function enEquipo(): Promise<Servidor> {
   const { port } = libre;
   await libre.stop(true);
   url = `http://127.0.0.1:${port}`;
-  const proceso = Bun.spawn([process.execPath, "--no-install", "--preload", "./scripts/db/latido.ts", "./dist/server/entry.mjs"], {
+  const proceso = Bun.spawn([process.execPath, "--no-install", "--preload", "./scripts/medir/latido.ts", "./dist/server/entry.mjs"], {
     env: { ...process.env, NODE_ENV: "production", HOST: "127.0.0.1", PORT: String(port) }, stdout: "pipe", stderr: "pipe",
   });
   const salida = new Response(proceso.stdout).text();
@@ -101,7 +101,7 @@ async function enEquipo(): Promise<Servidor> {
   };
 }
 
-const COMPOSE = ["docker", "compose", "-f", "compose.yaml", "-f", "scripts/db/compose.medicion.yaml"];
+const COMPOSE = ["docker", "compose", "-f", "compose.yaml", "-f", "scripts/medir/compose.medicion.yaml"];
 async function orden(args: string[]) {
   const p = Bun.spawn(args, { stdout: "pipe", stderr: "pipe" });
   const [salida, errores, codigo] = await Promise.all([new Response(p.stdout).text(), new Response(p.stderr).text(), p.exited]);
