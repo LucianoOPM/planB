@@ -8,7 +8,7 @@ import { useBusqueda } from "@hooks/useBusqueda";
 import { useVista } from "@hooks/useVista";
 
 const EJEMPLO: Condiciones = { presupuesto: { pesos: 1000, modalidad: "total" }, personas: 2, origen: { tipo: "municipio", codigo: "038" } };
-const BOTON = "mr-2 mb-2 rounded border border-borde-campo px-3 py-1";
+const BOTON = "mr-2 mb-2 rounded border border-borde px-3 py-1";
 const texto = (valor: unknown) => JSON.stringify(valor, null, 1);
 
 function Panel() {
@@ -61,7 +61,7 @@ function Panel() {
           <label className="block" htmlFor="condiciones">Condiciones de la búsqueda (JSON)</label>
           <textarea
             id="condiciones" rows={10} autoComplete="off" spellCheck={false} value={entrada}
-            onChange={(e) => setEntrada(e.target.value)} className="mb-2 w-full border border-borde-campo font-mono text-sm"
+            onChange={(e) => setEntrada(e.target.value)} className="mb-2 w-full border border-borde font-mono text-sm"
           />
           <button type="button" className={BOTON} onClick={() => lanzar(false)}>Buscar</button>
           <button type="button" className={BOTON} onClick={() => lanzar(true)}>Búsqueda nueva</button>

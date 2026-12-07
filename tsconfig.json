@@ -22,6 +22,7 @@
       "@styles/*": ["./src/styles/*"],
       "@config/*": ["./src/config/*"],
       "@db/*": ["./src/db/*"],
+      "@layouts/*": ["./src/layouts/*"],
       "@contratos/*": ["./src/features/contratos/*"],
       "@consolidar/*": ["./scripts/consolidar/*"],
       "@deduplicar/*": ["./scripts/deduplicar/*"],

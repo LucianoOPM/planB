@@ -268,6 +268,19 @@ describe.skipIf(!url)("Actions sobre el servidor compilado", () => {
     expect(html).toContain("Condiciones de la búsqueda (JSON)");
   });
 
+  test("la página aplica el tema antes de los estilos y precarga la fuente local; la muestra de componentes no existe", async () => {
+    const html = await (await fetch(sinBase.base)).text();
+    const guion = html.indexOf('localStorage.getItem("tema")');
+    expect(guion).toBeGreaterThan(-1);
+    expect(guion).toBeLessThan(html.search(/<style|<link rel="stylesheet"/));
+    expect(html).toContain('aria-label="Apariencia"');
+    const precarga = /<link rel="preload" href="(\/_astro\/fonts\/[^"]+\.woff2)"/.exec(html)?.[1];
+    const fuente = await fetch(sinBase.base + precarga);
+    expect([fuente.status, (await fuente.arrayBuffer()).byteLength]).toEqual([200, 60612]);
+    expect(html).not.toContain("fonts.googleapis.com");
+    expect((await fetch(`${sinBase.base}/muestra`)).status).toBe(404);
+  });
+
   const PLAN = { plantilla: "visita_cultural", actividades: [{ ranura: "exposicion", ref: "denue:a0" }, { ranura: "cafe", ref: "denue:a2" }] };
   const consulta = (o: object = {}) => ({ ...peticion(), semilla: "s", plan: PLAN, inicio: { fecha: FUTURA, minuto: 660 }, ranura: "cafe", ...o });
   const pedirAlternativas = (servidor: Servidor, entrada: unknown) => llamar<RespuestaAlternativas>(servidor, entrada, "alternativas");

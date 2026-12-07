@@ -2,7 +2,7 @@
 import node from "@astrojs/node";
 import react from "@astrojs/react";
 import tailwindcss from "@tailwindcss/vite";
-import { defineConfig, envField } from "astro/config";
+import { defineConfig, envField, fontProviders } from "astro/config";
 
 // 65,536 bytes (64 KiB), definitivo para el MVP: la solicitud válida más grande cabe (medido en F5).
 const LIMITE_CUERPO = 64 * 1024;
@@ -13,10 +13,30 @@ const secreto = envField.string({ context: "server", access: "secret", optional:
 export default defineConfig({
   output: "server",
   adapter: node({ mode: "standalone", bodySizeLimit: LIMITE_CUERPO }),
-  integrations: [react()],
+  integrations: [
+    react(),
+    // Muestra temporal de componentes: la ruta solo existe en desarrollo, no se compila ni se despliega.
+    {
+      name: "muestra",
+      hooks: {
+        "astro:config:setup": ({ command, injectRoute }) => {
+          if (command === "dev") injectRoute({ pattern: "/muestra", entrypoint: "./src/muestra/muestra.astro" });
+        },
+      },
+    },
+  ],
   // El servidor no guarda estado de búsquedas ni planes.
   session: false,
   security: { actionBodySizeLimit: LIMITE_CUERPO },
   env: { schema: { DATABASE_URL: secreto, PGHOST: secreto, PGUSER: secreto, PGPASSWORD: secreto, PGDATABASE: secreto } },
+  // Fuente local y servida por la propia aplicación; Astro genera además el respaldo con métricas ajustadas.
+  fonts: [
+    {
+      provider: fontProviders.local(),
+      name: "Plus Jakarta Sans",
+      cssVariable: "--font-plus-jakarta",
+      options: { variants: [{ src: ["./src/assets/fonts/PlusJakartaSans-variable.woff2"], weight: "200 800", style: "normal" }] },
+    },
+  ],
   vite: { plugins: [tailwindcss()] },
 });

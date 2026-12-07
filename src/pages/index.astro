@@ -1,24 +1,16 @@
 ---
+import Cabecera from "@components/Cabecera";
 import Comprobacion from "@components/Comprobacion";
-import "@styles/global.css";
+import Base from "@layouts/Base.astro";
 ---
-
-<!doctype html>
-<html lang="es-MX">
-  <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <!-- Pide a los buscadores no indexarla; no restringe el acceso. -->
-    <meta name="robots" content="noindex" />
-    <title>Plan B · comprobación técnica</title>
-  </head>
-  <body class="bg-fondo text-lg text-texto">
-    <main class="mx-auto max-w-3xl px-4 py-8">
-      <h1 class="text-2xl font-semibold">Plan B</h1>
-      <p class="mt-2 rounded bg-aviso-fondo p-3 text-base text-aviso">
-        <strong>Página temporal de comprobación técnica.</strong> No es el planificador ni está pensada para publicarse; se retira al construirlo.
-      </p>
-      <Comprobacion client:load />
-    </main>
-  </body>
-</html>
+<!-- noindex pide a los buscadores no indexarla; no restringe el acceso. -->
+<Base titulo="Plan B · comprobación técnica" noindex>
+  <Cabecera client:load />
+  <main class="contenedor pb-8">
+    <h1 class="text-pantalla">Plan B</h1>
+    <p class="mt-2 rounded-xl border-2 border-borde p-3">
+      <strong>Página temporal de comprobación técnica.</strong> No es el planificador ni está pensada para publicarse; se retira al construirlo.
+    </p>
+    <Comprobacion client:load />
+  </main>
+</Base>
