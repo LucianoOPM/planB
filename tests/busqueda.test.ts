@@ -1,6 +1,6 @@
 // Reducer de la búsqueda (ARQUITECTURA §5.2): transiciones puras y equivalencia de condiciones.
 import { describe, expect, test } from "bun:test";
-import { type Accion, estadoInicial, mismasCondiciones, reducir } from "@components/busqueda";
+import { type Accion, estadoInicial, mismasCondiciones, reducir } from "@lib/busqueda";
 import { condiciones, plan, tanda } from "./fixtures-cliente";
 
 const aplicar = (...acciones: Accion[]) => acciones.reduce(reducir, estadoInicial());

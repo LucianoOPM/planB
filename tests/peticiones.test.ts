@@ -2,8 +2,8 @@
 // temporizadores falsos; las solicitudes se validan con los contratos reales.
 import { afterAll, beforeAll, describe, expect, setSystemTime, test } from "bun:test";
 import type { actions } from "astro:actions";
-import { type Accion, estadoInicial, reducir } from "@components/busqueda";
-import { type Acciones, crearPeticiones } from "@components/peticiones";
+import { type Accion, estadoInicial, reducir } from "@lib/busqueda";
+import { type Acciones, crearPeticiones } from "@lib/peticiones";
 import { CARGA } from "@config/carga";
 import { peticionAlternativas } from "@contratos/alternativas";
 import { peticionGenerar } from "@contratos/generar";

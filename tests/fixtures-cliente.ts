@@ -1,5 +1,5 @@
 // Datos sintéticos del cliente: condiciones, planes y respuestas de las Actions. No son del catálogo.
-import type { Condiciones, Plan, Tanda } from "@components/busqueda";
+import type { Condiciones, Plan, Tanda } from "@lib/busqueda";
 
 export const FECHA = "2026-12-12";
 

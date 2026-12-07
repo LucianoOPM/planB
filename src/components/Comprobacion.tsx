@@ -3,9 +3,9 @@
 import { actions } from "astro:actions";
 import { StrictMode, useEffect, useState } from "react";
 import type { RespuestaPuntosReferencia } from "@contratos/puntos-referencia";
-import { claveAlternativas, type Condiciones } from "./busqueda";
-import { useBusqueda } from "./useBusqueda";
-import { useVista } from "./useVista";
+import { claveAlternativas, type Condiciones } from "@lib/busqueda";
+import { useBusqueda } from "@hooks/useBusqueda";
+import { useVista } from "@hooks/useVista";
 
 const EJEMPLO: Condiciones = { presupuesto: { pesos: 1000, modalidad: "total" }, personas: 2, origen: { tipo: "municipio", codigo: "038" } };
 const BOTON = "mr-2 mb-2 rounded border border-borde-campo px-3 py-1";

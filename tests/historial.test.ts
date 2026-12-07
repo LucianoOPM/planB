@@ -1,6 +1,6 @@
 // Vistas y History API (ARQUITECTURA §5.2): formulario, resultados y detalle, sin datos en `history.state` ni en la URL.
 import { describe, expect, test } from "bun:test";
-import { crearNavegacion, resolverVista, type Vista } from "@components/historial";
+import { crearNavegacion, resolverVista, type Vista } from "@lib/historial";
 
 const formulario: Vista = { vista: "formulario" };
 const resultados = (epoca: number): Vista => ({ vista: "resultados", epoca });

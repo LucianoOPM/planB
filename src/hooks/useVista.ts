@@ -1,7 +1,7 @@
 // La vista actual en React: History API y `popstate`. Scroll y foco quedan para F6.
 import { useEffect, useState } from "react";
-import type { Estado } from "./busqueda";
-import { crearNavegacion, type Vista } from "./historial";
+import type { Estado } from "@lib/busqueda";
+import { crearNavegacion, type Vista } from "@lib/historial";
 
 export function useVista({ epoca, activa, pendiente, tanda }: Estado) {
   const [vista, setVista] = useState<Vista>({ vista: "formulario" });

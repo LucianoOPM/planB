@@ -1,7 +1,7 @@
 // La búsqueda en React: el reducer y su coordinador. Las Actions se inyectan (en la página, `actions` de `astro:actions`).
 import { useEffect, useReducer, useState } from "react";
-import { estadoInicial, reducir } from "./busqueda";
-import { type Acciones, crearPeticiones } from "./peticiones";
+import { estadoInicial, reducir } from "@lib/busqueda";
+import { type Acciones, crearPeticiones } from "@lib/peticiones";
 
 export function useBusqueda(acciones: Acciones) {
   const [inicial] = useState(() => estadoInicial(Date.now()));

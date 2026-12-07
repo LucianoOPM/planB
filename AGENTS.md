@@ -137,6 +137,7 @@ Aplican a todas las etapas, presentes y futuras.
 ## Convenciones
 
 - Documentación y textos de UI en español neutro (es-MX para formatos).
+- `src/components/` solo para componentes React; hooks en `src/hooks/`; TypeScript del cliente sin React en `src/lib/`.
 - Importaciones entre carpetas con el alias del módulo (`@db/…`, `@components/…`; lista en `tsconfig.json`), nunca con `../` ni con un alias a la raíz.
 - Commits en formato Conventional Commits (`feat:`, `fix:`, `docs:`, `chore:`…).
 - Pruebas de dominio con `bun:test` y fixtures sintéticos en `tests/`, nunca mezclados con el catálogo real.

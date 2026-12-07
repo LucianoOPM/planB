@@ -17,6 +17,8 @@
     "noImplicitOverride": true,
     "paths": {
       "@components/*": ["./src/components/*"],
+      "@hooks/*": ["./src/hooks/*"],
+      "@lib/*": ["./src/lib/*"],
       "@styles/*": ["./src/styles/*"],
       "@config/*": ["./src/config/*"],
       "@db/*": ["./src/db/*"],
