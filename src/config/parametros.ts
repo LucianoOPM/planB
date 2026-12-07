@@ -72,6 +72,9 @@ export const PARAMETROS = {
     evaluaciones: 2000,
     /** Evaluaciones seguidas de una plantilla antes de pasar a la siguiente, para que una que falla no gaste todo. */
     evaluacionesPorTurno: 200,
+    /** Límites de la memoria de «Generar más». */
+    experienciasEnMemoria: 60,
+    generaciones: 20,
   },
 };
 

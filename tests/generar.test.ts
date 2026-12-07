@@ -3,21 +3,27 @@ import { describe, expect, test } from "bun:test";
 import { PARAMETROS } from "@config/parametros";
 import { PLANTILLAS } from "@config/plantillas";
 import type { Contexto } from "@plan/dominio/experiencia";
-import { generarTanda, type Tanda } from "@plan/dominio/generar";
+import { generarTanda, type Presentada, type Tanda } from "@plan/dominio/generar";
 import type { Lugar } from "@plan/dominio/lugar";
 import { DOMINGO, alNorte, contexto, hhmm, horario, lugar, precio, semana, todosLosDias } from "./fixtures-plan";
 
 type Opciones = {
   /** Ids de plantilla; todas si se omite. */
   solo?: string[];
+  /** Atajo: subcategorías que cubren un mismo interés. */
   afines?: string[];
+  /** Subcategoría → intereses pedidos que cubre. */
+  intereses?: Record<string, string[]>;
+  previas?: Presentada[];
+  anclas?: string[];
   c?: Partial<Contexto>;
   semilla?: string;
   topes?: Partial<typeof PARAMETROS.topes>;
 };
-const tanda = (lugares: Lugar[], { solo, afines = [], c = {}, semilla = "s", topes = {} }: Opciones = {}) =>
+const tanda = (lugares: Lugar[], { solo, afines = [], intereses, previas, anclas, c = {}, semilla = "s", topes = {} }: Opciones = {}) =>
   generarTanda({
-    plantillas: PLANTILLAS.filter((p) => !solo || solo.includes(p.id)), lugares, afines: new Set(afines), semilla,
+    plantillas: PLANTILLAS.filter((p) => !solo || solo.includes(p.id)), lugares, semilla, previas, anclas,
+    intereses: new Map(intereses ? Object.entries(intereses) : afines.map((s) => [s, ["i"]])),
     contexto: contexto({ inicio: { fecha: DOMINGO, minuto: hhmm(12) }, ...c }),
   }, { ...PARAMETROS, topes: { ...PARAMETROS.topes, ...topes } });
 
@@ -261,7 +267,7 @@ describe("orden", () => {
   test("dos plantillas no repiten el mismo conjunto de lugares", () => {
     const cafe = PLANTILLAS.find((p) => p.id === "cafe_y_dulce")!;
     const t = generarTanda({
-      plantillas: [cafe, { ...cafe, id: "otra" }], lugares: [lugar("cafeteria_neveria")], afines: new Set(), semilla: "s",
+      plantillas: [cafe, { ...cafe, id: "otra" }], lugares: [lugar("cafeteria_neveria")], semilla: "s",
       contexto: contexto({ inicio: { fecha: DOMINGO, minuto: hhmm(12) } }),
     });
     expect(t.planes).toHaveLength(1);
@@ -341,5 +347,115 @@ describe("topes y estados", () => {
     const t = tanda([lugar("museo"), lugar("restaurante")], { c: { maxMinutos: 30 } });
     expect(t).toMatchObject({ planes: [], motivo: "agotado", evaluaciones: 0 });
     expect(t.plantillasSinCandidatos).toContain("visita_cultural");
+  });
+});
+
+/** Lo ya mostrado: la primera actividad obligatoria de cada experiencia es su ancla. */
+const presentada = (plantilla: string, ...lugares: Lugar[]): Presentada => {
+  const { ranuras } = PLANTILLAS.find((p) => p.id === plantilla)!;
+  const actividades = lugares.map((l) => ({ ranura: ranuras.find((r) => r.subcategorias.includes(l.subcategoria!))!.id, lugar: l }));
+  return { plantilla, actividades };
+};
+const conjuntos = (t: Tanda) => refs(t).map((r) => [...r].sort().join()).sort();
+const SEMILLAS = ["a", "b", "c", "d", "e", "f"];
+
+describe("memoria y escalera de novedad", () => {
+  const unaMas = { planesPorTanda: 1 };
+
+  test("una segunda tanda trae experiencias nuevas", () => {
+    const lugares = ["museo", "cafeteria_neveria", "restaurante", "parque", "cine", "bar"].flatMap((s) => [lugar(s), lugar(s)]);
+    const primera = tanda(lugares);
+    const segunda = tanda(lugares, { previas: primera.planes, anclas: primera.planes.map((p) => p.ancla) });
+    expect(segunda.planes).toHaveLength(3);
+    expect(conjuntos(segunda).filter((c) => conjuntos(primera).includes(c))).toEqual([]);
+  });
+
+  test("el ancla es la primera ranura obligatoria, aunque no abra el itinerario", () => {
+    const [bar, cena] = [lugar("bar"), lugar("restaurante")];
+    expect(tanda([cena, bar], { solo: ["noche_fuera"] }).planes[0]!.ancla).toBe(bar.ref);
+  });
+
+  test("1: una plantilla no presentada va antes que repetir plantilla con otra ancla", () => {
+    const [visto, otro, cafe] = [lugar("restaurante"), lugar("restaurante"), lugar("cafeteria_neveria")];
+    for (const semilla of SEMILLAS) {
+      const t = tanda([visto, otro, cafe], { semilla, topes: unaMas, previas: [presentada("salir_a_comer", visto)] });
+      expect(refs(t)).toEqual([[cafe.ref]]);
+    }
+  });
+
+  test("2: en la misma plantilla, un ancla de otra subcategoría va antes", () => {
+    const [visto, igual, distinto] = [lugar("restaurante"), lugar("restaurante"), lugar("mariscos")];
+    for (const semilla of SEMILLAS) {
+      const t = tanda([visto, igual, distinto], { semilla, solo: ["salir_a_comer"], previas: [presentada("salir_a_comer", visto)] });
+      expect(refs(t)).toEqual([[distinto.ref], [igual.ref]]);
+    }
+  });
+
+  test("3 antes que 4: otra ancla va antes que un ancla ya mostrada en otra plantilla", () => {
+    const [parque, visto, otro] = [lugar("parque"), lugar("restaurante"), lugar("restaurante")];
+    const previas = [presentada("paseo_aire_libre", parque), presentada("salir_a_comer", visto)];
+    for (const semilla of SEMILLAS) {
+      const t = tanda([parque, visto, otro], {
+        semilla, solo: ["salir_a_comer", "paseo_y_comida"], previas, anclas: [parque.ref, visto.ref],
+      });
+      expect(t.planes[0]!.actividades.map((a) => a.lugar.ref)).toEqual([otro.ref]);
+      expect(t.planes[1]!.plantilla).toBe("paseo_y_comida");
+    }
+  });
+
+  test("5: la misma ancla con otro complemento va al final, sin excluirse", () => {
+    const [museo, otroMuseo, cafe, otroCafe] = [lugar("museo"), lugar("museo"), lugar("cafeteria_neveria"), lugar("cafeteria_neveria")];
+    const previas = [presentada("visita_cultural", museo, cafe)];
+    for (const semilla of SEMILLAS) {
+      const t = tanda([museo, otroMuseo, cafe, otroCafe], { semilla, solo: ["visita_cultural"], previas });
+      expect(t.planes[0]!.ancla).toBe(otroMuseo.ref);
+      expect(t.planes.map((p) => p.ancla)).toContain(museo.ref);
+      expect(conjuntos(t)).not.toContain([museo.ref, cafe.ref].sort().join());
+    }
+  });
+
+  test("5 va detrás de cualquier experiencia nueva, aunque sea la afín al interés", () => {
+    const [museo, cafe, otroCafe, parque] = [lugar("museo"), lugar("cafeteria_neveria"), lugar("cafeteria_neveria"), lugar("parque")];
+    const t = tanda([museo, cafe, otroCafe, parque], {
+      solo: ["visita_cultural", "paseo_aire_libre"], afines: ["museo"], topes: unaMas, previas: [presentada("visita_cultural", museo, cafe)],
+    });
+    expect(refs(t)).toEqual([[parque.ref]]);
+  });
+
+  test("una combinación ya mostrada no vuelve, ni se ofrece recortada de su opcional", () => {
+    const [museo, cafe] = [lugar("museo"), lugar("cafeteria_neveria")];
+    const t = tanda([museo, cafe], { solo: ["visita_cultural"], previas: [presentada("visita_cultural", cafe, museo)] });
+    expect(t).toMatchObject({ planes: [], motivo: "agotado" });
+  });
+
+  test("con la misma semilla y memoria se repite el resultado aunque el catálogo llegue en otro orden", () => {
+    const lugares = Array.from({ length: 12 }, () => lugar("restaurante"));
+    const opciones = { solo: ["salir_a_comer"], previas: [presentada("salir_a_comer", lugares[0]!)] };
+    expect(refs(tanda([...lugares].reverse(), opciones))).toEqual(refs(tanda(lugares, opciones)));
+  });
+});
+
+describe("cobertura de intereses", () => {
+  // «comer» lo cubren el restaurante y el boliche (otra familia); «postre», solo el café.
+  const intereses = { restaurante: ["comer"], boliche: ["comer"], cafeteria_neveria: ["postre"] };
+  const solo = ["salir_a_comer", "cafe_y_dulce", "salida_diversion"];
+  const lugares = [lugar("restaurante"), lugar("boliche"), lugar("cafeteria_neveria")];
+  const cubiertos = (t: Tanda) => t.planes.flatMap((p) => p.actividades.flatMap((a) => intereses[a.lugar.subcategoria as keyof typeof intereses]));
+
+  test("un interés sin representar pesa más que la variedad de familias", () => {
+    for (const semilla of SEMILLAS) {
+      const t = tanda(lugares, { semilla, solo, intereses, topes: { planesPorTanda: 2 } });
+      expect([...new Set(cubiertos(t))].sort()).toEqual(["comer", "postre"]);
+    }
+  });
+
+  test("lo ya mostrado cuenta como representado", () => {
+    const otro = lugar("restaurante");
+    for (const semilla of SEMILLAS) {
+      const t = tanda([...lugares, otro], {
+        semilla, solo, intereses, topes: { planesPorTanda: 1 }, previas: [presentada("salir_a_comer", otro)],
+      });
+      expect(cubiertos(t)).toEqual(["postre"]);
+    }
   });
 });

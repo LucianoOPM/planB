@@ -1,5 +1,5 @@
 // Generación de una tanda de planes (PRODUCTO §3.4 y §3.7). La validez la decide solo `evaluar`; aquí se eligen qué
-// combinaciones se prueban y en qué orden: voraz, con topes, y reproducible a partir de la semilla.
+// combinaciones se prueban y en qué orden: voraz, con topes, y reproducible a partir de la semilla y lo ya mostrado.
 import { PARAMETROS, type Parametros } from "@config/parametros";
 import type { Plantilla } from "@config/plantillas";
 import { costoDe } from "./economia";
@@ -8,8 +8,13 @@ import type { Codigo, Contexto, Evaluacion, Experiencia } from "./experiencia";
 import { haversineKm } from "./geografia";
 import type { Lugar } from "./lugar";
 
+/** Lo mínimo de una experiencia ya mostrada para no repetirla y medir la novedad. */
+export type Presentada = { plantilla: string; actividades: { ranura: string; lugar: Pick<Lugar, "ref" | "subcategoria"> }[] };
+
 export type PlanGenerado = {
   plantilla: string;
+  /** Lugar que da identidad a la experiencia: el de su primera ranura obligatoria. */
+  ancla: string;
   inicio: Contexto["inicio"];
   actividades: Experiencia["actividades"];
   evaluacion: Evaluacion;
@@ -18,7 +23,7 @@ export type PlanGenerado = {
 export type Tanda = {
   planes: PlanGenerado[];
   /** Por qué la tanda está incompleta. `agotado` solo si se probó todo lo admisible. */
-  motivo: null | "agotado" | "limite_de_busqueda";
+  motivo: null | "agotado" | "limite_de_busqueda" | "limite_de_memoria";
   evaluaciones: number;
   /** Hallazgos incompatibles de las combinaciones descartadas. */
   descartes: Partial<Record<Codigo, number>>;
@@ -31,16 +36,21 @@ type Busqueda = {
   plantillas: Plantilla[];
   lugares: Lugar[];
   contexto: Contexto;
-  /** Subcategorías que cubren algún interés pedido: ordenan, nunca excluyen. */
-  afines: ReadonlySet<string>;
+  /** Subcategoría → intereses pedidos que cubre: ordenan, nunca excluyen. */
+  intereses?: ReadonlyMap<string, readonly string[]>;
   semilla: string;
+  /** Experiencias de tandas anteriores, con cada lugar ya resuelto a su identidad vigente. */
+  previas?: Presentada[];
+  /** Anclas ya mostradas. */
+  anclas?: string[];
 };
 type Ranura = Plantilla["ranuras"][number];
 type Elegido = Experiencia["actividades"][number];
 
 const punto = (l: Lugar) => ({ lat: l.lat!, lon: l.lon! });
 const recortadaPorTiempo = (e: Evaluacion) => e.actividades.some((a) => a.tiempo?.reducidaPor === "tiempo_maximo");
-const mismosLugares = (plan: PlanGenerado) => plan.actividades.map((a) => a.lugar.ref).sort().join();
+const mismosLugares = (plan: Presentada) => [...new Set(plan.actividades.map((a) => a.lugar.ref))].sort().join();
+const ranuraAncla = (plantilla: Plantilla) => plantilla.ranuras.find((r) => r.obligatoria)!.id;
 
 function admite(r: Ranura, l: Lugar): boolean {
   const subcategorias = l.estado === "recomendable" ? r.subcategorias : l.estado === "contextual" ? r.contextuales : undefined;
@@ -58,7 +68,10 @@ function comparar(a: number[], b: number[]): number {
   return 0;
 }
 
-export function generarTanda({ plantillas, lugares, contexto, afines, semilla }: Busqueda, p: Parametros = PARAMETROS): Tanda {
+export function generarTanda(
+  { plantillas, lugares, contexto, intereses = new Map(), semilla, previas = [], anclas = [] }: Busqueda,
+  p: Parametros = PARAMETROS,
+): Tanda {
   const { topes } = p;
   const { origen, limiteCentavos, maxMinutos } = contexto;
   let evaluaciones = 0;
@@ -76,14 +89,20 @@ export function generarTanda({ plantillas, lugares, contexto, afines, semilla }:
   });
 
   const azar = (...partes: string[]) => fnv1a([semilla, ...partes].join("|"));
-  const afin = (l: Lugar) => afines.has(l.subcategoria ?? "");
+  const afin = (l: Lugar) => intereses.has(l.subcategoria ?? "");
+  const porId = new Map(plantillas.map((x) => [x.id, x]));
+  const anclaDe = ({ plantilla, actividades }: Presentada) => {
+    const suya = porId.get(plantilla);
+    return suya && actividades.find((a) => a.ranura === ranuraAncla(suya))?.lugar;
+  };
+  const lugaresVistos = new Set(previas.flatMap((x) => x.actividades.map((a) => a.lugar.ref)));
   const bandaDe = (km: number) => p.reservas.findIndex(([hasta]) => km <= hasta);
 
-  /** Recomendables antes que contextuales; después afinidad, banda de proximidad y sorteo reproducible. */
-  function ordenar(candidatos: Lugar[], ranura: string, desde: { lat: number; lon: number } | null): Lugar[] {
+  /** Recomendables antes que contextuales; después afinidad, banda de proximidad, novedad y sorteo reproducible. */
+  function ordenar(candidatos: Lugar[], ranura: string, desde: { lat: number; lon: number } | null, novedad: (l: Lugar) => number): Lugar[] {
     const banda = (l: Lugar) => (desde ? bandaDe(haversineKm(desde, punto(l))) : 0);
     return candidatos
-      .map((l) => ({ l, nivel: [Number(l.estado !== "recomendable"), Number(!afin(l)), banda(l), azar(ranura, l.ref)] }))
+      .map((l) => ({ l, nivel: [Number(l.estado !== "recomendable"), Number(!afin(l)), banda(l), novedad(l), azar(ranura, l.ref)] }))
       .sort((a, b) => comparar(a.nivel, b.nivel) || (a.l.ref < b.l.ref ? -1 : 1))
       .map((x) => x.l);
   }
@@ -100,8 +119,13 @@ export function generarTanda({ plantillas, lugares, contexto, afines, semilla }:
   /** Cede una vez por combinación probada (null si no se admite), para repartir el presupuesto entre plantillas. */
   function* combinaciones({ plantilla, propios, aporta }: (typeof preparadas)[number]): Generator<PlanGenerado | null> {
     const c = contexto.modo === "propuesta" ? { ...contexto, inicio: { ...contexto.inicio, minuto: plantilla.hora } } : contexto;
-    const [ancla, ...resto] = plantilla.ranuras.filter((r) => r.obligatoria)
+    const [primera, ...resto] = plantilla.ranuras.filter((r) => r.obligatoria)
       .sort((a, b) => propios.get(a.id)!.length - propios.get(b.id)!.length) as [Ranura, ...Ranura[]];
+    const identidad = ranuraAncla(plantilla);
+    const ancladas = new Set(previas.filter((x) => x.plantilla === plantilla.id).map((x) => anclaDe(x)?.subcategoria));
+    // Primero lo no mostrado; en la ranura del ancla, antes una subcategoría que esta plantilla aún no usó.
+    const novedad = (r: Ranura) => (l: Lugar) =>
+      lugaresVistos.has(l.ref) ? 2 : Number(r.id === identidad && ancladas.has(l.subcategoria));
 
     // Todas las opcionales; si hay varias, cada omisión individual (antes la que no aporta interés, y la última); ninguna.
     const opcionales = plantilla.ranuras.filter((r) => !r.obligatoria);
@@ -115,7 +139,8 @@ export function generarTanda({ plantillas, lugares, contexto, afines, semilla }:
       const evaluacion = evaluar({ plantilla, actividades }, c, p);
       evaluaciones++;
       for (const h of evaluacion.hallazgos) if (h.gravedad === "incompatible") descartes[h.codigo] = (descartes[h.codigo] ?? 0) + 1;
-      return { plantilla: plantilla.id, inicio: c.inicio, actividades, evaluacion };
+      const ancla = actividades.find((a) => a.ranura === identidad)!.lugar.ref;
+      return { plantilla: plantilla.id, ancla, inicio: c.inicio, actividades, evaluacion };
     }
 
     function* extender(ranuras: Ranura[], elegidos: Elegido[]): Generator<Elegido[]> {
@@ -128,13 +153,13 @@ export function generarTanda({ plantillas, lugares, contexto, afines, semilla }:
       const delCatalogo = propios.get(r.id)!.filter((l) => p.mezclarCatalogos || l.catalogo === primero.catalogo);
       const tope = r.obligatoria ? topes.candidatosPorRanura : topes.candidatosPorOpcional;
       topeDeCandidatos ||= delCatalogo.length > tope;
-      for (const lugar of ordenar(delCatalogo, r.id, punto(primero)).slice(0, tope)) {
+      for (const lugar of ordenar(delCatalogo, r.id, punto(primero), novedad(r)).slice(0, tope)) {
         yield* extender(otras, [...elegidos, { ranura: r.id, lugar }]);
       }
     }
 
-    function* deAncla(lugar: Lugar): Generator<PlanGenerado | null> {
-      for (const base of extender(resto, [{ ranura: ancla.id, lugar }])) {
+    function* desde(lugar: Lugar): Generator<PlanGenerado | null> {
+      for (const base of extender(resto, [{ ranura: primera.id, lugar }])) {
         const recortados: PlanGenerado[][] = [];
         let cabeEntero = false;
         for (const variantes of niveles) {
@@ -160,10 +185,11 @@ export function generarTanda({ plantillas, lugares, contexto, afines, semilla }:
       }
     }
 
-    // Primero un plan por cada ancla; después, el resto de sus combinaciones.
+    // Primero un plan por cada lugar de la ranura que se resuelve antes; después, el resto de sus combinaciones.
     const pendientes: Generator<PlanGenerado | null>[] = [];
-    for (const lugar of ordenar(propios.get(ancla.id)!, ancla.id, origen.tipo === "municipio" ? null : origen)) {
-      const suyas = deAncla(lugar);
+    const iniciales = ordenar(propios.get(primera.id)!, primera.id, origen.tipo === "municipio" ? null : origen, novedad(primera));
+    for (const lugar of iniciales) {
+      const suyas = desde(lugar);
       let paso = suyas.next();
       while (!paso.done) {
         yield paso.value;
@@ -190,54 +216,88 @@ export function generarTanda({ plantillas, lugares, contexto, afines, semilla }:
     ];
   }
 
-  // Un grupo por nivel de afinidad. Sus planes se ordenan con uno de cada familia antes de repetir y, dentro de eso, por
-  // `calidad`; el sorteo, de familia y de plantilla, decide los empates.
+  // Un grupo por nivel de afinidad. Sus planes se ordenan por intereses aún sin representar, escalera de novedad, veces que
+  // ya salió su familia y `calidad`; el sorteo, de familia y de plantilla, decide los empates.
   const sorteadas = preparadas.filter((x) => x.completa)
     .map((x) => ({ x, clave: [x.afinidad, azar("familia", x.plantilla.familia), azar("plantilla", x.plantilla.id)] }))
     .sort((a, b) => comparar(a.clave, b.clave));
   const grupos = [...Map.groupBy(sorteadas, (s) => s.x.afinidad).values()]
-    .map((grupo) => grupo.map(({ x }) => ({ familia: x.plantilla.familia, pasos: combinaciones(x), terminada: false })));
+    .map((grupo) => grupo.map(({ x }) => ({ pasos: combinaciones(x), terminada: false })));
 
-  /** Avanza una plantilla hasta su siguiente plan, su final o el máximo de evaluaciones seguidas. */
+  // Lo mostrado: las tandas anteriores y, a medida que se eligen, los planes de esta.
+  const historia: Presentada[] = [...previas];
+  const anclasVistas = new Set(anclas);
+  const claves = new Set(previas.map(mismosLugares));
+  const interesesDe = (x: Presentada) => x.actividades.flatMap((a) => intereses.get(a.lugar.subcategoria ?? "") ?? []);
+  const familia = (x: Presentada) => porId.get(x.plantilla)?.familia;
+
+  /**
+   * Escalera de novedad (PRODUCTO §3.7): 1 plantilla nueva, 2 ancla de otra subcategoría, 3 otro lugar como ancla, 4 ancla
+   * mostrada en otra plantilla, 5 misma plantilla y ancla con otros complementos.
+   */
+  function peldano(plan: PlanGenerado): number {
+    const ancla = anclaDe(plan)!;
+    const suyas = historia.filter((x) => x.plantilla === plan.plantilla);
+    if (suyas.some((x) => anclaDe(x)?.ref === ancla.ref)) return 5;
+    if (anclasVistas.has(ancla.ref)) return 4;
+    if (!suyas.length) return 1;
+    return suyas.some((x) => anclaDe(x)?.subcategoria === ancla.subcategoria) ? 3 : 2;
+  }
+
+  /** Planes con la misma ancla que otro de su plantilla: solo entran cuando no queda nada más. */
+  const aplazados: PlanGenerado[] = [];
+
+  /** Avanza una plantilla hasta su siguiente plan nuevo, su final o el máximo de evaluaciones seguidas. */
   function turno(cola: (typeof grupos)[number][number]): PlanGenerado | null {
     const desde = evaluaciones;
     while (evaluaciones < topes.evaluaciones && evaluaciones - desde < topes.evaluacionesPorTurno) {
       const { value, done } = cola.pasos.next();
-      if (done) cola.terminada = true;
-      if (done || value) return value ?? null;
+      if (done) {
+        cola.terminada = true;
+        break;
+      }
+      if (!value || claves.has(mismosLugares(value))) continue;
+      if (peldano(value) < 5) return value;
+      aplazados.push(value);
     }
     return null;
   }
 
   const planes: PlanGenerado[] = [];
-  const presentadas: string[] = [];
-  const vistos = new Set<string>();
   const completa = () => planes.length >= topes.planesPorTanda;
   const quedan = () => grupos.some((g) => g.some((c) => !c.terminada));
+
+  /** Voraz: cada elección cambia qué intereses, anclas y familias ya están representados. */
+  function elegir(candidatos: PlanGenerado[]) {
+    let resto = candidatos;
+    while (!completa() && (resto = resto.filter((x) => !claves.has(mismosLugares(x)))).length) {
+      const cubiertos = new Set(historia.flatMap(interesesDe));
+      const [mejor] = resto
+        .map((plan) => ({
+          plan,
+          orden: [
+            -new Set(interesesDe(plan).filter((i) => !cubiertos.has(i))).size,
+            peldano(plan),
+            historia.filter((x) => familia(x) === familia(plan)).length,
+            ...calidad(plan),
+          ],
+        }))
+        .sort((a, b) => comparar(a.orden, b.orden));
+      const { plan } = mejor!;
+      claves.add(mismosLugares(plan));
+      anclasVistas.add(plan.ancla);
+      historia.push(plan);
+      planes.push(plan);
+    }
+  }
+
   while (quedan() && !completa() && evaluaciones < topes.evaluaciones) {
     for (const grupo of grupos) {
-      const porCalidad = grupo.filter((c) => !c.terminada)
-        .flatMap((cola) => {
-          const plan = turno(cola);
-          return plan ? [{ plan, familia: cola.familia }] : [];
-        })
-        .sort((a, b) => comparar(calidad(a.plan), calidad(b.plan)));
-      // `vez`: cuántos planes de su familia van delante, entre los ya presentados y los mejores de este grupo.
-      const enOrden = porCalidad
-        .map((h, i) => {
-          const delante = [...presentadas, ...porCalidad.slice(0, i).map((o) => o.familia)];
-          return { ...h, vez: delante.filter((f) => f === h.familia).length };
-        })
-        .sort((a, b) => a.vez - b.vez);
-      for (const { plan, familia } of enOrden) {
-        if (completa() || vistos.has(mismosLugares(plan))) continue;
-        vistos.add(mismosLugares(plan));
-        presentadas.push(familia);
-        planes.push(plan);
-      }
+      elegir(grupo.filter((c) => !c.terminada).flatMap((cola) => turno(cola) ?? []));
       if (completa()) break;
     }
   }
+  elegir(aplazados);
 
   return {
     planes,
@@ -245,6 +305,6 @@ export function generarTanda({ plantillas, lugares, contexto, afines, semilla }:
     evaluaciones,
     descartes,
     plantillasSinCandidatos: preparadas.filter((x) => !x.completa).map((x) => x.plantilla.id),
-    pocaVariedad: planes.length > 1 && new Set(presentadas).size === 1,
+    pocaVariedad: planes.length > 1 && new Set(planes.map(familia)).size === 1,
   };
 }

@@ -7,7 +7,7 @@ import type { Semana } from "@db/semana";
 export const DOMINGO = "2026-12-06";
 
 const CATEGORIAS: Record<string, string> = {
-  restaurante: "comida", tacos_antojitos: "comida", cafeteria_neveria: "cafe_postres", bar: "vida_nocturna",
+  restaurante: "comida", mariscos: "comida", tacos_antojitos: "comida", cafeteria_neveria: "cafe_postres", bar: "vida_nocturna",
   museo: "cultura", parque: "aire_libre", cine: "entretenimiento", boliche: "entretenimiento", biblioteca: "cultura",
   monumento: "patrimonio", centro_comercial: "compras", arcade: "entretenimiento",
 };
