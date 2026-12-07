@@ -35,11 +35,11 @@ function hex(oklch: string): string {
   return `#${[4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s, -1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s, -0.0041960863 * l - 0.7034186147 * m + 1.707614701 * s].map((c) => canal(c).toString(16).padStart(2, "0")).join("")}`;
 }
 
-const tokens = new Map<string, [string, string]>();
-for (const [, nombre, valor] of css.matchAll(/--color-([a-z-]+):\s*([^;]+);/g)) {
-  const valores = [...valor!.matchAll(/oklch\([^)]*\)/g)].map(([v]) => hex(v));
-  if (valores.length) tokens.set(nombre!, [valores[0]!, valores[1] ?? valores[0]!]);
-}
+// Solo cuenta un oklch() directo: el claro en @theme y, para los semánticos, el oscuro en su bloque.
+const leer = (bloque: RegExp) => new Map([...(bloque.exec(css)?.[1] ?? "").matchAll(/--color-([a-z-]+):\s*(oklch\([^)]*\));/g)].map(([, nombre, valor]) => [nombre!, hex(valor!)]));
+const claros = leer(/@theme \{([\s\S]*?)\n\}/);
+const oscuros = leer(/@variant oscuro \{([\s\S]*?)\}/);
+const tokens = new Map([...claros].map(([nombre, claro]) => [nombre, [claro, oscuros.get(nombre) ?? claro] as [string, string]]));
 
 function contraste(uno: string, otro: string): number {
   const luz = (color: string) => {
@@ -72,6 +72,7 @@ const PAREJAS: [string, string, number][] = [
 describe("tokens de color", () => {
   test("son los aprobados, escritos en OKLCH", () => {
     expect(Object.fromEntries(tokens)).toEqual(Object.fromEntries(Object.entries(APROBADOS).map(([n, [claro, oscuro]]) => [n, [claro, oscuro ?? claro]])));
+    expect([...oscuros.keys()].filter((nombre) => !claros.has(nombre))).toEqual([]);
   });
 
   test.each(PAREJAS)("%s sobre %s alcanza %d:1 en claro y oscuro", (frente, fondo, minimo) => {

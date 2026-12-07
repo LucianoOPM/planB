@@ -5,7 +5,7 @@ import Boton from "@components/Boton";
 import { Campo, Selector } from "@components/Campo";
 import Cargando from "@components/Cargando";
 import Chip from "@components/Chip";
-import ControlTema from "@components/ControlTema";
+import ControlTema, { BotonApariencia } from "@components/ControlTema";
 import Icono from "@components/Icono";
 import Segmentado from "@components/Segmentado";
 import SelectorUbicacion from "@components/SelectorUbicacion";
@@ -26,6 +26,17 @@ describe("componentes compartidos", () => {
     expect(atributo(marcado, "type")).toEqual(["radio", "radio"]);
     expect(new Set(atributo(marcado, "name")).size).toBe(1);
     expect(marcado.match(/checked=""/g)).toHaveLength(1);
+  });
+
+  test("el botón compacto de apariencia muestra y nombra la preferencia elegida", () => {
+    const boton = (tema: "sistema" | "claro" | "oscuro" | null) => html(<BotonApariencia tema={tema} panel="p" />);
+    for (const [tema, etiqueta, icono] of [["sistema", "Apariencia: Sistema", "monitor"], ["claro", "Apariencia: Claro", "sol"], ["oscuro", "Apariencia: Oscuro", "luna"]] as const) {
+      expect(boton(tema)).toContain(`aria-label="${etiqueta}"`);
+      expect(boton(tema)).toContain(html(<Icono nombre={icono} />));
+    }
+    // Antes de leer la preferencia: el icono de la predeterminada, sin afirmarla en la etiqueta.
+    expect(boton(null)).toContain('aria-label="Apariencia"');
+    expect(boton(null)).toContain(html(<Icono nombre="monitor" />));
   });
 
   test("el chip es una casilla con su texto como etiqueta", () => {

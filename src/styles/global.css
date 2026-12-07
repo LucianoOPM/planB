@@ -1,7 +1,7 @@
 /* Solo src/: sin source(), Tailwind revisa todo el proyecto y el CSS cambia según dónde se compile. */
 @import "tailwindcss" source("../");
 
-/* Tokens aprobados en docs/DESIGN.md §13, en OKLCH. light-dark(claro, oscuro) sigue a color-scheme. */
+/* Tokens aprobados en docs/DESIGN.md §13, en OKLCH. Aquí van los claros; los oscuros, en :root. */
 @theme {
   --color-*: initial;
 
@@ -12,17 +12,17 @@
   --color-crema: oklch(98.18% 0.0152 77.07);
   --color-carbon: oklch(24.78% 0 0);
 
-  --color-fondo: light-dark(oklch(98.18% 0.0152 77.07), oklch(21.38% 0.0042 84.59));
-  --color-texto: light-dark(oklch(24.78% 0 0), oklch(95.38% 0.016 82.79));
-  --color-secundario: light-dark(oklch(45.93% 0.0129 76.5), oklch(77.61% 0.0203 80.1));
-  --color-enlace: light-dark(oklch(48.81% 0.1805 263.02), oklch(77.23% 0.1154 263.77)); /* también el foco */
-  --color-borde: light-dark(oklch(61.29% 0.0183 79.3), oklch(57.2% 0.0199 81.28));
-  --color-linea: light-dark(oklch(90.37% 0.0224 80.68), oklch(33% 0.0111 84.59));
-  --color-seleccion: light-dark(oklch(95.98% 0.0224 175.96), oklch(31.94% 0.044 174.24));
-  --color-error: light-dark(oklch(50.13% 0.1783 28.7), oklch(75.94% 0.1435 26.08));
-  --color-isla: light-dark(oklch(24.78% 0 0), oklch(31.42% 0.0113 84.59));
-  --color-isla-borde: light-dark(oklch(24.78% 0 0), oklch(44.08% 0.0144 79.71));
-  --color-isla-texto: light-dark(oklch(98.18% 0.0152 77.07), oklch(95.38% 0.016 82.79));
+  --color-fondo: oklch(98.18% 0.0152 77.07);
+  --color-texto: oklch(24.78% 0 0);
+  --color-secundario: oklch(45.93% 0.0129 76.5);
+  --color-enlace: oklch(48.81% 0.1805 263.02); /* también el foco */
+  --color-borde: oklch(61.29% 0.0183 79.3);
+  --color-linea: oklch(90.37% 0.0224 80.68);
+  --color-seleccion: oklch(95.98% 0.0224 175.96);
+  --color-error: oklch(50.13% 0.1783 28.7);
+  --color-isla: oklch(24.78% 0 0);
+  --color-isla-borde: oklch(24.78% 0 0);
+  --color-isla-texto: oklch(98.18% 0.0152 77.07);
 
   /* Jerarquía de DESIGN §4. Cuerpo y botón son text-base; la información secundaria, text-sm. */
   --text-titular: 2.5rem;
@@ -48,15 +48,37 @@
   --font-sans: var(--font-plus-jakarta);
 }
 
+/* Oscuro: elegido a mano, o por el sistema mientras no haya elección (data-tema lo pone @lib/tema). */
+@custom-variant oscuro {
+  &:where([data-tema="oscuro"]) {
+    @slot;
+  }
+  @media (prefers-color-scheme: dark) {
+    &:where(:not([data-tema])) {
+      @slot;
+    }
+  }
+}
+
 @layer base {
   :root {
-    color-scheme: light dark;
-  }
-  :root[data-tema="claro"] {
     color-scheme: light;
-  }
-  :root[data-tema="oscuro"] {
-    color-scheme: dark;
+
+    /* Sin light-dark(): exige navegadores más nuevos que los del resto del stack. */
+    @variant oscuro {
+      color-scheme: dark;
+      --color-fondo: oklch(21.38% 0.0042 84.59);
+      --color-texto: oklch(95.38% 0.016 82.79);
+      --color-secundario: oklch(77.61% 0.0203 80.1);
+      --color-enlace: oklch(77.23% 0.1154 263.77);
+      --color-borde: oklch(57.2% 0.0199 81.28);
+      --color-linea: oklch(33% 0.0111 84.59);
+      --color-seleccion: oklch(31.94% 0.044 174.24);
+      --color-error: oklch(75.94% 0.1435 26.08);
+      --color-isla: oklch(31.42% 0.0113 84.59);
+      --color-isla-borde: oklch(44.08% 0.0144 79.71);
+      --color-isla-texto: oklch(95.38% 0.016 82.79);
+    }
   }
   :focus-visible {
     outline: 3px solid var(--color-enlace);

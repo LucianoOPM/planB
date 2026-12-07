@@ -85,7 +85,7 @@ export default function Muestra() {
           <h2 className="text-subtitulo">Carga, iconos e isla</h2>
           <Cargando>Armando tu plan…</Cargando>
           <p className="flex flex-wrap gap-3">
-            {(["asterisco", "lapiz", "pin", "mira", "abajo", "volver", "check", "mas", "menos", "mapa", "externo", "aviso", "apariencia"] as const).map((nombre) => (
+            {(["asterisco", "lapiz", "pin", "mira", "abajo", "volver", "check", "mas", "menos", "mapa", "externo", "aviso", "monitor", "sol", "luna"] as const).map((nombre) => (
               <Icono key={nombre} nombre={nombre} className="size-6" />
             ))}
           </p>

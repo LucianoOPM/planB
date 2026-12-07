@@ -281,7 +281,7 @@ Con los ajustes pedidos al aprobar. **Donde Penpot difiera, manda este documento
 - En cualquier tamaño están todas las actividades y toda la información funcional.
 - **Ubicación:** pantalla de permiso con una sola acción; selector como vista en móvil y panel anclado a la cabecera en escritorio; homónimos con dirección cuando existe y «Ver en otro mapa», sin inventar diferencias. Además, mapa de desambiguación bajo demanda con los puntos de referencia existentes; no permite elegir coordenadas arbitrarias ([PRODUCTO §2.7](PRODUCTO.md#27-mapa-complementario-c)).
 - **Mapa del plan:** dentro del detalle, marcadores numerados, sin líneas ni punto de partida, panel del marcador seleccionado y atribución visible.
-- **Tema:** control «Sistema / Claro / Oscuro» en la cabecera compartida de las vistas principales; sistema es la predeterminada y `localStorage` guarda solo esta preferencia. En pantallas de menos de 768 px se abre desde un botón de la cabecera (F6.2, pendiente de revisión).
+- **Tema:** control «Sistema / Claro / Oscuro» en la cabecera compartida de las vistas principales; sistema es la predeterminada y `localStorage` guarda solo esta preferencia. En pantallas de menos de 768 px se abre desde un botón de la cabecera (F6.2, aprobado visualmente el 2026-12-07). El icono de ese botón representa la preferencia elegida, no el tema que resulta: monitor (sistema), sol (claro) o luna (oscuro).
 - **Oscuro:** mismos acentos con texto carbón sobre ellos; la isla pasa a superficie elevada con borde; la selección segmentada se invierte. El mapa sigue claro mientras no se decida un proveedor de teselas.
 
 ### Tokens medidos [C]

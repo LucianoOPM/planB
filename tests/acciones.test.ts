@@ -281,6 +281,15 @@ describe.skipIf(!url)("Actions sobre el servidor compilado", () => {
     expect((await fetch(`${sinBase.base}/muestra`)).status).toBe(404);
   });
 
+  test("los estilos compilados cambian de tema sin light-dark(), con el sistema y con la elección manual", async () => {
+    const html = await (await fetch(sinBase.base)).text();
+    const css = await (await fetch(sinBase.base + /<link rel="stylesheet" href="([^"]+\.css)"/.exec(html)?.[1])).text();
+    expect(css).not.toContain("light-dark(");
+    // El fondo oscuro de DESIGN §13, bajo la elección manual y bajo el sistema sin elección.
+    expect(css).toMatch(/data-tema=oscuro\]\)\{[^}]*--color-fondo:oklch\(21\.38%/);
+    expect(css).toMatch(/@media \(prefers-color-scheme:dark\)\{[^{]*:not\(\[data-tema\]\)\)\{[^}]*--color-fondo:oklch\(21\.38%/);
+  });
+
   const PLAN = { plantilla: "visita_cultural", actividades: [{ ranura: "exposicion", ref: "denue:a0" }, { ranura: "cafe", ref: "denue:a2" }] };
   const consulta = (o: object = {}) => ({ ...peticion(), semilla: "s", plan: PLAN, inicio: { fecha: FUTURA, minuto: 660 }, ranura: "cafe", ...o });
   const pedirAlternativas = (servidor: Servidor, entrada: unknown) => llamar<RespuestaAlternativas>(servidor, entrada, "alternativas");
