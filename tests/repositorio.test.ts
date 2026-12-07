@@ -170,6 +170,10 @@ describe.skipIf(!url)("PostgreSQL: lectura del catálogo (base de pruebas)", () 
         .toEqual([...ranura.actividades].sort());
     }
   });
+  test("las actividades de cada subcategoría salen del catálogo", async () => {
+    const actividades = await repositorio.cargarActividades();
+    expect([actividades.get("bar"), actividades.get("antro")]).toEqual([["tomar_algo"], ["bailar"]]);
+  });
   test("los intereses de cada subcategoría salen del catálogo", async () => {
     expect((await repositorio.cargarIntereses()).get("museo")!.sort()).toEqual(["arte_cultura", "conocer_ciudad"]);
   });

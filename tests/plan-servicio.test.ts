@@ -5,7 +5,7 @@ import { crearContexto } from "@plan/dominio/experiencia";
 import { haversineKm } from "@plan/dominio/geografia";
 import type { Lugar } from "@plan/dominio/lugar";
 import type { Filtro } from "@plan/repositorio";
-import { PlanServicio, type Memoria, type PeticionPlanes } from "@plan/servicio";
+import { PlanServicio, type Memoria, type PeticionAlternativas, type PeticionPlanes } from "@plan/servicio";
 import { PLANTILLAS } from "@config/plantillas";
 import { DOMINGO, hhmm, horario, lugar, semana } from "./fixtures-plan";
 
@@ -24,6 +24,7 @@ function preparar(...lugares: Lugar[]) {
   const pedidos: Filtro[] = [];
   const consultas = { intereses: 0 };
   const servicio = new PlanServicio({
+    cargarActividades: async () => new Map([["museo", ["visitar_exposicion"]], ["cafeteria_neveria", ["tomar_cafe_o_postre"]]]),
     cargarCandidatos: async (f) => (pedidos.push(f), lugares),
     cargarPorRef: async (refs) => new Map(refs.flatMap((ref) => {
       const suyo = lugares.find((l) => l.ref === (OTROS_REGISTROS.get(ref) ?? ref));
@@ -211,5 +212,68 @@ describe("generar más", () => {
     expect(t.planes).toHaveLength(1);
     expect(t.motivo).toBe("limite_de_memoria");
     expect(t.memoria.experiencias).toHaveLength(60);
+  });
+});
+
+describe("alternativas", () => {
+  const museo = lugar("museo");
+  const cafe = lugar("cafeteria_neveria");
+  const otroCafe = lugar("cafeteria_neveria");
+  const pedir = (o: Partial<PeticionAlternativas> = {}): PeticionAlternativas => ({
+    ...peticion(), inicio: { fecha: DOMINGO, minuto: hhmm(12) }, ranura: "cafe",
+    plan: { plantilla: "visita_cultural", actividades: [{ ranura: "exposicion", ref: museo.ref }, { ranura: "cafe", ref: cafe.ref }] },
+    ...o,
+  });
+  async function consultar(lugares: Lugar[], o: Partial<PeticionAlternativas> = {}, ahora = AHORA) {
+    const r = await preparar(...lugares).servicio.alternativas(pedir(o), ahora);
+    if (r.tipo !== "alternativas") throw new Error(r.tipo);
+    return r;
+  }
+  const refsDe = (r: { alternativas: { actividades: { lugar: Lugar }[] }[] }) => r.alternativas.map((a) => a.actividades.map((x) => x.lugar.ref));
+
+  test("excluye el lugar actual y el resto del itinerario aunque vengan con otro registro", async () => {
+    OTROS_REGISTROS.set("overture:museo", museo.ref).set("overture:otro-cafe", cafe.ref);
+    const plan = { plantilla: "visita_cultural", actividades: [{ ranura: "exposicion", ref: "overture:museo" }, { ranura: "cafe", ref: "overture:otro-cafe" }] };
+    const r = await consultar([museo, cafe, otroCafe], { plan });
+    expect(refsDe(r)).toEqual([[museo.ref, otroCafe.ref]]);
+  });
+
+  test("consulta solo las subcategorías de la ranura", async () => {
+    const { servicio, pedidos } = preparar(museo, cafe);
+    await servicio.alternativas(pedir(), AHORA);
+    expect(pedidos).toHaveLength(1);
+    expect(pedidos[0]).toMatchObject({ subcategorias: ["cafeteria_neveria", "heladeria"], contextuales: [], municipio: "038" });
+  });
+
+  test("conserva la hora del plan aunque el reloj haya avanzado", async () => {
+    const r = await consultar([museo, cafe, otroCafe], { cuando: { modo: "hoy_ahora" } }, new Date(`${DOMINGO}T22:00:00Z`));
+    expect(r.alternativas[0]!.inicio).toEqual({ fecha: DOMINGO, minuto: hhmm(12) });
+    expect(r.alternativas[0]!.evaluacion.actividades[0]!.tiempo!.inicioMin).toBe(hhmm(12));
+  });
+
+  test("no toca la memoria y ofrece también lugares ya mostrados", async () => {
+    const lugares = [museo, cafe, otroCafe];
+    const primera = await tanda(lugares);
+    const copia = structuredClone(primera.memoria);
+    const r = await consultar(lugares);
+    expect(refsDe(r)).toEqual([[museo.ref, otroCafe.ref]]);
+    expect(primera.memoria.experiencias.flatMap((e) => e.actividades.map((a) => a.ref))).toContain(otroCafe.ref);
+    expect(primera.memoria).toEqual(copia);
+    expect(r).not.toHaveProperty("memoria");
+  });
+
+  test.each([
+    ["una parada que ya no está en el catálogo", { plan: { plantilla: "visita_cultural", actividades: [{ ranura: "exposicion", ref: "denue:no" }, { ranura: "cafe", ref: cafe.ref }] } }],
+    ["una plantilla desconocida", { plan: { plantilla: "otra", actividades: [{ ranura: "cafe", ref: cafe.ref }] } }],
+    ["una ranura que el plan no tiene", { ranura: "comida" }],
+  ])("con %s responde plan_no_disponible", async (_, o) => {
+    expect(await preparar(museo, cafe).servicio.alternativas(pedir(o), AHORA)).toEqual({ tipo: "plan_no_disponible" });
+  });
+
+  test("fuera de cobertura no consulta la base", async () => {
+    const { servicio, pedidos } = preparar(museo, cafe);
+    const origen = { tipo: "gps" as const, lat: 19.43, lon: -99.13 };
+    expect(await servicio.alternativas(pedir({ origen }), AHORA)).toEqual({ tipo: "fuera_de_cobertura" });
+    expect(pedidos).toHaveLength(0);
   });
 });

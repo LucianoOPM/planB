@@ -50,9 +50,11 @@ type Elegido = Experiencia["actividades"][number];
 const punto = (l: Lugar) => ({ lat: l.lat!, lon: l.lon! });
 const recortadaPorTiempo = (e: Evaluacion) => e.actividades.some((a) => a.tiempo?.reducidaPor === "tiempo_maximo");
 const mismosLugares = (plan: Presentada) => [...new Set(plan.actividades.map((a) => a.lugar.ref))].sort().join();
-const ranuraAncla = (plantilla: Plantilla) => plantilla.ranuras.find((r) => r.obligatoria)!.id;
+export const ranuraAncla = (plantilla: Plantilla) => plantilla.ranuras.find((r) => r.obligatoria)!.id;
+/** Banda de proximidad de una distancia, la misma que fija el margen de traslado. */
+export const bandaDe = (km: number, p: Parametros) => p.reservas.findIndex(([hasta]) => km <= hasta);
 
-function admite(r: Ranura, l: Lugar): boolean {
+export function admite(r: Ranura, l: Lugar): boolean {
   const subcategorias = l.estado === "recomendable" ? r.subcategorias : l.estado === "contextual" ? r.contextuales : undefined;
   return !!subcategorias?.includes(l.subcategoria ?? "") && r.catalogos?.includes(l.catalogo) !== false;
 }
@@ -68,25 +70,36 @@ function comparar(a: number[], b: number[]): number {
   return 0;
 }
 
+/** Falso si ni siquiera solo puede entrar en un plan, sea cual sea la hora o la posición: no se combina. */
+export function puedeEntrar(l: Lugar, contexto: Contexto, p: Parametros): boolean {
+  const { origen, limiteCentavos, maxMinutos } = contexto;
+  if (l.lat === null || l.lon === null) return false;
+  if (origen.tipo === "municipio" ? l.municipio !== origen.codigo : haversineKm(origen, punto(l)) > origen.radioKm) return false;
+  const duracion = p.duraciones[l.subcategoria ?? ""];
+  if (!duracion || (maxMinutos !== null && duracion.min > maxMinutos)) return false;
+  const { minCentavos, maxCentavos } = costoDe(l, contexto, p);
+  return limiteCentavos === 0 ? maxCentavos === 0 : minCentavos <= limiteCentavos;
+}
+
+/** Orden por niveles discretos, sin pesos; a igualdad, sorteo reproducible por semilla, ranura y lugar. */
+export function ordenarCandidatos(candidatos: Lugar[], semilla: string, ranura: string, niveles: (l: Lugar) => number[]): Lugar[] {
+  return candidatos
+    .map((l) => ({ l, nivel: [...niveles(l), fnv1a([semilla, ranura, l.ref].join("|"))] }))
+    .sort((a, b) => comparar(a.nivel, b.nivel) || (a.l.ref < b.l.ref ? -1 : 1))
+    .map((x) => x.l);
+}
+
 export function generarTanda(
   { plantillas, lugares, contexto, intereses = new Map(), semilla, previas = [], anclas = [] }: Busqueda,
   p: Parametros = PARAMETROS,
 ): Tanda {
   const { topes } = p;
-  const { origen, limiteCentavos, maxMinutos } = contexto;
+  const { origen } = contexto;
   let evaluaciones = 0;
   let topeDeCandidatos = false;
   const descartes: Tanda["descartes"] = {};
 
-  // Lo que ni siquiera solo puede entrar en un plan, sea cual sea la hora o la posición: no se combina.
-  const posibles = lugares.filter((l) => {
-    if (l.lat === null || l.lon === null) return false;
-    if (origen.tipo === "municipio" ? l.municipio !== origen.codigo : haversineKm(origen, punto(l)) > origen.radioKm) return false;
-    const duracion = p.duraciones[l.subcategoria ?? ""];
-    if (!duracion || (maxMinutos !== null && duracion.min > maxMinutos)) return false;
-    const { minCentavos, maxCentavos } = costoDe(l, contexto, p);
-    return limiteCentavos === 0 ? maxCentavos === 0 : minCentavos <= limiteCentavos;
-  });
+  const posibles = lugares.filter((l) => puedeEntrar(l, contexto, p));
 
   const azar = (...partes: string[]) => fnv1a([semilla, ...partes].join("|"));
   const afin = (l: Lugar) => intereses.has(l.subcategoria ?? "");
@@ -96,15 +109,12 @@ export function generarTanda(
     return suya && actividades.find((a) => a.ranura === ranuraAncla(suya))?.lugar;
   };
   const lugaresVistos = new Set(previas.flatMap((x) => x.actividades.map((a) => a.lugar.ref)));
-  const bandaDe = (km: number) => p.reservas.findIndex(([hasta]) => km <= hasta);
 
   /** Recomendables antes que contextuales; después afinidad, banda de proximidad, novedad y sorteo reproducible. */
   function ordenar(candidatos: Lugar[], ranura: string, desde: { lat: number; lon: number } | null, novedad: (l: Lugar) => number): Lugar[] {
-    const banda = (l: Lugar) => (desde ? bandaDe(haversineKm(desde, punto(l))) : 0);
-    return candidatos
-      .map((l) => ({ l, nivel: [Number(l.estado !== "recomendable"), Number(!afin(l)), banda(l), novedad(l), azar(ranura, l.ref)] }))
-      .sort((a, b) => comparar(a.nivel, b.nivel) || (a.l.ref < b.l.ref ? -1 : 1))
-      .map((x) => x.l);
+    const banda = (l: Lugar) => (desde ? bandaDe(haversineKm(desde, punto(l)), p) : 0);
+    return ordenarCandidatos(candidatos, semilla, ranura,
+      (l) => [Number(l.estado !== "recomendable"), Number(!afin(l)), banda(l), novedad(l)]);
   }
 
   const preparadas = plantillas.map((plantilla) => {
@@ -210,7 +220,7 @@ export function generarTanda(
     const desconocidos = actividades.filter((a) => a.costo.estado === "desconocido").length
       + actividades.filter((a) => a.tiempo!.horario === "desconocido").length;
     return [
-      bandaDe(Math.max(0, ...actividades.slice(1).map((a) => a.distanciaM!)) / 1000),
+      bandaDe(Math.max(0, ...actividades.slice(1).map((a) => a.distanciaM!)) / 1000, p),
       desconocidos / (2 * actividades.length),
       actividades.filter((a) => a.tiempo!.franja !== "preferente").length,
     ];

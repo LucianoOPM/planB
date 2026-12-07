@@ -65,6 +65,8 @@ export const PARAMETROS = {
   /** Topes de la búsqueda (ROADMAP F4). */
   topes: {
     planesPorTanda: 3,
+    /** Alternativas que se ofrecen para una parada. */
+    alternativas: 3,
     /** Candidatos que se prueban en una ranura obligatoria distinta del ancla. */
     candidatosPorRanura: 20,
     candidatosPorOpcional: 5,

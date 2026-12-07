@@ -2,6 +2,7 @@
 import { PARAMETROS } from "@config/parametros";
 import { PLANTILLAS } from "@config/plantillas";
 import { referenciasUsables } from "@config/referencias-economicas";
+import { buscarAlternativas, type Alternativas } from "./dominio/alternativas";
 import { cobertura, municipioCubierto } from "./dominio/cobertura";
 import { crearContexto, type Origen, type Solicitud } from "./dominio/experiencia";
 import { generarTanda, type Tanda } from "./dominio/generar";
@@ -27,13 +28,30 @@ export type PeticionPlanes = Omit<Solicitud, "cuando"> & {
   memoria?: Memoria;
 };
 
+/** Un plan tal como viaja entre cliente y servidor: solo referencias (ARQUITECTURA §5.1). */
+export type PlanRef = { plantilla: string; actividades: { ranura: string; ref: string }[] };
+
 /** La guarda el cliente. Sus referencias valen para identificar lo mostrado, nunca como datos de un lugar. */
 export type Memoria = {
   semilla: string;
   generacion: number;
-  experiencias: { plantilla: string; actividades: { ranura: string; ref: string }[] }[];
+  experiencias: PlanRef[];
   anclas: string[];
 };
+
+/** La búsqueda del plan, sin su memoria, y la parada que se quiere cambiar. */
+export type PeticionAlternativas = Omit<PeticionPlanes, "memoria"> & {
+  plan: PlanRef;
+  /** Hora de inicio del plan mostrado; se conserva. */
+  inicio: { fecha: string; minuto: number };
+  ranura: string;
+};
+
+export type ConsultaAlternativas =
+  | { tipo: "fuera_de_cobertura" }
+  /** Plantilla o ranura desconocidas, o una parada que ya no está en el catálogo: no se puede reevaluar el itinerario. */
+  | { tipo: "plan_no_disponible" }
+  | ({ tipo: "alternativas" } & Alternativas);
 
 export type Generacion = { tipo: "fuera_de_cobertura" } | ({ tipo: "tanda"; semilla: string; memoria: Memoria } & Tanda);
 
@@ -46,9 +64,12 @@ function zonaDe(origen: Origen) {
   return { caja: { sur: lat - dLat, norte: lat + dLat, oeste: lon - dLon, este: lon + dLon } };
 }
 
+const cubierto = (origen: Origen) =>
+  origen.tipo === "municipio" ? municipioCubierto(origen.codigo) : cobertura(origen) !== null;
+
 export class PlanServicio {
   constructor(
-    private readonly repositorio: Pick<CatalogoRepositorio, "cargarCandidatos" | "cargarIntereses" | "cargarPorRef">,
+    private readonly repositorio: Pick<CatalogoRepositorio, "cargarActividades" | "cargarCandidatos" | "cargarIntereses" | "cargarPorRef">,
     private readonly referencias = referenciasUsables("produccion"),
   ) {}
 
@@ -62,8 +83,7 @@ export class PlanServicio {
       { ...peticion, cuando: cuando.modo === "propuesta" ? { ...cuando, minuto: 0 } : cuando }, ahora, this.referencias,
     );
     const { origen } = contexto;
-    const cubierto = origen.tipo === "municipio" ? municipioCubierto(origen.codigo) : cobertura(origen) !== null;
-    if (!cubierto) return { tipo: "fuera_de_cobertura" };
+    if (!cubierto(origen)) return { tipo: "fuera_de_cobertura" };
 
     const { topes } = PARAMETROS;
     const cupo = generacion < topes.generaciones ? topes.experienciasEnMemoria - experiencias.length : 0;
@@ -80,11 +100,7 @@ export class PlanServicio {
       contextuales: [...new Set(ranuras.flatMap((r) => r.contextuales ?? []))],
       ...zonaDe(origen),
     });
-    const porSubcategoria = intereses.length ? await this.repositorio.cargarIntereses() : new Map<string, string[]>();
-    const pedidos = new Map([...porSubcategoria].flatMap(([s, suyos]) => {
-      const cubre = suyos.filter((i) => intereses.includes(i));
-      return cubre.length ? [[s, cubre] as const] : [];
-    }));
+    const pedidos = await this.interesesPedidos(intereses);
 
     // Cada referencia recordada se resuelve a la identidad vigente del lugar; la que ya no existe se compara tal cual.
     const recordadas = [...new Set([...experiencias.flatMap((e) => e.actividades.map((a) => a.ref)), ...memoria.anclas])];
@@ -116,5 +132,41 @@ export class PlanServicio {
         anclas: [...new Set([...memoria.anclas, ...tanda.planes.map((x) => x.ancla)])],
       },
     };
+  }
+
+  /** Hasta tres reemplazos válidos para una parada. No recibe ni devuelve la memoria: consultar no consume novedad. */
+  async alternativas(peticion: PeticionAlternativas, ahora: Date): Promise<ConsultaAlternativas> {
+    const { plan, inicio, ranura, intereses = [], semilla = "" } = peticion;
+    // Se evalúa a la hora del plan, también en «hoy, desde ahora»: reevaluar con el momento actual es otra operación.
+    const contexto = crearContexto({ ...peticion, cuando: { modo: "indicada", ...inicio } }, ahora, this.referencias);
+    if (!cubierto(contexto.origen)) return { tipo: "fuera_de_cobertura" };
+
+    const plantilla = PLANTILLAS.find((x) => x.id === plan.plantilla);
+    const suRanura = plantilla?.ranuras.find((r) => r.id === ranura);
+    if (!plantilla || !suRanura || !plan.actividades.some((a) => a.ranura === ranura)) return { tipo: "plan_no_disponible" };
+    const vigentes = await this.repositorio.cargarPorRef(plan.actividades.map((a) => a.ref));
+    if (plan.actividades.some((a) => !vigentes.has(a.ref))) return { tipo: "plan_no_disponible" };
+
+    const lugares = await this.repositorio.cargarCandidatos({
+      subcategorias: suRanura.subcategorias, contextuales: suRanura.contextuales ?? [], ...zonaDe(contexto.origen),
+    });
+    return {
+      tipo: "alternativas",
+      ...buscarAlternativas({
+        plantilla, ranura, lugares, contexto, semilla,
+        actividades: plan.actividades.map((a) => ({ ranura: a.ranura, lugar: vigentes.get(a.ref)! })),
+        actividadesDe: await this.repositorio.cargarActividades(),
+        intereses: await this.interesesPedidos(intereses),
+      }),
+    };
+  }
+
+  /** Subcategoría → intereses pedidos que cubre. */
+  private async interesesPedidos(intereses: string[]) {
+    const porSubcategoria = intereses.length ? await this.repositorio.cargarIntereses() : new Map<string, string[]>();
+    return new Map([...porSubcategoria].flatMap(([s, suyos]) => {
+      const cubre = suyos.filter((i) => intereses.includes(i));
+      return cubre.length ? [[s, cubre] as const] : [];
+    }));
   }
 }
