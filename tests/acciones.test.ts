@@ -389,6 +389,121 @@ describe.skipIf(!url)("Actions sobre el servidor compilado", () => {
     expect(registro).not.toMatch(/select|22\.2|97\.8|nadie/i);
   }, 30_000);
 
+  const SATURADO = "Hay muchas solicitudes en este momento. Intenta de nuevo en unos segundos.";
+
+  /**
+   * Bloquea en la base de pruebas la tabla de intereses: una solicitud que los pida queda a medio cargar, con su cupo
+   * ocupado. Devuelve cómo soltarla; PostgreSQL la suelta solo si la prueba se cuelga.
+   */
+  async function bloquearIntereses() {
+    const reservada = await escritura.$client.reserve();
+    let suelta = false;
+    const soltar = async () => {
+      if (suelta) return;
+      suelta = true;
+      try {
+        await reservada.unsafe("rollback");
+      } finally {
+        reservada.release();
+      }
+    };
+    try {
+      await reservada.unsafe("begin");
+      await reservada.unsafe("set local idle_in_transaction_session_timeout = '15s'");
+      await reservada.unsafe("lock table category_interests in access exclusive mode");
+    } catch (e) {
+      await soltar();
+      throw e;
+    }
+    return soltar;
+  }
+  async function esperandoBloqueo(cuantas: number) {
+    for (let intento = 0; intento < 150; intento++) {
+      const [fila] = await escritura.$client.unsafe("select count(*)::int as n from pg_locks where relation = 'category_interests'::regclass and not granted");
+      if (fila.n === cuantas) return;
+      await Bun.sleep(20);
+    }
+    throw new Error("las solicitudes no llegaron a esperar el bloqueo: " + cuantas);
+  }
+  const cuatro = <T>(pedir: () => Promise<T>) => Array.from({ length: 4 }, pedir);
+
+  test("saturación por Action: 4 de generar y 8 de alternativas, independientes, y el servicio se recupera", async () => {
+    const propio = await arrancar(url!);
+    const conInteres = () => llamar(propio, peticion({ intereses: ["comer"] }));
+    const alternativaConInteres = () => pedirAlternativas(propio, consulta({ intereses: ["comer"] }));
+    let soltar = await bloquearIntereses();
+    try {
+      const enVuelo = cuatro(conInteres);
+      await esperandoBloqueo(4);
+      const quinta = await conInteres();
+      expect(quinta.estado).toBe(503);
+      expect(quinta.fallo).toMatchObject({ code: "SERVICE_UNAVAILABLE", message: SATURADO });
+      expect(quinta.texto).not.toMatch(/planes|memoria|semilla|select|category/i); // ni resultado parcial ni detalles
+      expect((await pedirAlternativas(propio, consulta())).estado).toBe(200);
+      expect((await pedirPuntos(propio)).estado).toBe(200);
+      await soltar();
+      for (const r of await Promise.all(enVuelo)) expect(r.datos).toMatchObject({ tipo: "tanda" });
+      expect((await conInteres()).datos).toMatchObject({ tipo: "tanda" });
+
+      // Dos rondas: si la primera no liberara sus ocho cupos, la segunda no entraría.
+      for (let ronda = 0; ronda < 2; ronda++) {
+        soltar = await bloquearIntereses();
+        const otras = Array.from({ length: 8 }, alternativaConInteres);
+        // El pool es de 5: cinco esperan el bloqueo y las otras tres, ya admitidas, una conexión.
+        await esperandoBloqueo(5);
+        await Bun.sleep(200);
+        const novena = await alternativaConInteres();
+        expect(novena.estado).toBe(503);
+        expect(novena.fallo).toMatchObject({ code: "SERVICE_UNAVAILABLE", message: SATURADO });
+        // Con alternativas llena, generar entra: espera conexión en vez de rechazarse.
+        const generacion = llamar(propio, peticion());
+        await Bun.sleep(100);
+        await soltar();
+        expect((await generacion).estado).toBe(200);
+        for (const r of await Promise.all(otras)) expect(r.datos).toMatchObject({ tipo: "alternativas" });
+      }
+    } finally {
+      await soltar();
+    }
+    propio.proceso.kill();
+    const registro = await propio.salida;
+    expect(registro).toContain("generar: saturado");
+    expect(registro).toContain("alternativas: saturado");
+    expect(registro).not.toMatch(/select|comer|038/i);
+  }, 30_000);
+
+  test("un cliente que se va conserva su cupo mientras su consulta sigue, y lo libera al terminar", async () => {
+    const propio = await arrancar(url!);
+    const conInteres = () => llamar(propio, peticion({ intereses: ["comer"] }));
+    let soltar = await bloquearIntereses();
+    try {
+      const control = new AbortController();
+      const abandonada = fetch(propio.base + "/_actions/generar", {
+        method: "POST", signal: control.signal, headers: { "content-type": "application/json", origin: propio.base },
+        body: JSON.stringify(peticion({ intereses: ["comer"] })),
+      }).then((r) => String(r.status), (e: Error) => e.name);
+      await esperandoBloqueo(1);
+      control.abort();
+      expect(await abandonada).toBe("AbortError");
+      await Bun.sleep(200);
+      const otras = Array.from({ length: 3 }, conInteres);
+      await esperandoBloqueo(4);
+      expect((await conInteres()).estado).toBe(503);
+      await soltar();
+      for (const r of await Promise.all(otras)) expect(r.estado).toBe(200);
+
+      soltar = await bloquearIntereses();
+      const despues = cuatro(conInteres);
+      await esperandoBloqueo(4); // las cuatro entran: la abandonada ya liberó el suyo
+      await soltar();
+      for (const r of await Promise.all(despues)) expect(r.estado).toBe(200);
+    } finally {
+      await soltar();
+    }
+    propio.proceso.kill();
+    expect(await propio.salida).toContain("generar: desconectado");
+  }, 30_000);
+
   test("un cuerpo de más de 64 KB se rechaza sin llegar al contrato", async () => {
     const r = await llamar(conBase, peticion({ relleno: "x".repeat(70_000) }));
     expect(r.estado).toBe(413);

@@ -88,6 +88,8 @@ export class PlanServicio {
   constructor(
     private readonly repositorio: Pick<CatalogoRepositorio, "cargarActividades" | "cargarCandidatos" | "cargarIntereses" | "cargarPorRef">,
     private readonly referencias = referenciasUsables("produccion"),
+    /** Se llama justo antes del motor; si lanza, no se ejecuta (plazo de carga). */
+    private readonly antesDelMotor: () => void = () => {},
   ) {}
 
   /** `ahora` es el reloj del servidor. Un fallo del repositorio se propaga: no es una tanda sin resultados. */
@@ -134,6 +136,7 @@ export class PlanServicio {
     const resolver = (ref: string) => vigentes.get(ref) ?? { ref, subcategoria: null };
 
     const cuantos = Math.min(cupo, topes.planesPorTanda);
+    this.antesDelMotor();
     const tanda = generarTanda({
       plantillas: PLANTILLAS, lugares, contexto, intereses: pedidos,
       semilla: generacion ? `${semilla}#${generacion}` : semilla,
@@ -187,13 +190,12 @@ export class PlanServicio {
     const lugares = await this.repositorio.cargarCandidatos({
       subcategorias: suRanura.subcategorias, contextuales: suRanura.contextuales ?? [], ...zonaDe(contexto.origen),
     });
+    const actividadesDe = await this.repositorio.cargarActividades();
+    const pedidos = await this.interesesPedidos(intereses);
+    this.antesDelMotor();
     return {
       tipo: "alternativas",
-      ...buscarAlternativas({
-        plantilla, ranura, lugares, contexto, semilla, actividades,
-        actividadesDe: await this.repositorio.cargarActividades(),
-        intereses: await this.interesesPedidos(intereses),
-      }),
+      ...buscarAlternativas({ plantilla, ranura, lugares, contexto, semilla, actividades, actividadesDe, intereses: pedidos }),
     };
   }
 

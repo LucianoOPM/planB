@@ -42,6 +42,7 @@ Aplicación (desde la raíz):
 - `bun run start` — sirve lo compilado en modo producción (`NODE_ENV=production`); `src/config/arranque.ts` (`--preload`) impide arrancar sin `DATABASE_URL` o las variables `PGHOST`, `PGUSER`, `PGPASSWORD` y `PGDATABASE`, o si PostgreSQL no responde a `select 1`.
 - `bun scripts/db/medir.ts` — mide, sin escribir, las consultas de la aplicación, el evaluador y la cobertura sobre el catálogo importado.
 - `bun scripts/db/medir-generacion.ts [matriz|noche|variedad]` — mide, sin escribir, la generación con el catálogo real y compara los topes actuales con topes 10 veces mayores; sin argumento ejecuta todo y tarda varios minutos.
+- `bun scripts/db/medir-carga.ts [una|rafagas|sondas|presion|puntos]` — tras `bun run build`, mide por HTTP solicitudes simultáneas a las Actions contra el servidor compilado y el catálogo real, en sesiones de solo lectura; sin argumento ejecuta todo (unos 4 min). Escenarios y requisitos en la cabecera del script.
 - `docker compose up -d --build --wait app` — imagen y servicio de la aplicación junto a PostgreSQL, en el puerto 4321.
 
 Base de datos (desde la raíz, en PowerShell o Git Bash; requiere Docker y un `.env` copiado de `.env.example`, por ejemplo `Copy-Item .env.example .env` y cambiar la contraseña). Bun carga `.env` automáticamente:
