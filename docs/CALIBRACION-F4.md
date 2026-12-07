@@ -6,9 +6,9 @@ Informe del 2026-12-06. Mediciones de solo lectura con el catálogo real, en el 
 
 | Tema | Estado |
 |---|---|
-| Opcionales | **[C]** implementada |
+| Opcionales | **[C]** implementada; 500 m y 50 % como valores iniciales |
 | Orden nocturno | **[C]** implementada, en salidas de 19:00 a 06:00 |
-| Topes | **[P]** conservar todos |
+| Topes | **[C]** aprobados |
 | Alternativas: orden de recorte | **[P]** conservar; revisarlo en F7 |
 | Ambos catálogos en una tanda | **[P]** conservar (sin mezclar dentro de un plan), pendiente de la revisión legal |
 | Sesgo con intereses activos | **[P]** sin cambio por ahora |
@@ -61,7 +61,7 @@ Todos los planes devueltos fueron válidos. A las 03:00, antes de la regla de op
 - **23:30:** nada.
 - **03:00:** 2 escenarios ganan un plan de Noche fuera (p. ej. «Bar Las Torres»), por `evaluaciones`. Las 36 vacías siguen vacías por franja poco razonable.
 
-**[P] Conservar** `candidatosPorRanura` 20, `candidatosPorOpcional` 5, `evaluaciones` 2,000 y `evaluacionesPorTurno` 200. Ampliar diez veces multiplica por siete el p95 de las 03:00 para ganar dos planes. Los topes de producto (3 planes, 3 alternativas, memoria de 60 o 20 generaciones) no se compararon.
+**[C] Topes aprobados (2026-12-06):** `candidatosPorRanura` 20, `candidatosPorOpcional` 5, `evaluaciones` 2,000 y `evaluacionesPorTurno` 200; y los de producto, 3 planes por tanda, 3 alternativas y memoria de 60 experiencias o 20 generaciones. Ampliar diez veces los de búsqueda multiplica por siete el p95 de las 03:00 para ganar dos planes; los de producto no se compararon. Tiempos medidos en el equipo de desarrollo, no en producción.
 
 ## 3. Variedad: Sorpréndeme frente a intereses
 
@@ -80,7 +80,7 @@ Cinco tandas seguidas, $1,000, 12:00, 20 semillas por municipio.
 
 ## 4. Opcionales **[C]**
 
-Una opcional entra si añade un interés pedido que lo ya elegido no cubre. Si no, solo si está a 500 m o menos de las paradas que tiene junto y un sorteo reproducible amplía esa experiencia (50 % inicial, en `PARAMETROS.opcionales`). El sorteo depende de la semilla, las obligatorias y la ranura, no del candidato: por candidato, con cinco cafés entraría casi siempre alguno.
+Una opcional entra si añade un interés pedido que lo ya elegido no cubre. Si no, solo si está a 500 m o menos de las paradas que tiene junto y un sorteo reproducible amplía esa experiencia (en `PARAMETROS.opcionales`). Los 500 m y el 50 % son **valores iniciales [C]**: no se compararon con otros. El sorteo depende de la semilla, las obligatorias y la ranura, no del candidato: por candidato, con cinco cafés entraría casi siempre alguno.
 
 **Paradas por plan** (antes → ahora):
 
