@@ -177,13 +177,15 @@ export function generarTanda({ plantillas, lugares, contexto, afines, semilla }:
 
   /**
    * Orden entre planes ya válidos, con lo que devuelve `evaluar`: compacidad (banda del tramo más largo entre actividades,
-   * para que unos metros no cuenten), certeza (costos y horarios desconocidos) y actividades fuera de la franja preferente.
+   * para que unos metros no cuenten), certeza (proporción desconocida de sus costos y horarios, uno de cada por actividad,
+   * PRODUCTO §3.4) y actividades fuera de la franja preferente.
    */
   function calidad({ evaluacion: { actividades } }: PlanGenerado): number[] {
+    const desconocidos = actividades.filter((a) => a.costo.estado === "desconocido").length
+      + actividades.filter((a) => a.tiempo!.horario === "desconocido").length;
     return [
       bandaDe(Math.max(0, ...actividades.slice(1).map((a) => a.distanciaM!)) / 1000),
-      actividades.filter((a) => a.costo.estado === "desconocido").length
-        + actividades.filter((a) => a.tiempo!.horario === "desconocido").length,
+      desconocidos / (2 * actividades.length),
       actividades.filter((a) => a.tiempo!.franja !== "preferente").length,
     ];
   }

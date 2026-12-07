@@ -237,6 +237,19 @@ describe("orden", () => {
     }
   });
 
+  // Una actividad frente a dos, con la misma proporción de datos desconocidos: empatan y decide la franja. El bar solo está
+  // en franja admisible; con un conteo de desconocidos iría primero por ser más corto.
+  test.each([
+    ["todo desconocido", {}],
+    ["la mitad conocida", { precios: [precio()] }],
+  ])("itinerarios de distinta longitud con %s empatan en certeza", (_, datos) => {
+    const lugares = [lugar("bar", datos), lugar("museo", datos), lugar("cafeteria_neveria", datos)];
+    for (const semilla of ["a", "b", "c", "d", "e", "f"]) {
+      const t = tanda(lugares, { solo: ["noche_fuera", "visita_cultural"], semilla });
+      expect(t.planes.map((p) => [p.plantilla, p.actividades.length])).toEqual([["visita_cultural", 2], ["noche_fuera", 1]]);
+    }
+  });
+
   test("la certeza pesa más que la franja preferente", () => {
     for (const semilla of ["a", "b", "c", "d", "e", "f"]) {
       const t = tanda([lugar("bar", { precios: [precio()] }), lugar("parque")], { semilla });
