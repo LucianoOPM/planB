@@ -3,7 +3,7 @@
 import { PARAMETROS, type Parametros } from "@config/parametros";
 import type { Plantilla } from "@config/plantillas";
 import { costoDe } from "./economia";
-import { evaluar } from "./evaluar";
+import { evaluar, franjaDe } from "./evaluar";
 import type { Codigo, Contexto, Evaluacion, Experiencia } from "./experiencia";
 import { haversineKm } from "./geografia";
 import type { Lugar } from "./lugar";
@@ -153,6 +153,22 @@ export function generarTanda(
       return { plantilla: plantilla.id, ancla, inicio: c.inicio, actividades, evaluacion };
     }
 
+    /**
+     * Una opcional entra si cubre un interés que lo ya elegido no cubre; si no, solo junto a sus paradas vecinas y cuando el
+     * sorteo amplía esta experiencia (uno por obligatorias y ranura, no por candidato).
+     */
+    function conValor(r: Ranura, elegidos: Elegido[]): (l: Lugar) => boolean {
+      const deRanura = (id: string) => elegidos.find((e) => e.ranura === id)?.lugar;
+      const cubiertos = new Set(elegidos.flatMap((e) => intereses.get(e.lugar.subcategoria ?? "") ?? []));
+      const itinerario = plantilla.ranuras.flatMap((x) => (x.id === r.id ? [null] : deRanura(x.id) ?? []));
+      const i = itinerario.indexOf(null);
+      const vecinas = [itinerario[i - 1], itinerario[i + 1]].flatMap((v) => (v ? [punto(v)] : []));
+      const obligatorias = plantilla.ranuras.filter((x) => x.obligatoria).map((x) => deRanura(x.id)!.ref);
+      const amplia = azar(...obligatorias, "opcional", plantilla.id, r.id) / 2 ** 32 < p.opcionales.probabilidad;
+      return (l) => !!intereses.get(l.subcategoria ?? "")?.some((x) => !cubiertos.has(x))
+        || (amplia && vecinas.every((v) => haversineKm(v, punto(l)) <= p.opcionales.cercaKm));
+    }
+
     function* extender(ranuras: Ranura[], elegidos: Elegido[]): Generator<Elegido[]> {
       const [r, ...otras] = ranuras;
       if (!r) {
@@ -162,8 +178,9 @@ export function generarTanda(
       const primero = elegidos[0]!.lugar;
       const delCatalogo = propios.get(r.id)!.filter((l) => p.mezclarCatalogos || l.catalogo === primero.catalogo);
       const tope = r.obligatoria ? topes.candidatosPorRanura : topes.candidatosPorOpcional;
-      topeDeCandidatos ||= delCatalogo.length > tope;
-      for (const lugar of ordenar(delCatalogo, r.id, punto(primero), novedad(r)).slice(0, tope)) {
+      const admitidos = r.obligatoria ? delCatalogo : delCatalogo.filter(conValor(r, elegidos));
+      topeDeCandidatos ||= admitidos.length > tope;
+      for (const lugar of ordenar(admitidos, r.id, punto(primero), novedad(r)).slice(0, tope)) {
         yield* extender(otras, [...elegidos, { ranura: r.id, lugar }]);
       }
     }
@@ -308,6 +325,17 @@ export function generarTanda(
     }
   }
   elegir(aplazados);
+  // En una salida nocturna, con la tanda ya elegida, cede el primer lugar quien tenga una parada a deshora (a su hora de
+  // llegada) y sin horario publicado. El orden es estable: dentro de cada grupo, y si todos están así, queda como estaba.
+  // En `propuesta` no hay hora de salida: cada plantilla pone la suya y el minuto del contexto es un relleno.
+  const { minuto } = contexto.inicio;
+  if (contexto.modo !== "propuesta" && (minuto >= p.ordenNocturno.desde || minuto < p.ordenNocturno.hasta)) {
+    const aDeshora = ({ actividades, evaluacion }: PlanGenerado) => actividades.some(({ lugar }, i) => {
+      const { horario, llegadaMin } = evaluacion.actividades[i]!.tiempo!;
+      return horario === "desconocido" && franjaDe(lugar, llegadaMin, p) !== "preferente";
+    });
+    planes.sort((a, b) => Number(aDeshora(a)) - Number(aDeshora(b)));
+  }
 
   return {
     planes,

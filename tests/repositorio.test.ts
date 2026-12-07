@@ -148,7 +148,7 @@ describe.skipIf(!url)("PostgreSQL: lectura del catálogo (base de pruebas)", () 
     const respuesta = await new PlanServicio(repositorio).generar({
       presupuesto: { pesos: 1000, modalidad: "total" }, personas: 2, menores: null,
       cuando: { modo: "indicada", fecha: "2026-12-06", minuto: 720 },
-      origen: { tipo: "municipio", codigo: "038" }, maxMinutos: null, caminando: false, intereses: ["arte_cultura"], semilla: "s",
+      origen: { tipo: "municipio", codigo: "038" }, maxMinutos: null, caminando: false, intereses: ["arte_cultura", "comer"], semilla: "s",
     }, new Date("2026-12-06T15:00:00Z"));
     if (respuesta.tipo !== "tanda") throw new Error(respuesta.tipo);
     expect(respuesta.planes).toHaveLength(3);

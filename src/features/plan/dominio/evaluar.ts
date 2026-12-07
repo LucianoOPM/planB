@@ -14,7 +14,7 @@ type Marcar = (codigo: Codigo, donde?: Pick<Hallazgo, "actividad" | "tramo" | "r
 
 const CONSUMOS = ["comida", "cafe_postres"];
 
-function franjaDe(lugar: Lugar, minuto: number, p: Parametros): NivelFranja {
+export function franjaDe(lugar: Lugar, minuto: number, p: Parametros): NivelFranja {
   const m = minuto % 1440;
   const { manana, tarde, noche } = p.franjas;
   const franja = m < manana ? "madrugada" : m < tarde ? "manana" : m < noche ? "tarde" : "noche";

@@ -62,6 +62,10 @@ export const PARAMETROS = {
   orientadasAAdultos: ["bar", "antro"],
   /** Política provisional hasta la revisión legal de los catálogos (PRODUCTO §3.4). */
   mezclarCatalogos: false,
+  /** Una opcional que no añade un interés entra solo a esta distancia o menos y en esta proporción de las experiencias. */
+  opcionales: { cercaKm: 0.5, probabilidad: 0.5 },
+  /** Salidas en las que el orden nocturno actúa: desde `desde` hasta antes de `hasta`. */
+  ordenNocturno: { desde: 19 * 60, hasta: 6 * 60 },
   /** Topes de la búsqueda (ROADMAP F4). */
   topes: {
     planesPorTanda: 3,

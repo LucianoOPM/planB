@@ -30,7 +30,7 @@ function preparar(...lugares: Lugar[]) {
       const suyo = lugares.find((l) => l.ref === (OTROS_REGISTROS.get(ref) ?? ref));
       return suyo ? [[ref, suyo] as const] : [];
     })),
-    cargarIntereses: async () => (consultas.intereses++, new Map([["museo", ["arte_cultura"]], ["restaurante", ["comer"]]])),
+    cargarIntereses: async () => (consultas.intereses++, new Map([["museo", ["arte_cultura"]], ["restaurante", ["comer"]], ["cafeteria_neveria", ["comer"]]])),
   });
   return { servicio, pedidos, consultas };
 }
@@ -170,7 +170,8 @@ describe("generar más", () => {
       experiencias: [{ plantilla: "visita_cultural", actividades: [{ ranura: "cafe", ref: "overture:cafe" }, { ranura: "exposicion", ref: museo.ref }] }],
       anclas: [museo.ref],
     });
-    const t = await tanda([museo, cafe], { memoria: previa });
+    // Con interés en comer, el café siempre acompaña al museo: sin deduplicar, volvería la pareja.
+    const t = await tanda([museo, cafe], { memoria: previa, intereses: ["comer"] });
     expect(conjuntos(t)).toEqual([cafe.ref]);
     // La referencia recibida se conserva tal cual.
     expect(t.memoria.experiencias[0]).toEqual(previa.experiencias[0]!);
@@ -192,7 +193,8 @@ describe("generar más", () => {
 
   test("limite_de_busqueda: un tope dejó candidatos sin probar", async () => {
     const cerrados = Array.from({ length: 6 }, () => lugar("cafeteria_neveria", { horarios: [horario(semana({ 6: [] }))] }));
-    expect((await tanda([lugar("museo"), ...cerrados])).motivo).toBe("limite_de_busqueda");
+    // Los cafés cubren el interés: todos se prueban como opcional, sin depender del sorteo.
+    expect((await tanda([lugar("museo"), ...cerrados], { intereses: ["comer"] })).motivo).toBe("limite_de_busqueda");
   });
 
   test.each([
