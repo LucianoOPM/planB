@@ -279,3 +279,27 @@ describe("alternativas", () => {
     expect(pedidos).toHaveLength(0);
   });
 });
+
+describe("fallo del repositorio frente a catálogo sin candidatos (AC-11)", () => {
+  const memoria: Memoria = {
+    semilla: "s", generacion: 1, anclas: [], experiencias: [{ plantilla: "salir_a_comer", actividades: [{ ranura: "comida", ref: "denue:x" }] }],
+  };
+  const fallo = async () => { throw new Error("base caída"); };
+
+  test.each(["cargarCandidatos", "cargarIntereses", "cargarPorRef"] as const)("si falla %s, generar propaga el error", async (metodo) => {
+    const servicio = new PlanServicio({
+      cargarActividades: async () => new Map(),
+      cargarCandidatos: async () => [],
+      cargarIntereses: async () => new Map(),
+      cargarPorRef: async () => new Map(),
+      [metodo]: fallo,
+    });
+    await expect(servicio.generar(peticion({ intereses: ["comer"], memoria }), AHORA)).rejects.toThrow("base caída");
+  });
+
+  test("una consulta que responde sin candidatos da una tanda vacía, no un error", async () => {
+    const { servicio, pedidos } = preparar();
+    expect(await servicio.generar(peticion(), AHORA)).toMatchObject({ tipo: "tanda", planes: [], motivo: "agotado" });
+    expect(pedidos).toHaveLength(1);
+  });
+});

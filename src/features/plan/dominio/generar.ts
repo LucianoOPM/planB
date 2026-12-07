@@ -59,7 +59,7 @@ export function admite(r: Ranura, l: Lugar): boolean {
   return !!subcategorias?.includes(l.subcategoria ?? "") && r.catalogos?.includes(l.catalogo) !== false;
 }
 
-function fnv1a(texto: string): number {
+export function fnv1a(texto: string): number {
   let h = 0x811c9dc5;
   for (let i = 0; i < texto.length; i++) h = Math.imul(h ^ texto.charCodeAt(i), 0x01000193) >>> 0;
   return h;

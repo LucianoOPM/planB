@@ -1,15 +1,23 @@
 // Medición de solo lectura de la generación con el catálogo real (ROADMAP F4): la matriz de 45 escenarios desde seis
 // orígenes y las salidas nocturnas, con los topes actuales y con los de búsqueda multiplicados por 10. No son aserciones.
-// Uso: bun scripts/db/medir-generacion.ts [matriz|noche|variedad]   (sin argumento, todo; tarda varios minutos)
+// Uso: bun scripts/db/medir-generacion.ts [candidatos|matriz|noche|variedad]   (sin argumento, todo; tarda varios minutos)
 import { PARAMETROS } from "@config/parametros";
 import { PLANTILLAS } from "@config/plantillas";
+import { referenciasUsables } from "@config/referencias-economicas";
 import { crearDbLectura } from "@db/lectura";
-import type { PlanGenerado } from "@plan/dominio/generar";
+import { crearContexto } from "@plan/dominio/experiencia";
+import { admite, puedeEntrar, type PlanGenerado } from "@plan/dominio/generar";
+import type { Lugar } from "@plan/dominio/lugar";
 import { CatalogoRepositorio } from "@plan/repositorio";
 import { PlanServicio, type Memoria, type PeticionPlanes } from "@plan/servicio";
 
 const db = crearDbLectura();
-const servicio = new PlanServicio(new CatalogoRepositorio(db));
+const repositorio = new CatalogoRepositorio(db);
+// Lo que cargó la última generación, tal como lo pidió el servicio.
+let cargados: Lugar[] = [];
+const cargar = repositorio.cargarCandidatos.bind(repositorio);
+repositorio.cargarCandidatos = async (filtro) => (cargados = await cargar(filtro));
+const servicio = new PlanServicio(repositorio);
 const AHORA = new Date("2026-12-06T18:00:00Z");
 const FECHA = "2026-12-12"; // sábado
 const SEMILLAS = ["a", "b", "c"];
@@ -126,6 +134,41 @@ async function comparar(nombre: string, escenarios: Escenario[]) {
 
 const parte = process.argv[2];
 await generar(escenario(ORIGENES[0]!, 720, 1000, 2, null, "a", []).peticion); // conexión y compilación calientes
+
+if (!parte || parte === "candidatos") {
+  // La hora, la semilla y los intereses no cambian la carga ni el filtro: bastan origen, presupuesto, personas y tiempo.
+  const PRESUPUESTOS = [0, 200, 500, 1000, 2000];
+  console.log("\n### Candidatos: cargados por el repositorio y elegibles tras el filtro previo (45 escenarios por origen)");
+  const ranuras = Map.groupBy(PLANTILLAS.flatMap((p) => p.ranuras.map((r) => ({ nombre: `${p.id}.${r.id}`, r }))),
+    ({ r }) => [...r.subcategorias, ...(r.contextuales ?? [])].join());
+  for (const origen of ORIGENES) {
+    const medidos: { pesos: number; elegibles: Lugar[] }[] = [];
+    for (const pesos of PRESUPUESTOS) {
+      for (const personas of [1, 2, 4]) {
+        for (const max of [120, 300, null]) {
+          const { peticion } = escenario(origen, 720, pesos, personas, max, "a", []);
+          await generar(peticion);
+          const cuando = { modo: "indicada" as const, fecha: FECHA, minuto: 720 };
+          const contexto = crearContexto({ ...peticion, cuando }, AHORA, referenciasUsables("produccion"));
+          medidos.push({ pesos, elegibles: cargados.filter((l) => puedeEntrar(l, contexto, PARAMETROS)) });
+        }
+      }
+    }
+    const rango = (cuales: typeof medidos, cuenta: (l: Lugar[]) => number) => {
+      const v = cuales.map((m) => cuenta(m.elegibles));
+      const [min, max] = [Math.min(...v), Math.max(...v)];
+      return min === max ? `${min}` : `${min}–${max}`;
+    };
+    const gratis = medidos.filter((m) => m.pesos === 0);
+    const conDinero = medidos.filter((m) => m.pesos > 0);
+    console.log(`  ${origen[0]}: cargados ${cargados.length} · elegibles con $0 ${rango(gratis, (l) => l.length)} · con $200 o más ${rango(conDinero, (l) => l.length)}`);
+    for (const [, suyas] of ranuras) {
+      const { r } = suyas[0]!;
+      const de = (l: Lugar[]) => l.filter((x) => admite(r, x)).length;
+      console.log(`    ${suyas.map((x) => x.nombre).join(", ")}: ${de(cargados)} → ${rango(gratis, de)} / ${rango(conDinero, de)}`);
+    }
+  }
+}
 
 if (!parte || parte === "matriz") {
   for (const [modo, intereses] of [["Sorpréndeme", []], [`intereses ${TRES_INTERESES.join(", ")}`, TRES_INTERESES]] as const) {

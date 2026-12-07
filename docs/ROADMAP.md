@@ -17,7 +17,7 @@ Este documento es la fuente de verdad del **estado**, las **fases de implementac
 | Implementación del enriquecimiento, fase 2: protección de identificadores y asociaciones | **Cerrada y aprobada** (2026-12-05). Catálogo corregido de la fase 1 importado en la base de desarrollo |
 | Implementación del enriquecimiento, fases 3 a 5 y 7: almacenamiento, normalización e importación manual de horarios y precios | **Cerradas técnicamente** (2026-12-05); sin cobertura ampliada, sin eventos, sin referencias económicas validadas y sin tarea programada. Resultados en [VIABILIDAD.md §14](VIABILIDAD.md#14-fases-3-a-5-almacenamiento-normalización-e-importación-del-enriquecimiento-2026-12-05); pendientes en [§0.3](#03-pendientes-del-enriquecimiento) |
 | Planificación funcional, técnica y visual del MVP | **Aprobada y consolidada en la documentación** (2026-12-06): [PROYECTO.md](../PROYECTO.md), [PRODUCTO.md](PRODUCTO.md), [ARQUITECTURA.md](ARQUITECTURA.md) y [DESIGN.md](DESIGN.md). La parte de la prueba técnica de compatibilidad (desechable, ya eliminada) está registrada en [ARQUITECTURA §2.2](ARQUITECTURA.md#22-runtime-dependencias-y-despliegue-c) |
-| Implementación del MVP | **En curso.** [F1](#f1-fundaciones-de-la-aplicación), [F2](#f2-cobertura-geográfica-y-acceso-a-datos) y [F3](#f3-motor-evaluación) implementadas y verificadas (2026-12-06). [F4](#f4-motor-generación) en curso: genera tandas, «Generar más» con memoria y alternativas por parada, con la [calibración](CALIBRACION-F4.md) medida; topes aprobados; pendientes la revisión del segundo PR y tres comprobaciones de F4. No existen Actions ni interfaz del planificador |
+| Implementación del MVP | **En curso.** [F1](#f1-fundaciones-de-la-aplicación), [F2](#f2-cobertura-geográfica-y-acceso-a-datos) y [F3](#f3-motor-evaluación) implementadas y verificadas (2026-12-06). [F4](#f4-motor-generación) en curso: genera tandas, «Generar más» con memoria y alternativas por parada, con la [calibración](CALIBRACION-F4.md) medida; topes aprobados; pendientes la revisión del segundo PR y decidir el criterio de reutilización del evaluador. No existen Actions ni interfaz del planificador |
 
 Las fases del enriquecimiento ([§0.2](#02-plan-de-implementación-del-enriquecimiento)) están aprobadas como planificación y se ejecutan una a una, con aprobación entre fases; **no se retoman** mientras no exista una necesidad concreta del MVP. La base de datos queda lista para comenzar el desarrollo funcional (los pendientes de [§0.3](#03-pendientes-del-enriquecimiento) no lo bloquean). Criterios: [PROYECTO.md §6.2, §6.3, §6.5 y §7](../PROYECTO.md#62-precios); frecuencias: [PROYECTO.md §7.2](../PROYECTO.md#72-actualización).
 
@@ -175,11 +175,11 @@ Principios que aplican a todas las fases:
 - **Entregables:** dominio del plan completo; script de medición; propuesta de calibración de parámetros y de topes de candidatos, reintentos y combinaciones (para aprobación).
 - **Pruebas:** puras para AC-09, AC-11 (el motor funciona sin IA, rutas ni mapa), AC-17 a AC-19, AC-24, AC-25, AC-28 y AC-29; colisiones de desempate; reproducibilidad sin depender del orden de iteración; agotamiento frente a presupuesto de trabajo; validación final tras una comprobación parcial; integración con `hangout_test`; medición real con el catálogo (tiempos, candidatos y concentración gastronómica), sin cifras asumidas.
 - **Criterios de aceptación:**
-  - [ ] Los criterios anteriores pasan.
+  - [x] Los criterios anteriores pasan.
   - [ ] La generación **reutiliza el evaluador de F3**: toda experiencia generada, reemplazada o alternativa se valida con `evaluar`, sin reglas duplicadas; las pruebas comprueban que una experiencia inválida según F3 nunca se admite.
-  - [ ] Los escenarios producen experiencias válidas o explican, con causas fundamentadas, por qué no.
-  - [ ] Los topes y el tiempo de generación están **medidos y documentados** y aprobados por el usuario.
-  - [ ] Una solicitud normal no produce planes casi siempre de comida con intereses variados ni con «Sorpréndeme» (comprobado con el catálogo real; la proporción se mide como indicador, sin cuota).
+  - [x] Los escenarios producen experiencias válidas o explican, con causas fundamentadas, por qué no.
+  - [x] Los topes y el tiempo de generación están **medidos y documentados** y aprobados por el usuario.
+  - [x] Una solicitud normal no produce planes casi siempre de comida con intereses variados ni con «Sorpréndeme» (comprobado con el catálogo real; la proporción se mide como indicador, sin cuota).
 - **No implementar todavía:** persistencia de cualquier tipo, Actions, interfaz, reemplazo y regeneración (F7), IA, rutas, eventos, workers o colas.
 - **Entrega:** dos PR, revisados y fusionados por el usuario.
 - **Avance (2026-12-06):** `PlanServicio.generar` devuelve tandas de hasta tres planes con las nueve plantillas: opcionales, orden por afinidad, proximidad, compacidad, certeza, franja preferente y semilla, topes y los motivos `agotado` y `limite_de_busqueda`. Entonces faltaban memoria, «Generar más», alternativas, la admisión por novedad, la cobertura de intereses entre planes y la calibración.
@@ -192,7 +192,11 @@ Principios que aplican a todas las fases:
 - **Avance (2026-12-06), alternativas por parada:** `PlanServicio.alternativas` devuelve hasta tres reemplazos válidos de una parada, cada uno con el itinerario completo reevaluado a la hora del plan, sin acortar las paradas que se conservan, sin memoria ni escalera de novedad.
   - Calibración medida en [CALIBRACION-F4](CALIBRACION-F4.md): reglas de opcionales y de orden nocturno aprobadas e implementadas y topes aprobados; las demás propuestas, **[P]**.
   - Medido (Tampico, municipio, 12:00): 10 paradas de seis planes, máximo de 92 ms por consulta; todas llenaron las tres con la misma actividad. En Altamira, con un solo cine, se ofrecieron billar y parques de diversiones como otra actividad.
-- **Cotejo de criterios (2026-12-06), pendientes:** prueba de una colisión de desempate FNV-1a (AC-28); prueba de que un fallo del repositorio se propaga como error y no como tanda vacía (AC-11); y recuento medido de candidatos cargados y elegibles por ranura.
+- **Cotejo de criterios (2026-12-06), evidencia:**
+  - AC-28: dos referencias con una colisión FNV-1a real se desempatan por `ref`, en cualquier orden de llegada (`tests/generar.test.ts`).
+  - AC-11: un fallo de cualquiera de las tres consultas de `generar` se propaga como error; una consulta sin candidatos devuelve una tanda vacía (`tests/plan-servicio.test.ts`). El fallo del mapa corresponde a F6.
+  - Candidatos cargados y elegibles por ranura, medidos en [CALIBRACION-F4 §7](CALIBRACION-F4.md#7-candidatos).
+  - Filtro previo: en los límites de presupuesto, radio, tiempo mínimo y municipio no descarta nada que `evaluar` admita; sin divergencias. Sigue repitiendo esas cuatro comparaciones para podar, así que «sin reglas duplicadas» queda por decidir.
 - **Reglas aprobadas para los siguientes pasos [C]:**
   - Con varias opcionales se prueba cada omisión individual antes de quitarlas todas.
   - Una tanda incompleta en la que algún tope dejó combinaciones pendientes devuelve `limite_de_busqueda`, no agotamiento.

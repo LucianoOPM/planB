@@ -20,7 +20,7 @@ Informe del 2026-12-06. Mediciones de solo lectura con el catálogo real, en el 
 - Ejemplos: $1,000, 2 personas, sin tiempo máximo, semillas `d0`… (10 a las 12:00, 40 a las 23:30) desde los 6 orígenes.
 - «×10» multiplica `candidatosPorRanura`, `candidatosPorOpcional`, `evaluaciones` y `evaluacionesPorTurno`. Los tiempos incluyen la carga desde PostgreSQL.
 - Los tres intereses son comer, arte y cultura, y compras.
-- Reproducir: `bun scripts/db/medir-generacion.ts` (matriz, noche y variedad) y `bun research/calibracion/<reglas|alternativas|tope-opcional|decisiones>.ts`.
+- Reproducir: `bun scripts/db/medir-generacion.ts` (candidatos, matriz, noche y variedad) y `bun research/calibracion/<reglas|alternativas|tope-opcional|decisiones>.ts`.
 
 ## 1. Alternativas
 
@@ -161,3 +161,26 @@ La diferencia en apariciones viene de la regla de opcionales: el orden no quita 
 - **A las 18:00** la tanda queda igual que sin la regla. A las 18:59 también, aunque en 57 tandas de Sorpréndeme encabeza un plan cuya llegada ya cae de noche: manda la hora de salida.
 - **A las 23:30** la regla pesa más que el interés: el plan afín deja el primer lugar en 38 tandas con «noche» y en las 120 con «aire libre».
 - **A las 03:00** todos los planes están a deshora y el orden no cambia.
+
+## 7. Candidatos
+
+Lo que carga el repositorio y lo que queda elegible en cada ranura tras el filtro previo (`puedeEntrar`: coordenadas, municipio o radio, duración mínima y presupuesto). Medido el 2026-12-06 con `bun scripts/db/medir-generacion.ts candidatos`: 45 escenarios por origen (5 presupuestos × 1, 2 y 4 personas × 2 h, 5 h y sin límite). La hora, la semilla y los intereses no cambian la carga ni el filtro, así que cubre los escenarios de la matriz y de la noche.
+
+Cada celda es **cargados → elegibles con $0 · elegibles con $200 o más**; un intervalo indica que varía con las personas o el tiempo máximo. Suman los dos catálogos; la restricción de no mezclarlos dentro de un plan se aplica después.
+
+| Ranura | Tampico | Madero | Altamira | Plaza de Armas | Playa Miramar | Centro de Altamira |
+|---|---|---|---|---|---|---|
+| **Total cargado → elegible** | 3,721 → 55 · 3,708–3,721 | 2,052 → 25 · 2,052 | 1,659 → 60 · 1,658–1,659 | 1,438 → 17 · 1,361–1,365 | 234 → 5 · 150 | 862 → 27 · 755–756 |
+| Pasear | 129 → 53 · 129 | 52 → 20 · 52 | 86 → 54 · 86 | 41 → 15 · 39 | 10 → 3 · 7 | 39 → 22 · 33 |
+| Comer | 2,905 → 0 · 2,905 | 1,672 → 0 · 1,672 | 1,344 → 0 · 1,344 | 1,101 → 0 · 1,036 | 188 → 0 · 121 | 682 → 0 · 589 |
+| Café o helado | 366 → 0 · 366 | 198 → 0 · 198 | 143 → 0 · 143 | 142 → 0 · 137 | 12 → 0 · 8 | 91 → 0 · 86 |
+| Exposición | 28 → 0 · 26–28 | 6 → 1 · 6 | 3 → 0 · 3 | 22 → 0 · 21–22 | 0 → 0 · 0 | 2 → 0 · 2 |
+| Diversión | 53 → 0 · 42–53 | 16 → 0 · 16 | 14 → 0 · 13–14 | 31 → 0 · 28–31 | 2 → 0 · 1 | 11 → 0 · 10–11 |
+| Compras | 38 → 0 · 38 | 13 → 0 · 13 | 8 → 0 · 8 | 5 → 0 · 5 | 1 → 0 · 1 | 3 → 0 · 2 |
+| Comer o café (opcional de compras) | 3,271 → 0 · 3,271 | 1,870 → 0 · 1,870 | 1,487 → 0 · 1,487 | 1,243 → 0 · 1,173 | 200 → 0 · 129 | 773 → 0 · 675 |
+| Bar o antro | 189 → 0 · 189 | 89 → 0 · 89 | 54 → 0 · 54 | 88 → 0 · 87 | 15 → 0 · 9 | 29 → 0 · 28 |
+| Patrimonio | 13 → 2 · 13 | 6 → 4 · 6 | 7 → 6 · 7 | 8 → 2 · 8 | 6 → 2 · 3 | 5 → 5 · 5 |
+
+- **Con $0** solo quedan candidatos en pasear, patrimonio y una exposición en Madero: el resto no tiene gratuidad confirmada ni «Sin costo previsto».
+- **Con $200 o más** el filtro casi no descarta en los municipios completos; con radio descarta además lo que la caja de preselección trae fuera de los 3 km.
+- **Ranuras escasas:** exposición, compras y diversión en Playa Miramar (ninguna exposición) y en el centro de Altamira.

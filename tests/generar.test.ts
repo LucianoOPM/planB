@@ -2,10 +2,12 @@
 import { describe, expect, test } from "bun:test";
 import { PARAMETROS } from "@config/parametros";
 import { PLANTILLAS } from "@config/plantillas";
+import { evaluar } from "@plan/dominio/evaluar";
 import type { Contexto } from "@plan/dominio/experiencia";
-import { generarTanda, type Presentada, type Tanda } from "@plan/dominio/generar";
+import { fnv1a, generarTanda, ordenarCandidatos, puedeEntrar, type Presentada, type Tanda } from "@plan/dominio/generar";
+import { haversineKm } from "@plan/dominio/geografia";
 import type { Lugar } from "@plan/dominio/lugar";
-import { DOMINGO, alNorte, contexto, hhmm, horario, lugar, precio, semana, todosLosDias } from "./fixtures-plan";
+import { DOMINGO, alNorte, contexto, experiencia, hhmm, horario, lugar, precio, semana, todosLosDias } from "./fixtures-plan";
 
 type Opciones = {
   /** Ids de plantilla; todas si se omite. */
@@ -598,5 +600,63 @@ describe("la ventana del orden nocturno", () => {
       const t = tanda(lugares, { semilla, solo: ["recorrido_ciudad", "visita_cultural"], afines: ["monumento"], c });
       expect(t.planes.map((p) => p.plantilla)).toEqual(["recorrido_ciudad", "visita_cultural"]);
     }
+  });
+});
+
+describe("colisión en el desempate por semilla (AC-28)", () => {
+  // Dos refs reales cuya clave `semilla|ranura|ref` tiene el mismo FNV-1a de 32 bits (halladas por búsqueda).
+  const a = lugar("restaurante", { ref: "denue:c138420" });
+  const b = lugar("restaurante", { ref: "denue:c97916" });
+  const ordenes = [[a, b], [b, a]];
+
+  test("las claves colisionan de verdad", () => {
+    expect(fnv1a(`s|comida|${a.ref}`)).toBe(fnv1a(`s|comida|${b.ref}`));
+  });
+
+  test.each(ordenes)("decide la ref, sin importar el orden de llegada", (...llegada) => {
+    expect(ordenarCandidatos(llegada, "s", "comida", () => [])).toEqual([a, b]);
+  });
+
+  test.each(ordenes)("y la tanda sale en el mismo orden", (...llegada) => {
+    expect(refs(tanda(llegada, { solo: ["salir_a_comer"] }))).toEqual([[a.ref], [b.ref]]);
+  });
+});
+
+describe("el filtro previo no descarta lo que evaluar admite", () => {
+  const cuesta = (min: number, max = min) => ({ precios: [precio({ minCentavos: min, maxCentavos: max })] });
+  const museo = (o: Partial<Lugar> = {}) => lugar("museo", o);
+  const cafe = (o: Partial<Lugar> = {}) => lugar("cafeteria_neveria", o);
+  const origen = { tipo: "punto" as const, lat: 22.25, lon: -97.86 };
+  const borde = alNorte(2);
+  /** Radio que deja `borde` exactamente en la orilla. */
+  const orilla = haversineKm(origen, borde);
+  const enRadio = (radioKm: number) => ({ origen: { ...origen, radioKm } });
+
+  // [caso, lugares, contexto, ¿válida para evaluar?, qué deja pasar el filtro]. Dos personas: el límite es para el grupo.
+  test.each<[string, Lugar[], Partial<Contexto>, boolean, boolean[]]>([
+    ["presupuesto justo", [museo(cuesta(10_000))], { limiteCentavos: 20_000 }, true, [true]],
+    ["un centavo por persona de más", [museo(cuesta(10_001))], { limiteCentavos: 20_000 }, false, [false]],
+    ["mínimo justo y máximo por encima", [museo(cuesta(10_000, 50_000))], { limiteCentavos: 20_000 }, true, [true]],
+    ["dos paradas que suman el presupuesto", [museo(cuesta(6_000)), cafe(cuesta(4_000))], { limiteCentavos: 20_000 }, true, [true, true]],
+    ["dos que caben por separado y no juntas", [museo(cuesta(6_000)), cafe(cuesta(4_001))], { limiteCentavos: 20_000 }, false, [true, true]],
+    ["costo desconocido con presupuesto", [museo()], { limiteCentavos: 1 }, true, [true]],
+    ["$0 con entrada gratuita confirmada", [museo(cuesta(0))], { limiteCentavos: 0 }, true, [true]],
+    ["$0 con costo desconocido", [museo()], { limiteCentavos: 0 }, false, [false]],
+    ["$0 con gratuidad solo posible", [museo(cuesta(0, 1))], { limiteCentavos: 0 }, false, [false]],
+    ["en la orilla del radio", [museo(borde)], enRadio(orilla), true, [true]],
+    ["dos paradas en la orilla", [museo(borde), cafe(borde)], enRadio(orilla), true, [true, true]],
+    ["apenas fuera del radio", [museo(borde)], enRadio(orilla - 1e-9), false, [false]],
+    ["el tiempo mínimo de la actividad", [museo()], { maxMinutos: 45 }, true, [true]],
+    ["un minuto menos que el mínimo", [museo()], { maxMinutos: 44 }, false, [false]],
+    ["dos mínimos y el traslado justos", [museo(), cafe()], { maxMinutos: 70 }, true, [true, true]],
+    ["dos que caben por separado y no seguidas", [museo(), cafe()], { maxMinutos: 69 }, false, [true, true]],
+    ["el municipio pedido", [museo({ municipio: "038" })], {}, true, [true]],
+    ["otro municipio", [museo({ municipio: "009" })], {}, false, [false]],
+    ["sin municipio", [museo({ municipio: null })], {}, false, [false]],
+    ["otro municipio dentro del radio", [museo({ municipio: "009" })], enRadio(1), true, [true]],
+  ])("%s", (_, lugares, o, valida, pasan) => {
+    const c = contexto({ inicio: { fecha: DOMINGO, minuto: hhmm(12) }, ...o });
+    expect(evaluar(experiencia(...lugares), c).valida).toBe(valida);
+    expect(lugares.map((l) => puedeEntrar(l, c, PARAMETROS))).toEqual(pasan);
   });
 });
