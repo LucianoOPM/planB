@@ -1,6 +1,6 @@
 # Contratos para F6
 
-**Estado:** estructura aprobada [C] (2026-12-07) e **implementada en F6.1**, pendiente de revisión. Motor, esquema, datos, solicitudes y memoria no cambian.
+**Estado:** estructura aprobada [C] (2026-12-07) e **implementada en F6.1**, aprobada (2026-12-07). Motor, esquema, datos, solicitudes y memoria no cambian.
 
 ## 1. Campos de salida
 

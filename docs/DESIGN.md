@@ -281,7 +281,7 @@ Con los ajustes pedidos al aprobar. **Donde Penpot difiera, manda este documento
 - En cualquier tamaño están todas las actividades y toda la información funcional.
 - **Ubicación:** pantalla de permiso con una sola acción; selector como vista en móvil y panel anclado a la cabecera en escritorio; homónimos con dirección cuando existe y «Ver en otro mapa», sin inventar diferencias. Además, mapa de desambiguación bajo demanda con los puntos de referencia existentes; no permite elegir coordenadas arbitrarias ([PRODUCTO §2.7](PRODUCTO.md#27-mapa-complementario-c)).
 - **Mapa del plan:** dentro del detalle, marcadores numerados, sin líneas ni punto de partida, panel del marcador seleccionado y atribución visible.
-- **Tema:** control «Sistema / Claro / Oscuro» en la cabecera compartida de las vistas principales; sistema es la predeterminada y `localStorage` guarda solo esta preferencia.
+- **Tema:** control «Sistema / Claro / Oscuro» en la cabecera compartida de las vistas principales; sistema es la predeterminada y `localStorage` guarda solo esta preferencia. En pantallas de menos de 768 px se abre desde un botón de la cabecera (F6.2, pendiente de revisión).
 - **Oscuro:** mismos acentos con texto carbón sobre ellos; la isla pasa a superficie elevada con borde; la selección segmentada se invierte. El mapa sigue claro mientras no se decida un proveedor de teselas.
 
 ### Tokens medidos [C]
@@ -298,7 +298,7 @@ Con los ajustes pedidos al aprobar. **Donde Penpot difiera, manda este documento
 | Error | `#B3261E` (6.2:1) | `#FF8A80` (7.7:1) |
 | Isla | `#212121` | `#34312B`, borde `#57524A` |
 
-Texto carbón sobre coral 5.7:1, amarillo 11.3:1 y menta 7.7:1; el azul queda para recursos decorativos. Contraste calculado sobre los valores, no medido en una interfaz implementada.
+Texto carbón sobre coral 5.7:1, amarillo 11.3:1 y menta 7.7:1; el azul queda para recursos decorativos. Contraste calculado sobre los valores; desde F6.2 lo comprueba `tests/tokens.test.ts` sobre los de `src/styles/global.css`. Las pantallas finales siguen sin auditar.
 
 ### Componentes mínimos
 
