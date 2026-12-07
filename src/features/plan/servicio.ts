@@ -4,22 +4,29 @@ import { PLANTILLAS } from "@config/plantillas";
 import { referenciasUsables } from "@config/referencias-economicas";
 import { buscarAlternativas, type Alternativas } from "./dominio/alternativas";
 import { cobertura, municipioCubierto } from "./dominio/cobertura";
-import { crearContexto, type Origen, type Solicitud } from "./dominio/experiencia";
+import { evaluar } from "./dominio/evaluar";
+import { crearContexto, horaLocal, type Contexto, type Origen, type Solicitud } from "./dominio/experiencia";
 import { generarTanda, type Tanda } from "./dominio/generar";
 import type { Lugar } from "./dominio/lugar";
-import { SUBCATEGORIAS_DE_REFERENCIA, unificarPuntos, type PuntoReferencia } from "./dominio/referencias";
+import { esPuntoDeReferencia, SUBCATEGORIAS_DE_REFERENCIA, unificarPuntos, type PuntoReferencia } from "./dominio/referencias";
 import type { CatalogoRepositorio } from "./repositorio";
 
 export class CatalogoServicio {
   constructor(private readonly repositorio: Pick<CatalogoRepositorio, "cargarPuntos">) {}
 
-  /** Lista acotada de puntos de referencia para elegir como origen. */
+  /** Lista acotada de puntos de referencia para elegir como origen, ordenada por nombre, municipio y referencia. */
   async puntosReferencia(): Promise<PuntoReferencia[]> {
-    return unificarPuntos(await this.repositorio.cargarPuntos(SUBCATEGORIAS_DE_REFERENCIA));
+    // La cobertura va antes de unir repetidos: uno de fuera no puede llevarse consigo al que está dentro.
+    const cubiertos = (await this.repositorio.cargarPuntos(SUBCATEGORIAS_DE_REFERENCIA)).filter((p) => cobertura(p));
+    return unificarPuntos(cubiertos).sort((a, b) =>
+      a.nombre.localeCompare(b.nombre, "es-MX") || a.municipio.localeCompare(b.municipio) || (a.ref < b.ref ? -1 : 1));
   }
 }
 
-export type PeticionPlanes = Omit<Solicitud, "cuando"> & {
+export type PeticionPlanes = Omit<Solicitud, "cuando" | "origen"> & {
+  /** Un punto de referencia llega como `ref`: sus coordenadas son las del catálogo, nunca las del cliente. */
+  origen: Exclude<Solicitud["origen"], { lat: number }> | { tipo: "gps"; lat: number; lon: number; radioKm?: number }
+    | { tipo: "punto"; ref: string; radioKm?: number };
   /** `propuesta`: fecha futura sin hora; cada plantilla pone la suya. */
   cuando: { modo: "hoy_ahora" } | { modo: "indicada"; fecha: string; minuto: number } | { modo: "propuesta"; fecha: string };
   intereses?: string[];
@@ -47,13 +54,23 @@ export type PeticionAlternativas = Omit<PeticionPlanes, "memoria"> & {
   ranura: string;
 };
 
+/** `punto_no_disponible`: la referencia elegida no existe o ya no sirve como punto de referencia. */
+type SinOrigen = { tipo: "fuera_de_cobertura" } | { tipo: "punto_no_disponible" };
+
 export type ConsultaAlternativas =
-  | { tipo: "fuera_de_cobertura" }
+  | SinOrigen
   /** Plantilla o ranura desconocidas, o una parada que ya no está en el catálogo: no se puede reevaluar el itinerario. */
   | { tipo: "plan_no_disponible" }
+  /** El plan ya terminó: pasó su final estimado o el tope desde su inicio. */
+  | { tipo: "hora_expirada" }
   | ({ tipo: "alternativas" } & Alternativas);
 
-export type Generacion = { tipo: "fuera_de_cobertura" } | ({ tipo: "tanda"; semilla: string; memoria: Memoria } & Tanda);
+/** `hora_expirada`: la hora indicada ya pasó, o la fecha sin hora ya llegó. No se sustituye: la elige el usuario. */
+export type Generacion = SinOrigen | { tipo: "hora_expirada" } | ({ tipo: "tanda"; semilla: string; memoria: Memoria } & Tanda);
+
+/** Minutos entre dos momentos locales: America/Monterrey no tiene cambio de horario. */
+const minutosEntre = (desde: Contexto["inicio"], hasta: Contexto["inicio"]) =>
+  (Date.parse(hasta.fecha) - Date.parse(desde.fecha)) / 60_000 + hasta.minuto - desde.minuto;
 
 /** Preselección de la consulta. Con 111 km por grado (algo menos que el real) la caja contiene todo el radio. */
 function zonaDe(origen: Origen) {
@@ -71,16 +88,27 @@ export class PlanServicio {
   constructor(
     private readonly repositorio: Pick<CatalogoRepositorio, "cargarActividades" | "cargarCandidatos" | "cargarIntereses" | "cargarPorRef">,
     private readonly referencias = referenciasUsables("produccion"),
+    /** Se llama justo antes del motor; si lanza, no se ejecuta (plazo de carga). */
+    private readonly antesDelMotor: () => void = () => {},
   ) {}
 
   /** `ahora` es el reloj del servidor. Un fallo del repositorio se propaga: no es una tanda sin resultados. */
   async generar(peticion: PeticionPlanes, ahora: Date): Promise<Generacion> {
     const { cuando, intereses = [] } = peticion;
+    if (cuando.modo !== "hoy_ahora") {
+      const hoy = horaLocal(ahora);
+      // «Fecha sin hora» es solo futura: hoy es «hoy, desde ahora» o una hora indicada.
+      const expirada = cuando.fecha < hoy.fecha
+        || (cuando.fecha === hoy.fecha && (cuando.modo === "propuesta" || cuando.minuto < hoy.minuto));
+      if (expirada) return { tipo: "hora_expirada" };
+    }
     const memoria = peticion.memoria ?? { semilla: peticion.semilla ?? crypto.randomUUID(), generacion: 0, experiencias: [], anclas: [] };
     const { semilla, generacion, experiencias } = memoria;
+    const resuelto = await this.resolverOrigen(peticion.origen);
+    if (!resuelto) return { tipo: "punto_no_disponible" };
     // En `propuesta` el minuto es un relleno: `generarTanda` pone el de cada plantilla.
     const contexto = crearContexto(
-      { ...peticion, cuando: cuando.modo === "propuesta" ? { ...cuando, minuto: 0 } : cuando }, ahora, this.referencias,
+      { ...peticion, origen: resuelto, cuando: cuando.modo === "propuesta" ? { ...cuando, minuto: 0 } : cuando }, ahora, this.referencias,
     );
     const { origen } = contexto;
     if (!cubierto(origen)) return { tipo: "fuera_de_cobertura" };
@@ -108,6 +136,7 @@ export class PlanServicio {
     const resolver = (ref: string) => vigentes.get(ref) ?? { ref, subcategoria: null };
 
     const cuantos = Math.min(cupo, topes.planesPorTanda);
+    this.antesDelMotor();
     const tanda = generarTanda({
       plantillas: PLANTILLAS, lugares, contexto, intereses: pedidos,
       semilla: generacion ? `${semilla}#${generacion}` : semilla,
@@ -138,7 +167,12 @@ export class PlanServicio {
   async alternativas(peticion: PeticionAlternativas, ahora: Date): Promise<ConsultaAlternativas> {
     const { plan, inicio, ranura, intereses = [], semilla = "" } = peticion;
     // Se evalúa a la hora del plan, también en «hoy, desde ahora»: reevaluar con el momento actual es otra operación.
-    const contexto = crearContexto({ ...peticion, cuando: { modo: "indicada", ...inicio } }, ahora, this.referencias);
+    // La hora actual solo decide si el plan sigue vigente.
+    const transcurridos = minutosEntre(inicio, horaLocal(ahora));
+    if (transcurridos > PARAMETROS.vigenciaMaximaMin) return { tipo: "hora_expirada" };
+    const origen = await this.resolverOrigen(peticion.origen);
+    if (!origen) return { tipo: "punto_no_disponible" };
+    const contexto = crearContexto({ ...peticion, origen, cuando: { modo: "indicada", ...inicio } }, ahora, this.referencias);
     if (!cubierto(contexto.origen)) return { tipo: "fuera_de_cobertura" };
 
     const plantilla = PLANTILLAS.find((x) => x.id === plan.plantilla);
@@ -146,19 +180,30 @@ export class PlanServicio {
     if (!plantilla || !suRanura || !plan.actividades.some((a) => a.ranura === ranura)) return { tipo: "plan_no_disponible" };
     const vigentes = await this.repositorio.cargarPorRef(plan.actividades.map((a) => a.ref));
     if (plan.actividades.some((a) => !vigentes.has(a.ref))) return { tipo: "plan_no_disponible" };
+    const actividades = plan.actividades.map((a) => ({ ranura: a.ranura, lugar: vigentes.get(a.ref)! }));
+    if (transcurridos > 0) {
+      // El final estimado sale de evaluar el plan tal como es; si no tiene tiempos, queda solo el tope.
+      const fin = evaluar({ plantilla, actividades }, contexto).actividades.at(-1)?.tiempo?.finMin;
+      if (fin !== undefined && transcurridos > fin - inicio.minuto) return { tipo: "hora_expirada" };
+    }
 
     const lugares = await this.repositorio.cargarCandidatos({
       subcategorias: suRanura.subcategorias, contextuales: suRanura.contextuales ?? [], ...zonaDe(contexto.origen),
     });
+    const actividadesDe = await this.repositorio.cargarActividades();
+    const pedidos = await this.interesesPedidos(intereses);
+    this.antesDelMotor();
     return {
       tipo: "alternativas",
-      ...buscarAlternativas({
-        plantilla, ranura, lugares, contexto, semilla,
-        actividades: plan.actividades.map((a) => ({ ranura: a.ranura, lugar: vigentes.get(a.ref)! })),
-        actividadesDe: await this.repositorio.cargarActividades(),
-        intereses: await this.interesesPedidos(intereses),
-      }),
+      ...buscarAlternativas({ plantilla, ranura, lugares, contexto, semilla, actividades, actividadesDe, intereses: pedidos }),
     };
+  }
+
+  private async resolverOrigen(origen: PeticionPlanes["origen"]): Promise<Solicitud["origen"] | null> {
+    if (origen.tipo !== "punto") return origen;
+    const { ref, radioKm } = origen;
+    const lugar = (await this.repositorio.cargarPorRef([ref])).get(ref);
+    return lugar && esPuntoDeReferencia(lugar) ? { tipo: "punto", lat: lugar.lat!, lon: lugar.lon!, radioKm } : null;
   }
 
   /** Subcategoría → intereses pedidos que cubre. */

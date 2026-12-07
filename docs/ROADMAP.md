@@ -17,7 +17,7 @@ Este documento es la fuente de verdad del **estado**, las **fases de implementac
 | Implementación del enriquecimiento, fase 2: protección de identificadores y asociaciones | **Cerrada y aprobada** (2026-12-05). Catálogo corregido de la fase 1 importado en la base de desarrollo |
 | Implementación del enriquecimiento, fases 3 a 5 y 7: almacenamiento, normalización e importación manual de horarios y precios | **Cerradas técnicamente** (2026-12-05); sin cobertura ampliada, sin eventos, sin referencias económicas validadas y sin tarea programada. Resultados en [VIABILIDAD.md §14](VIABILIDAD.md#14-fases-3-a-5-almacenamiento-normalización-e-importación-del-enriquecimiento-2026-12-05); pendientes en [§0.3](#03-pendientes-del-enriquecimiento) |
 | Planificación funcional, técnica y visual del MVP | **Aprobada y consolidada en la documentación** (2026-12-06): [PROYECTO.md](../PROYECTO.md), [PRODUCTO.md](PRODUCTO.md), [ARQUITECTURA.md](ARQUITECTURA.md) y [DESIGN.md](DESIGN.md). La parte de la prueba técnica de compatibilidad (desechable, ya eliminada) está registrada en [ARQUITECTURA §2.2](ARQUITECTURA.md#22-runtime-dependencias-y-despliegue-c) |
-| Implementación del MVP | **En curso.** [F1](#f1-fundaciones-de-la-aplicación), [F2](#f2-cobertura-geográfica-y-acceso-a-datos) y [F3](#f3-motor-evaluación) implementadas y verificadas (2026-12-06). [F4](#f4-motor-generación) en curso: genera tandas, «Generar más» con memoria y alternativas por parada, con la [calibración](CALIBRACION-F4.md) medida; topes aprobados; pendiente la revisión del segundo PR. No existen Actions ni interfaz del planificador |
+| Implementación del MVP | **En curso.** [F1](#f1-fundaciones-de-la-aplicación), [F2](#f2-cobertura-geográfica-y-acceso-a-datos) y [F3](#f3-motor-evaluación) implementadas y verificadas (2026-12-06). [F4](#f4-motor-generación) implementada: genera tandas, «Generar más» con memoria y alternativas por parada, con la [calibración](CALIBRACION-F4.md) medida y los topes aprobados. [F5](#f5-integración-cliente-servidor) implementada y comprobada (2026-12-07), pendiente de las comprobaciones manuales y de la aprobación de su cierre. No existe la interfaz del planificador |
 
 Las fases del enriquecimiento ([§0.2](#02-plan-de-implementación-del-enriquecimiento)) están aprobadas como planificación y se ejecutan una a una, con aprobación entre fases; **no se retoman** mientras no exista una necesidad concreta del MVP. La base de datos queda lista para comenzar el desarrollo funcional (los pendientes de [§0.3](#03-pendientes-del-enriquecimiento) no lo bloquean). Criterios: [PROYECTO.md §6.2, §6.3, §6.5 y §7](../PROYECTO.md#62-precios); frecuencias: [PROYECTO.md §7.2](../PROYECTO.md#72-actualización).
 
@@ -136,7 +136,7 @@ Principios que aplican a todas las fases:
 - **Pendiente detectado en F1, resuelto en F2:** el arranque solo exigía que la conexión estuviera configurada; ahora ejecuta `select 1` y no arranca si falla ([ARQUITECTURA §2.2](ARQUITECTURA.md#22-runtime-dependencias-y-despliegue-c)).
 - **Puntos de referencia [C]:** definidos en [PRODUCTO §2.1](PRODUCTO.md#21-generar-planes-flujo-principal-c).
 - **Verificación (2026-12-06):** `bun run typecheck`, `bun run test` (228 pruebas), `bunx drizzle-kit generate` sin cambios, `bun run build` e imagen de Docker. El arranque falla, sin mostrar la contraseña, con contraseña incorrecta, base inexistente, servidor inaccesible o URL mal formada. La asignación de municipio de la normalización, recalculada sobre 17,418 registros con las funciones movidas, no cambia, y `data/MANIFIESTO.sha256` sigue coincidiendo.
-- **Medición (2026-12-06, `bun scripts/db/medir.ts`; PostgreSQL en Docker sobre el equipo de desarrollo, 5 repeticiones; no es un requisito):**
+- **Medición (2026-12-06, `bun scripts/medir/medir.ts`; PostgreSQL en Docker sobre el equipo de desarrollo, 5 repeticiones; no es un requisito):**
 
   | Operación | Resultados | Consultas | Total (mediana / máx.) | Consulta más lenta |
   |---|---|---|---|---|
@@ -147,7 +147,7 @@ Principios que aplican a todas las fases:
   | Puntos de referencia | 417 (de 423 elegibles) | 2 | 11 / 13 ms | 4 ms |
 
   Con 1, 5, 10 y 20 cargas completas a la vez: 113, 273, 424 y 867 ms, sin fallos. La cobertura calculada con la copia versionada coincide con el municipio guardado en los 14,340 lugares con municipio del catálogo principal y los 357 de OSM (3 por tolerancia costera), a 6–11 µs por comprobación.
-- **Para fases posteriores:** F5 debe comprobar que una referencia recibida como punto de referencia sea elegible (`cargarPorRef` devuelve cualquier estado) y decidir si hace falta un plazo total de carga (el límite actual es por consulta). La cobertura no se ha probado en un navegador (F6).
+- **Para fases posteriores:** F5 debe comprobar que una referencia recibida como punto de referencia sea elegible (`cargarPorRef` devuelve cualquier estado) y decidir si hace falta un plazo total de carga (el límite actual es por consulta). El módulo de cobertura no se ha ejecutado en el navegador (F6); en F5 se comprobó a través de las Actions, en el servidor.
 - **No implementar todavía:** PostGIS, cachés, catálogo permanente en memoria, servicios externos de geolocalización, cambios del esquema, creación del rol de solo lectura (F9), Actions.
 
 ### F3. Motor: evaluación
@@ -156,7 +156,7 @@ Principios que aplican a todas las fases:
 - **Depende de:** F1. Las reglas son puras y se prueban con fixtures sintéticos, de modo que pueden desarrollarse sin completar F2; se ordena tras F2 para poder comprobarlas con datos reales. Su salida (`evaluar` y los predicados del evaluador) es la base que reutilizan F4, F7 y F8.
 - **Alcance:** contexto de la solicitud (límite grupal en centavos, hora del servidor en `America/Monterrey`, los tres tipos de origen); economía ([PRODUCTO §3.5](PRODUCTO.md#35-economía)): estados, unidades de cobro, compatibilidad, $0 estricto, transporte excluido, menores; tiempo, horarios y desplazamientos ([PRODUCTO §3.6](PRODUCTO.md#36-tiempo-horarios-y-desplazamiento)): duraciones, horarios en tres estados, esperas, reservas de traslado, Haversine, radio y «Caminando»; elegibilidad por ranura y estado de uso; `evaluar(experiencia, contexto)` con hallazgos con gravedad; parámetros iniciales y tabla de duraciones en configuración TypeScript (hipótesis); **lista cerrada de «Sin costo previsto» y su criterio por fuente** (para aprobación). Los tipos de experiencia y ranura se definen con lo mínimo necesario.
 - **Entregables:** módulos del dominio y su configuración; fixtures sintéticos.
-- **Pruebas:** puras con `bun:test` para AC-01 a AC-04, AC-06 a AC-08, AC-15, AC-16 (recálculo ignorando valores del cliente), AC-20 a AC-22, AC-26 y AC-27 (la parte de cálculo); casos límite de centavos, medianoche, fechas futuras y observaciones contradictorias.
+- **Pruebas:** puras con `bun:test` para AC-01 a AC-04, AC-06 a AC-08, AC-15, AC-16 (el evaluador calcula sin datos del cliente), AC-20 a AC-22, AC-26 y AC-27 (la parte de cálculo); casos límite de centavos, medianoche, fechas futuras y observaciones contradictorias.
 - **Criterios de aceptación:**
   - [x] Los criterios anteriores pasan; ninguna regla depende de Astro, React ni PostgreSQL.
   - [x] Un costo desconocido nunca se trata como gratuito ni como excluido; la gratuidad condicionada no se extiende al grupo.
@@ -164,7 +164,7 @@ Principios que aplican a todas las fases:
   - [x] La lista cerrada de «Sin costo previsto» está aprobada por el usuario.
 - **Alcance de AC-16:** `evaluar` no recibe precios, costos ni totales, solo lugares cargados por el servidor; el rechazo de datos del cliente se comprueba con el contrato (F5).
 - **Verificación (2026-12-06):** pruebas puras con fixtures sintéticos (`tests/{contexto,economia,horario,evaluar}.test.ts`). Los horarios contradictorios solo se probaron así: el catálogo real no tiene ninguno.
-- **Medición (2026-12-06, `bun scripts/db/medir.ts`; no es un requisito):** cada uno de los 7,431 candidatos como plan de una actividad, a las 12:00 y para dos personas: 13 µs por plan. Costos: 7,288 desconocidos, 139 «Sin costo previsto», 3 publicados y 1 gratuito confirmado. Con $0 resultan válidos 140; con $1,000, todos.
+- **Medición (2026-12-06, `bun scripts/medir/medir.ts`; no es un requisito):** cada uno de los 7,431 candidatos como plan de una actividad, a las 12:00 y para dos personas: 13 µs por plan. Costos: 7,288 desconocidos, 139 «Sin costo previsto», 3 publicados y 1 gratuito confirmado. Con $0 resultan válidos 140; con $1,000, todos.
 - **No implementar todavía:** selección, combinación, admisión, memoria, alternativas, IA, proveedores de rutas, eventos, cambios del esquema.
 
 ### F4. Motor: generación
@@ -222,14 +222,46 @@ Principios que aplican a todas las fases:
 
 - **Objetivo:** que el navegador alcance el motor mediante Actions con contratos estrictos, y que el estado del cliente exista y esté probado, sin la interfaz definitiva.
 - **Depende de:** F4.
-- **Alcance:** contratos Zod independientes de Astro ([ARQUITECTURA §5](ARQUITECTURA.md#5-interfaces)); Actions `generar`, `alternativas` y `puntosReferencia`; límites de entrada (personas, presupuesto, horizonte de fechas, tamaño de memoria, cuerpo, arreglos) con valores medidos y aprobados; límite global de concurrencia y tiempo máximo de consulta; manejo de errores sin registrar cargas; reducer de la búsqueda y hook de historial como `.ts` puros; una página mínima sin diseño final que permita comprobar el flujo en el navegador (se sustituye en la F6).
+- **Alcance:** contratos Zod independientes de Astro ([ARQUITECTURA §5](ARQUITECTURA.md#5-interfaces)); Actions `generar`, `alternativas` y `puntosReferencia`; límites de entrada (personas, presupuesto, horizonte de fechas, tamaño de memoria, cuerpo, arreglos) con valores medidos y aprobados; límites de concurrencia por Action, plazo de carga y tiempo máximo de consulta; manejo de errores sin registrar cargas; reducer de la búsqueda y hook de historial como `.ts` puros; una página mínima sin diseño final que permita comprobar el flujo en el navegador (se sustituye en la F6).
 - **Entregables:** `src/features/contratos/`, `src/actions/`, reducer y hook, página de comprobación.
 - **Pruebas:** contratos con entradas válidas e inválidas (incluida memoria excesiva o inconsistente); AC-16 y AC-34 en las Actions; respuestas fuera de orden y operaciones concurrentes sobre la memoria en el reducer; Actions contra `hangout_test`; revisión de que ningún registro contiene coordenadas ni *payloads*.
 - **Criterios de aceptación:**
-  - [ ] El servidor ignora precios, totales y cálculos enviados por el cliente y revalida todo.
-  - [ ] Los errores técnicos se distinguen de los resultados funcionales (no encontrar experiencias no es un error).
-  - [ ] Los límites están documentados con su medición.
-  - [ ] La URL, `history.state` y los registros no contienen coordenadas ni solicitudes.
+  - [x] El servidor rechaza precios, totales y cálculos enviados por el cliente y revalida todo (`tests/contrato-*.test.ts`, `tests/acciones.test.ts`).
+  - [x] Los errores técnicos se distinguen de los resultados funcionales (no encontrar experiencias no es un error); los mensajes para el usuario son de F6.
+  - [x] Los límites están documentados con su medición, hecha en el equipo de desarrollo, no en el hardware de producción.
+  - [x] La URL, `history.state` y los registros no contienen coordenadas ni solicitudes (pruebas, navegador integrado y registro del contenedor). La comprobación manual de AC-34 sigue pendiente.
+- **Avance (2026-12-06), Action `generar`:** contrato, DTO y controlador, probados sobre el servidor compilado.
+  - Límites de entrada aprobados **[C]** ([PRODUCTO §5](PRODUCTO.md#5-parámetros-provisionales-y-pendientes), en `src/config/entrada.ts`); técnicos: semilla de 64 caracteres, referencia de 100 y cuerpo de 65,536 bytes (64 KiB), definitivo para el MVP.
+  - Medido en el equipo de desarrollo con el catálogo real (Tampico, municipio, 12:00, $1,000, 2 personas): 20 tandas seguidas sin repetidas y `limite_de_memoria` en la solicitud 21; máximo de 234 ms por solicitud (la primera), 10.5 KB enviados y 11.4 KB recibidos. La solicitud válida más grande cabe en los 65,536 bytes. Peor caso medido con todos los límites al máximo (radio de 50 km, 7,429 candidatos, 03:00): 1.4 s y 2,000 evaluaciones en una solicitud.
+  - Pendiente de calibración **[?]**: el margen de traslado se queda en 30 min a partir de 5 km, también con radios de 10 a 50 km; las reglas de F3 y F4 no se modifican por ahora.
+- **Avance (2026-12-06), Action `alternativas`:** contrato, DTO, vigencia y controlador, probados sobre el servidor compilado.
+  - Medido en el equipo de desarrollo con el catálogo real: 175 consultas de planes generados, mediana de 19 ms y máximo de 265 ms; hasta 574 B enviados y 6 KB recibidos; la solicitud válida más grande, 968 B. Peor caso (radio de 50 km, 03:00): 2,000 evaluaciones, hasta 6,627 candidatos y menos de 300 ms; el de `generar` sigue siendo el mayor.
+- **Avance (2026-12-06), Action `puntosReferencia`:** contrato, DTO, orden, cobertura y controlador, probados sobre el servidor compilado.
+  - Medido en el equipo de desarrollo con el catálogo real: 417 puntos; 50 KB transferidos, porque el servidor no comprime (con gzip serían unos 16 KB, estimado); mediana de 12 ms, p95 de 16 ms y 122 ms la primera solicitud. `generar` acepta los 417 como origen.
+- **Avance (2026-12-07), control de carga:** cupos de 4 `generar` y 8 `alternativas`, y plazo de 10 s ([ARQUITECTURA §7](ARQUITECTURA.md#7-operación-y-pruebas)), probados sobre el servidor compilado. Medido con `scripts/medir/medir-carga.ts` en el equipo de desarrollo (12 CPU), en Windows y en el contenedor Linux (Docker Desktop):
+
+    | Escenario | Windows | Docker |
+    |---|---|---|
+    | 32 del peor `generar` a la vez: 4 atendidas (máximo) / 28 rechazadas (máximo) | 4.4 s / 63 ms | 4.3 s / 71 ms |
+    | 32 de las alternativas más pesadas: 8 atendidas / 24 rechazadas (máximo) | 625 / 41 ms | 619 / 60 ms |
+    | 16 clientes repitiendo el peor `generar` 15 s: `generar` / `alternativas` en serie / puntos (máximo) | 6.3 / 3.2 / 2.1 s | 7.4 / 4.5 / 2.2 s |
+    | 4 clientes del peor `generar` y 20 de puntos: `generar` (máximo) | 6.3 s | 8.3 s |
+    | Event loop sin atender (máximo) | 2.3 s | 2.2 s |
+    | Memoria máxima del proceso | 217 MiB | 229 MiB (pico del contenedor 192 MiB) |
+
+  - Ninguna solicitud agotó el plazo de 10 s; tras retirar la carga las respuestas vuelven a su tiempo habitual. Sin límites (medido antes de implantarlos), 32 del peor caso llegaban a 30.9 s y 507 MiB.
+  - El pool es de 5 conexiones; alguna muestra contó 6 en `pg_stat_activity`. Podría corresponder a la comprobación de salud de PostgreSQL (`pg_isready`), que también abre conexiones sin la aplicación, pero **su origen no se confirmó**.
+  - `puntosReferencia` sin cupo, con 3 clientes de `generar` y 3 de `alternativas` (medianas, Windows): 139 y 80 ms sin ella; 238 y 261 ms con 5 clientes continuos de puntos; 846 y 1,326 ms con 50.
+  - Con una sonda de `alternativas` cada 100 ms y 4 del peor `generar` en curso se rechazan 37 de 48 en Windows y 30 de 42 en Docker.
+  - Riesgo aceptado provisionalmente **[C]**: el motor es síncrono y, mientras corre, las solicitudes ligeras esperan y las de `alternativas` pueden llenar su cupo y rechazarse. Se revisa con datos de uso; sin workers, colas ni cambios en el pool o el motor.
+- **Avance (2026-12-07), estado del cliente:** reducer, peticiones, historial y hooks ([ARQUITECTURA §5.2](ARQUITECTURA.md#52-cliente)), con pruebas de `bun:test` sobre Actions, temporizadores e historial falsos. Ninguna página los usa todavía.
+- **Avance (2026-12-07), página de comprobación y cierre:** `/` usa los hooks con las Actions reales ([ARQUITECTURA §5.2](ARQUITECTURA.md#52-cliente)).
+  - Navegador contra desarrollo: sin errores ni avisos de hidratación; al desmontar se retiran el escucha de `popstate` y el temporizador, y una respuesta posterior no tiene efecto.
+  - Navegador contra el contenedor, con respuestas reales: las tres Actions, generación inicial y adicional, memoria conservada y reiniciada, alternativas, duplicados, motivos de validación y de dominio, saturación (503), servidor detenido, Atrás y Adelante, recarga, y ausencia de datos en URL, `history.state`, cookies y almacenamiento. Con demoras o fallos **simulados** desde la consola: respuestas obsoletas, plazo de 20 s, excepción de red y los casos de la regla de navegación que exigen una respuesta lenta.
+  - Imagen: arranca con Compose y no arranca sin base; con PostgreSQL detenido responde un error genérico; la hora del plan es la de Monterrey y la lista de puntos es idéntica a la de Windows.
+  - **Alcance de lo comprobado en navegador:** ejecución real en el navegador integrado de la herramienta de desarrollo (basado en Chromium), en el equipo de desarrollo. **Pendiente (F6 y F9):** navegadores y dispositivos de usuarios finales, móviles incluidos.
+  - **Docker:** es una validación de desarrollo (Docker Desktop en el equipo de desarrollo, con la base local), **no** de infraestructura de producción: hosting, TLS, red, hardware y registros del proxy corresponden a F9.
+  - **Pendiente del usuario:** comprobación manual del flujo y de AC-34.
 - **No implementar todavía:** `modificar`, `regenerar`, `reevaluar`, `compartir`; interfaz definitiva; limitador de frecuencia (F9); cualquier persistencia en cliente o servidor.
 
 ### F6. Primera versión funcional
@@ -243,7 +275,13 @@ Principios que aplican a todas las fases:
   - [ ] El flujo completo funciona sin permiso de ubicación (AC-13).
   - [ ] Se distinguen visualmente precio publicado, estimado, gratuito y desconocido, y horario solicitado, publicado, sugerido y desconocido; la fecha de consulta no se presenta como confirmación de apertura.
   - [ ] Sin el mapa (fallo de teselas o de Leaflet) el itinerario sigue completo.
+  - [ ] Las atribuciones de todas las fuentes del catálogo están visibles ([LICENCIAS](LICENCIAS.md#pendientes-antes-de-publicar-)); sin ellas no se publica.
+  - [ ] Al cambiar las condiciones originales de la búsqueda se descarta su memoria.
+  - [ ] La búsqueda de puntos de referencia no distingue acentos ni mayúsculas, permite filtrar por municipio y conserva la lista en memoria.
+  - [ ] Resuelto cómo identificar los puntos de referencia que hoy no se distinguen, sin inventar datos. Limitación temporal de F5, medida sobre 417: 37 comparten nombre, tipo y municipio con otro (ninguno tiene colonia); al menos 6 tienen un nombre que no identifica («Plaza», «Area Verde», «zona de juegos»); 7 empiezan con guion o comillas y encabezan la lista; 5 de OSM repiten uno del catálogo principal a 100 m o menos.
   - [ ] Ningún hallazgo de accesibilidad grave abierto; se informa qué se comprobó y qué no (sin afirmar cumplimiento integral de WCAG 2.2 AA).
+  - [ ] Retirada la página temporal de comprobación de F5 (`src/components/Comprobacion.tsx`, su aviso, su `noindex` y la prueba que la describe en `tests/acciones.test.ts`).
+- **Pendientes heredados de F5:** mensajes de error para el usuario, `scrollRestoration` manual y foco ([ARQUITECTURA §5.2](ARQUITECTURA.md#52-cliente)); decidir si pedir de nuevo alternativas ya cargadas debe volver a consultar el servidor (hoy lo hace); calibración del margen de traslado con radios amplios ([F5](#f5-integración-cliente-servidor)) **[?]**.
 - **Pendiente detectado en F1:** la página 404 es la de Astro por omisión, en inglés.
 - **No implementar todavía:** bloquear, reemplazar, retirar, regenerar, compartir, PWA, modo oscuro, eventos, agenda, IA, rutas, fotografías.
 
@@ -281,6 +319,7 @@ Principios que aplican a todas las fases:
 - **Alcance:** revisión legal de los catálogos, de la privacidad, de los términos y de las atribuciones; proveedor definitivo de teselas y política de referencia; protección mínima contra abuso; rol de PostgreSQL de solo lectura con credenciales separadas; comprobaciones de producción (hosting, TLS, Linux, registros del servidor y del proxy, respaldos con una restauración probada, endpoint de salud si hace falta); pruebas de interfaz en dispositivos y navegadores reales; calibración suficiente de los parámetros esenciales y definición y validación de los límites funcionales y técnicos necesarios (no se exige una calibración perfecta ni una optimización exhaustiva); pruebas con usuarios reales de la zona; decisión sobre la cobertura económica.
 - **Entregables:** informe de cada condición con su evidencia; ajustes de configuración derivados.
 - **Pruebas:** las de cada condición de [§3](#3-condiciones-de-lanzamiento-y-pendientes), incluida la revisión de AC-34 sobre registros reales.
+- **Pendientes heredados de F5:** volumen de registros bajo saturación (una línea por solicitud rechazada); el servidor no comprime las respuestas (`puntosReferencia`, 50 KB); revisar cupos y plazos con el hardware y el uso reales.
 - **Criterios de aceptación:**
   - [ ] Cada condición obligatoria de [§3.1](#31-condiciones-de-lanzamiento-público-y-pendientes-conservados) está cumplida con evidencia; la cobertura económica requiere una **decisión expresa** del usuario (lanzar con la cobertura real, con la limitación comunicada, o ampliarla), y de ella depende la necesidad de referencias económicas respaldadas.
   - [ ] Aviso de privacidad, términos y atribuciones visibles y revisados legalmente.
@@ -328,9 +367,9 @@ Clasificación de lo que no es una decisión cerrada. Las **decisiones aprobadas
 | Proveedor definitivo de teselas (condiciones, uso comercial, atribución, límites, privacidad y referencia) | Teselas de OSM estándar solo provisionales para pruebas moderadas; política de referencia sin aprobar | Lanzamiento | F6 (provisional) y F9 |
 | Estabilidad de `record_id` entre ediciones de los proveedores (Overture y DENUE sin medir) | Sin garantía; afecta a enlaces y memoria antiguos. Se exige evaluar el riesgo y que el usuario lo acepte de forma explícita, no garantizar identificadores permanentes ni nueva persistencia | **Publicar compartir** (F8) | F8 (evaluar y documentar), aceptación del usuario antes de publicar |
 | Parámetros de calibración ([PRODUCTO §5](PRODUCTO.md#5-parámetros-provisionales-y-pendientes)) | Topes de generación medidos y aprobados en F4; el resto, hipótesis. Se exige una calibración suficiente de los parámetros esenciales, no perfecta ni una optimización exhaustiva | Lanzamiento | Se calibran en F4; confirmación en F9 |
-| Límites funcionales y técnicos (personas, presupuesto, tiempo, horizonte, candidatos, reintentos, combinaciones, generaciones, memoria, cuerpo de solicitud, longitud del enlace) | Solo los topes de generación y memoria están aprobados (F4); el resto, sin cifras: la propuesta anterior (1–20 personas, hasta $50,000) no está aprobada y el horizonte de 30 días es una hipótesis | Lanzamiento: límites necesarios definidos y validados | F4 y F5 con mediciones; validación en F9 |
+| Límites funcionales y técnicos (personas, presupuesto, tiempo, horizonte, candidatos, reintentos, combinaciones, generaciones, memoria, cuerpo de solicitud, longitud del enlace) | Aprobados los topes de generación y memoria (F4) y los de entrada de `generar` (F5: personas, presupuesto, tiempo, horizonte y radios); pendientes la longitud del enlace y la validación con tráfico real | Lanzamiento: límites necesarios definidos y validados | F4 y F5 con mediciones; validación en F9 |
 | Comprobaciones de producción: imagen de Docker real y Linux, hosting, TLS (la geolocalización exige HTTPS), endpoint de salud, rol de PostgreSQL de solo lectura, revisión de registros del servidor y del proxy, que no se creen sesiones, respaldos con una restauración probada | Imagen Linux comprobada en F1 con Docker Desktop (sin sesiones); falta todo lo del entorno de producción | Lanzamiento | F9 |
-| Compatibilidad y pruebas pendientes de interfaz: navegadores y móviles reales, WCAG 2.2 AA, Tailwind y Leaflet con la combinación elegida, peso del paquete cliente | Tailwind comprobado en F1; lo demás sin comprobar | Lanzamiento | F6 y F9 |
+| Compatibilidad y pruebas pendientes de interfaz: navegadores y dispositivos de usuarios finales, WCAG 2.2 AA, Tailwind y Leaflet con la combinación elegida, peso del paquete cliente | Tailwind comprobado en F1; lo demás sin comprobar | Lanzamiento | F6 y F9 |
 | Protección mínima contra abuso (límite de frecuencia; el límite de concurrencia no la sustituye) | Sin definir; preferible la del despliegue | Lanzamiento | F9 |
 | Limitación de tipos en archivos `.astro` (`tsc` no los comprueba; `astro check` es incompatible con TypeScript 7.0.2) | Registrada en [ARQUITECTURA §2.3](ARQUITECTURA.md#23-limitación-conocida-tipos-en-archivos-astro-c); se reevalúa cuando existan herramientas estables compatibles | Nada (pendiente **no bloqueante**) | Todas (los `.astro` se mantienen delgados) |
 | Pruebas con usuarios reales de la zona (criterio heredado del roadmap anterior) | Sin realizar | Lanzamiento | F9 |

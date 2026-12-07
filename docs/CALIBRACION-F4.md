@@ -20,7 +20,7 @@ Informe del 2026-12-06. Mediciones de solo lectura con el catálogo real, en el 
 - Ejemplos: $1,000, 2 personas, sin tiempo máximo, semillas `d0`… (10 a las 12:00, 40 a las 23:30) desde los 6 orígenes.
 - «×10» multiplica `candidatosPorRanura`, `candidatosPorOpcional`, `evaluaciones` y `evaluacionesPorTurno`. Los tiempos incluyen la carga desde PostgreSQL.
 - Los tres intereses son comer, arte y cultura, y compras.
-- Reproducir: `bun scripts/db/medir-generacion.ts` (candidatos, matriz, noche y variedad) y `bun research/calibracion/<reglas|alternativas|tope-opcional|decisiones|filtro>.ts`.
+- Reproducir: `bun scripts/medir/medir-generacion.ts` (candidatos, matriz, noche y variedad) y `bun research/calibracion/<reglas|alternativas|tope-opcional|decisiones|filtro>.ts`.
 
 ## 1. Alternativas
 
@@ -164,7 +164,7 @@ La diferencia en apariciones viene de la regla de opcionales: el orden no quita 
 
 ## 7. Candidatos
 
-Lo que carga el repositorio y lo que queda elegible en cada ranura tras el filtro previo (`puedeEntrar`: coordenadas, municipio o radio, duración mínima y presupuesto). Medido el 2026-12-06 con `bun scripts/db/medir-generacion.ts candidatos`: 45 escenarios por origen (5 presupuestos × 1, 2 y 4 personas × 2 h, 5 h y sin límite). La hora, la semilla y los intereses no cambian la carga ni el filtro, así que cubre los escenarios de la matriz y de la noche.
+Lo que carga el repositorio y lo que queda elegible en cada ranura tras el filtro previo (`puedeEntrar`: coordenadas, municipio o radio, duración mínima y presupuesto). Medido el 2026-12-06 con `bun scripts/medir/medir-generacion.ts candidatos`: 45 escenarios por origen (5 presupuestos × 1, 2 y 4 personas × 2 h, 5 h y sin límite). La hora, la semilla y los intereses no cambian la carga ni el filtro, así que cubre los escenarios de la matriz y de la noche.
 
 Cada celda es **cargados → elegibles con $0 · elegibles con $200 o más**; un intervalo indica que varía con las personas o el tiempo máximo. Suman los dos catálogos; la restricción de no mezclarlos dentro de un plan se aplica después.
 

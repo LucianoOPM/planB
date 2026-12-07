@@ -8,7 +8,7 @@ import type { DbLectura } from "@db/lectura";
 import { categoryActivities, categoryInterests, openingHourDays, openingHours, openingHourSlots, osmPlaces, places, placeSources, prices } from "@db/schema";
 import { filasASemana, type FilaFranja } from "@db/semana";
 import type { Catalogo, HorarioObservado, Lugar, PrecioObservado } from "./dominio/lugar";
-import type { PuntoReferencia } from "./dominio/referencias";
+import { ESTADOS_DE_REFERENCIA, type PuntoReferencia } from "./dominio/referencias";
 
 export type Filtro = {
   /** Subcategorías (únicas en el vocabulario) que admiten las ranuras: entran sus lugares recomendables. */
@@ -104,7 +104,7 @@ const columnasPunto = (t: typeof places | typeof osmPlaces) => ({
   nombre: t.name, subcategoria: t.subcategory, municipio: t.municipalityCode, lat: t.lat, lon: t.lon,
 });
 const sirveDePunto = (t: typeof places | typeof osmPlaces, subcategorias: string[]) =>
-  and(inArray(t.status, ["recomendable", "contextual"]), inArray(t.subcategory, subcategorias), isNotNull(t.lat));
+  and(inArray(t.status, [...ESTADOS_DE_REFERENCIA]), inArray(t.subcategory, subcategorias), isNotNull(t.lat));
 
 export class CatalogoRepositorio {
   constructor(

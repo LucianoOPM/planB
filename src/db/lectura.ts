@@ -4,7 +4,7 @@ import type { Logger } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/bun-sql";
 import { exigirConexion } from "@config/entorno";
 
-// Provisionales (ROADMAP F2); se comprueban con scripts/db/medir.ts.
+// Provisionales (ROADMAP F2); se comprueban con scripts/medir/medir.ts.
 const MAX_CONEXIONES = 5;
 const SEGUNDOS_PARA_CONECTAR = 5;
 // Límite de PostgreSQL para CADA consulta. No acota una carga completa (varias consultas en serie) ni la espera del pool.

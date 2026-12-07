@@ -7,7 +7,7 @@ import type { Lugar } from "@plan/dominio/lugar";
 import type { Filtro } from "@plan/repositorio";
 import { PlanServicio, type Memoria, type PeticionAlternativas, type PeticionPlanes } from "@plan/servicio";
 import { PLANTILLAS } from "@config/plantillas";
-import { DOMINGO, hhmm, horario, lugar, semana } from "./fixtures-plan";
+import { DOMINGO, hhmm, horario, lugar, precio, semana, todosLosDias } from "./fixtures-plan";
 
 /** 09:00 en Monterrey del domingo de los fixtures. */
 const AHORA = new Date(`${DOMINGO}T15:00:00Z`);
@@ -75,12 +75,45 @@ describe("consulta al catálogo", () => {
 
   test.each([
     ["una ubicación fuera de la zona", { tipo: "gps" as const, lat: 19.43, lon: -99.13 }],
-    ["un punto fuera de la zona", { tipo: "punto" as const, lat: 19.43, lon: -99.13 }],
     ["un municipio que no está cubierto", { tipo: "municipio" as const, codigo: "999" }],
+    ["una ubicación junto a la zona que el radio alcanzaría", { tipo: "gps" as const, lat: 22.18, lon: -97.84, radioKm: 50 }],
   ])("con %s responde fuera de cobertura sin consultar la base", async (_, origen) => {
     const { servicio, pedidos, consultas } = preparar();
     expect(await servicio.generar(peticion({ origen, intereses: ["comer"] }), AHORA)).toEqual({ tipo: "fuera_de_cobertura" });
     expect([pedidos.length, consultas.intereses]).toEqual([0, 0]);
+  });
+
+  test("un punto de referencia aporta las coordenadas del catálogo", async () => {
+    const parque = lugar("parque", { estado: "contextual", lat: 22.26, lon: -97.87 });
+    const { servicio, pedidos } = preparar(parque);
+    await servicio.generar(peticion({ origen: { tipo: "punto", ref: parque.ref, radioKm: 3 } }), AHORA);
+    const { caja } = pedidos[0]!;
+    expect((caja!.norte + caja!.sur) / 2).toBeCloseTo(22.26, 6);
+    expect((caja!.este + caja!.oeste) / 2).toBeCloseTo(-97.87, 6);
+  });
+
+  test.each([
+    ["pendiente", { estado: "pendiente" as const }, "parque"],
+    ["de una subcategoría que no orienta", {}, "restaurante"],
+    ["sin coordenadas", { lat: null, lon: null }, "parque"],
+  ])("un punto %s no sirve de origen y no se consultan candidatos", async (_, o, subcategoria) => {
+    const punto = lugar(subcategoria, o);
+    const { servicio, pedidos } = preparar(punto);
+    expect(await servicio.generar(peticion({ origen: { tipo: "punto", ref: punto.ref } }), AHORA)).toEqual({ tipo: "punto_no_disponible" });
+    expect(pedidos).toHaveLength(0);
+  });
+
+  test("un punto fuera de la zona está fuera de cobertura; las alternativas resuelven el punto igual", async () => {
+    const lejos = lugar("parque", { lat: 19.43, lon: -99.13 });
+    const origen = { tipo: "punto" as const, ref: lejos.ref };
+    const { servicio } = preparar(lejos);
+    expect(await servicio.generar(peticion({ origen }), AHORA)).toEqual({ tipo: "fuera_de_cobertura" });
+    const alternativas = (o: PeticionPlanes["origen"]) => servicio.alternativas(
+      { ...peticion({ origen: o }), plan: { plantilla: "salir_a_comer", actividades: [] }, inicio: { fecha: DOMINGO, minuto: 720 }, ranura: "comida" },
+      AHORA,
+    );
+    expect(await alternativas(origen)).toEqual({ tipo: "fuera_de_cobertura" });
+    expect(await alternativas({ tipo: "punto", ref: "denue:no" })).toEqual({ tipo: "punto_no_disponible" });
   });
 
   test("los intereses solo se consultan si se piden", async () => {
@@ -93,6 +126,36 @@ describe("consulta al catálogo", () => {
   });
 });
 
+describe("fecha u hora ya transcurrida", () => {
+  const memoria: Memoria = { semilla: "s", generacion: 1, experiencias: [], anclas: [] };
+
+  test.each([
+    ["el minuto anterior", { modo: "indicada" as const, fecha: DOMINGO, minuto: hhmm(9) - 1 }],
+    ["una hora de ayer", { modo: "indicada" as const, fecha: "2026-12-05", minuto: hhmm(23, 59) }],
+    ["una fecha sin hora de ayer", { modo: "propuesta" as const, fecha: "2026-12-05" }],
+    ["una fecha sin hora de hoy", { modo: "propuesta" as const, fecha: DOMINGO }],
+  ])("%s: hora_expirada, sin consultar ni devolver otra hora o memoria", async (_, cuando) => {
+    const { servicio, pedidos } = preparar();
+    const origen = { tipo: "punto" as const, ref: "denue:no" }; // si se resolviera antes, sería punto_no_disponible
+    expect(await servicio.generar(peticion({ cuando, origen, memoria }), AHORA)).toEqual({ tipo: "hora_expirada" });
+    expect(pedidos).toHaveLength(0);
+  });
+
+  test.each([
+    ["el minuto actual", { modo: "indicada" as const, fecha: DOMINGO, minuto: hhmm(9) }],
+    ["una fecha sin hora de mañana", { modo: "propuesta" as const, fecha: "2026-12-07" }],
+  ])("%s todavía sirve", async (_, cuando) => {
+    expect((await preparar().servicio.generar(peticion({ cuando }), AHORA)).tipo).toBe("tanda");
+  });
+
+  test("el día cambia a medianoche de America/Monterrey, no de UTC", async () => {
+    const cuando = { modo: "propuesta" as const, fecha: "2026-12-07" };
+    const a = async (ahora: string) => (await preparar().servicio.generar(peticion({ cuando }), new Date(ahora))).tipo;
+    expect(await a("2026-12-07T05:59:00Z")).toBe("tanda"); // 23:59 del día 6
+    expect(await a("2026-12-07T06:00:00Z")).toBe("hora_expirada"); // 00:00 del día 7
+  });
+});
+
 describe("tanda", () => {
   const museo = lugar("museo");
   const cafe = lugar("cafeteria_neveria");
@@ -101,7 +164,7 @@ describe("tanda", () => {
   test("cada plan lleva la evaluación de F3 sobre el itinerario completo", async () => {
     const t = await tanda([museo, cafe, restaurante]);
     expect(t.planes).toHaveLength(3);
-    const contexto = crearContexto({ ...peticion(), cuando: { modo: "indicada", fecha: DOMINGO, minuto: hhmm(12) } }, AHORA);
+    const contexto = crearContexto({ ...peticion(), origen: { tipo: "municipio", codigo: "038" }, cuando: { modo: "indicada", fecha: DOMINGO, minuto: hhmm(12) } }, AHORA);
     for (const plan of t.planes) {
       const plantilla = PLANTILLAS.find((p) => p.id === plan.plantilla)!;
       expect(plan.evaluacion).toEqual(evaluar({ plantilla, actividades: plan.actividades }, contexto));
@@ -247,10 +310,98 @@ describe("alternativas", () => {
     expect(pedidos[0]).toMatchObject({ subcategorias: ["cafeteria_neveria", "heladeria"], contextuales: [], municipio: "038" });
   });
 
-  test("conserva la hora del plan aunque el reloj haya avanzado", async () => {
-    const r = await consultar([museo, cafe, otroCafe], { cuando: { modo: "hoy_ahora" } }, new Date(`${DOMINGO}T22:00:00Z`));
-    expect(r.alternativas[0]!.inicio).toEqual({ fecha: DOMINGO, minuto: hhmm(12) });
-    expect(r.alternativas[0]!.evaluacion.actividades[0]!.tiempo!.inicioMin).toBe(hhmm(12));
+  describe("vigencia: hasta el final estimado, con un tope de 12 horas desde el inicio", () => {
+    /** Museo 90 min, 5 de traslado y café 45: el plan de las 12:00 termina a las 14:20. Monterrey = UTC − 6. */
+    const a = (utc: string) => new Date(`${utc}:00Z`);
+    const consultarA = (ahora: Date, o: Partial<PeticionAlternativas> = {}, lugares = [museo, cafe, otroCafe]) =>
+      preparar(...lugares).servicio.alternativas(pedir(o), ahora);
+
+    test.each([
+      ["antes de empezar", "2026-12-06T15:00"],
+      ["en curso", "2026-12-06T19:00"],
+      ["en su minuto final", "2026-12-06T20:20"],
+    ])("%s se consulta a la hora original, sin reajustarla", async (_, ahora) => {
+      const r = await consultarA(a(ahora));
+      if (r.tipo !== "alternativas") throw new Error(r.tipo);
+      expect(r.alternativas[0]!.inicio).toEqual({ fecha: DOMINGO, minuto: hhmm(12) });
+      expect(r.alternativas[0]!.evaluacion.actividades[0]!.tiempo!.inicioMin).toBe(hhmm(12));
+    });
+
+    test("un plan de «hoy, desde ahora» tampoco se mueve a la hora de la consulta", async () => {
+      const r = await consultarA(a("2026-12-06T19:00"), { cuando: { modo: "hoy_ahora" } });
+      expect(r).toMatchObject({ tipo: "alternativas", alternativas: [{ inicio: { fecha: DOMINGO, minuto: hhmm(12) } }] });
+    });
+
+    test("un plan de otro día se puede consultar", async () => {
+      const inicio = { fecha: "2026-12-12", minuto: hhmm(11) };
+      const r = await consultarA(AHORA, { cuando: { modo: "propuesta", fecha: inicio.fecha }, inicio });
+      expect(r).toMatchObject({ tipo: "alternativas", alternativas: [{ inicio }] });
+    });
+
+    test("un minuto después de su final: hora_expirada, sin buscar candidatos", async () => {
+      const { servicio, pedidos } = preparar(museo, cafe, otroCafe);
+      expect(await servicio.alternativas(pedir(), a("2026-12-06T20:21"))).toEqual({ tipo: "hora_expirada" });
+      expect(pedidos).toHaveLength(0);
+    });
+
+    test("un plan que cruza la medianoche sigue vigente al día siguiente hasta su final", async () => {
+      const bar = lugar("bar");
+      const inicio = { fecha: DOMINGO, minuto: hhmm(23, 30) };
+      const o = {
+        cuando: { modo: "indicada" as const, ...inicio }, inicio, ranura: "bar",
+        plan: { plantilla: "noche_fuera", actividades: [{ ranura: "bar", ref: bar.ref }] },
+      };
+      const lugares = [bar, lugar("bar")];
+      expect((await consultarA(a("2026-12-07T07:00"), o, lugares)).tipo).toBe("alternativas"); // 01:00 del día 7
+      expect(await consultarA(a("2026-12-07T07:01"), o, lugares)).toEqual({ tipo: "hora_expirada" });
+    });
+
+    test("pasadas 12 horas desde el inicio no se consulta nada", async () => {
+      const origen = { tipo: "punto" as const, ref: "denue:no" }; // si se resolviera, sería punto_no_disponible
+      expect(await consultarA(a("2026-12-07T06:01"), { origen })).toEqual({ tipo: "hora_expirada" });
+    });
+
+    test("si el final no se puede calcular, vale el tope de 12 horas", async () => {
+      const sinSitio = lugar("cafeteria_neveria", { lat: null, lon: null });
+      const plan = { plantilla: "visita_cultural", actividades: [{ ranura: "exposicion", ref: museo.ref }, { ranura: "cafe", ref: sinSitio.ref }] };
+      const lugares = [museo, sinSitio, otroCafe];
+      expect((await consultarA(a("2026-12-07T06:00"), { plan }, lugares)).tipo).toBe("alternativas"); // 12 h justas
+      expect(await consultarA(a("2026-12-07T06:01"), { plan }, lugares)).toEqual({ tipo: "hora_expirada" });
+    });
+  });
+
+  test("no ofrece lo que incumple presupuesto, horario, municipio, propósito o estado", async () => {
+    const incumplen = [
+      lugar("cafeteria_neveria", { precios: [precio({ minCentavos: 200_000, maxCentavos: 200_000 })] }),
+      lugar("cafeteria_neveria", { horarios: [horario(todosLosDias([[hhmm(18), hhmm(22)]]))] }),
+      lugar("cafeteria_neveria", { municipio: "003" }),
+      lugar("restaurante"),
+      lugar("cafeteria_neveria", { estado: "pendiente" }),
+    ];
+    expect(refsDe(await consultar([museo, cafe, otroCafe, ...incumplen]))).toEqual([[museo.ref, otroCafe.ref]]);
+    expect(await consultar([museo, cafe, ...incumplen])).toMatchObject({ alternativas: [], motivo: "agotado" });
+  });
+
+  test("una parada que dejó de ser elegible se puede reemplazar; si es una que se conserva, no hay alternativas", async () => {
+    const cerrado = lugar("cafeteria_neveria", { estado: "pendiente" });
+    const plan = { plantilla: "visita_cultural", actividades: [{ ranura: "exposicion", ref: museo.ref }, { ranura: "cafe", ref: cerrado.ref }] };
+    expect(refsDe(await consultar([museo, cerrado, otroCafe], { plan }))).toEqual([[museo.ref, otroCafe.ref]]);
+    const r = await consultar([museo, cerrado, lugar("museo")], { plan, ranura: "exposicion" });
+    expect(r.alternativas).toEqual([]);
+  });
+
+  test("un plan manipulado, con una parada que no es de su ranura, no produce alternativas", async () => {
+    const comida = lugar("restaurante");
+    const plan = { plantilla: "visita_cultural", actividades: [{ ranura: "exposicion", ref: comida.ref }, { ranura: "cafe", ref: cafe.ref }] };
+    expect((await consultar([comida, cafe, otroCafe], { plan })).alternativas).toEqual([]);
+  });
+
+  test("misma semilla y mismo catálogo, misma respuesta; la semilla decide entre equivalentes", async () => {
+    const cafes = Array.from({ length: 12 }, () => lugar("cafeteria_neveria"));
+    const con = async (semilla: string, lugares: Lugar[]) => refsDe(await consultar(lugares, { semilla }));
+    const a = await con("a", [museo, cafe, ...cafes]);
+    expect(await con("a", [...cafes].reverse().concat(museo, cafe))).toEqual(a);
+    expect(await con("b", [museo, cafe, ...cafes])).not.toEqual(a);
   });
 
   test("no toca la memoria y ofrece también lugares ya mostrados", async () => {

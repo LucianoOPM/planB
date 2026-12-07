@@ -8,7 +8,8 @@ import { PLANTILLAS } from "@config/plantillas";
 import { categories, categoryActivities, openingHourDays, openingHours, openingHourSlots, osmPlaces, places, placeSources, prices } from "@db/schema";
 import { crearDbLectura } from "@db/lectura";
 import { semanaAFilas, type Semana } from "@db/semana";
-import { SUBCATEGORIAS_DE_REFERENCIA } from "@plan/dominio/referencias";
+import { ESTADOS_USO } from "@db/vocabularios";
+import { esPuntoDeReferencia, SUBCATEGORIAS_DE_REFERENCIA } from "@plan/dominio/referencias";
 import { CatalogoRepositorio, type Filtro } from "@plan/repositorio";
 import { CatalogoServicio, PlanServicio } from "@plan/servicio";
 import { guardaBasePruebas, vaciar } from "./fixtures-catalogo";
@@ -139,7 +140,7 @@ describe.skipIf(!url)("PostgreSQL: lectura del catálogo (base de pruebas)", () 
     await escritura.insert(placeSources).values([registro("sic:t7", "t-biblioteca"), registro("denue:t8", "t-parque-pend")]);
     // La biblioteca contextual y el museo sirven de referencia; cafés, arcades y pendientes, no.
     const puntos = (repo: CatalogoRepositorio) => new CatalogoServicio(repo).puntosReferencia();
-    expect((await puntos(repositorio)).map((p) => [p.ref, p.catalogo])).toEqual([["osm:node/1", "osm"], ["sic:t3", "principal"], ["sic:t7", "principal"]]);
+    expect((await puntos(repositorio)).map((p) => [p.ref, p.catalogo])).toEqual([["osm:node/1", "osm"], ["sic:t7", "principal"], ["sic:t3", "principal"]]);
     expect(await refs({ subcategorias: ["biblioteca"] })).toEqual([]);
     expect((await puntos(soloOsm)).map((p) => p.ref)).toEqual(["osm:node/1"]);
   });
@@ -157,6 +158,16 @@ describe.skipIf(!url)("PostgreSQL: lectura del catálogo (base de pruebas)", () 
     // El museo no tiene precio: el plan es válido, pero no se afirma que quepa.
     expect(primero!.evaluacion).toMatchObject({ valida: true, total: { economia: "incierto" } });
     for (const plan of respuesta.planes) expect(new Set(plan.actividades.map((a) => a.lugar.catalogo)).size).toBe(1);
+  });
+  // Al final: añade museos que cambiarían las pruebas anteriores.
+  test("estado por estado, la consulta y el dominio admiten los mismos puntos", async () => {
+    const museo = { category: "cultura", subcategory: "museo" };
+    await escritura.insert(places).values(ESTADOS_USO.map((status) => lugar(`t-${status}`, { ...museo, status })));
+    const pedidas = ESTADOS_USO.map((status) => `denue:${status}`);
+    await escritura.insert(placeSources).values(ESTADOS_USO.map((status) => registro(`denue:${status}`, `t-${status}`)));
+    const listados = new Set((await soloPrincipal.cargarPuntos(SUBCATEGORIAS_DE_REFERENCIA)).map((p) => p.ref));
+    const porRef = await soloPrincipal.cargarPorRef(pedidas);
+    expect(pedidas.filter((r) => listados.has(r))).toEqual(pedidas.filter((r) => esPuntoDeReferencia(porRef.get(r)!)));
   });
   test("las plantillas usan subcategorías y actividades del vocabulario del catálogo", async () => {
     const estados = new Map((await escritura.select().from(categories)).map((c) => [c.subcategory, c.defaultStatus]));

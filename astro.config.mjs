@@ -4,7 +4,7 @@ import react from "@astrojs/react";
 import tailwindcss from "@tailwindcss/vite";
 import { defineConfig, envField } from "astro/config";
 
-// Provisional: se fija al medir los contratos reales (F5).
+// 65,536 bytes (64 KiB), definitivo para el MVP: la solicitud válida más grande cabe (medido en F5).
 const LIMITE_CUERPO = 64 * 1024;
 
 // Opcionales: se exige DATABASE_URL o las variables PG*, regla que está en src/config/entorno.ts.
