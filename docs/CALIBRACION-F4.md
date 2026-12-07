@@ -20,7 +20,7 @@ Informe del 2026-12-06. Mediciones de solo lectura con el catálogo real, en el 
 - Ejemplos: $1,000, 2 personas, sin tiempo máximo, semillas `d0`… (10 a las 12:00, 40 a las 23:30) desde los 6 orígenes.
 - «×10» multiplica `candidatosPorRanura`, `candidatosPorOpcional`, `evaluaciones` y `evaluacionesPorTurno`. Los tiempos incluyen la carga desde PostgreSQL.
 - Los tres intereses son comer, arte y cultura, y compras.
-- Reproducir: `bun scripts/db/medir-generacion.ts` (candidatos, matriz, noche y variedad) y `bun research/calibracion/<reglas|alternativas|tope-opcional|decisiones>.ts`.
+- Reproducir: `bun scripts/db/medir-generacion.ts` (candidatos, matriz, noche y variedad) y `bun research/calibracion/<reglas|alternativas|tope-opcional|decisiones|filtro>.ts`.
 
 ## 1. Alternativas
 
@@ -184,3 +184,13 @@ Cada celda es **cargados → elegibles con $0 · elegibles con $200 o más**; un
 - **Con $0** solo quedan candidatos en pasear, patrimonio y una exposición en Madero: el resto no tiene gratuidad confirmada ni «Sin costo previsto».
 - **Con $200 o más** el filtro casi no descarta en los municipios completos; con radio descarta además lo que la caja de preselección trae fuera de los 3 km.
 - **Ranuras escasas:** exposición, compras y diversión en Playa Miramar (ninguna exposición) y en el centro de Altamira.
+
+**Costo de compartir reglas con `evaluar`** (antes: `8994a00`). `research/calibracion/filtro.ts`, en memoria y sin base de datos, 72 escenarios; cinco corridas alternando el código anterior y el nuevo, mediana en ms:
+
+| Medida | Antes | Ahora |
+|---|---|---|
+| Filtro previo sobre todo lo cargado | 84 (70–96) | 84 (64–89) |
+| `evaluar` sobre cada lugar por separado | 1,022 (949–1,103) | 1,033 (953–1,156) |
+| Generar las tandas | 2,168 (1,882–2,297) | 2,178 (1,957–2,407) |
+
+La diferencia queda dentro de la variación entre corridas. Los lugares filtrados, los hallazgos y las tandas son idénticos antes y después.

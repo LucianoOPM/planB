@@ -3,7 +3,7 @@
 import { PARAMETROS, type Parametros } from "@config/parametros";
 import type { Plantilla } from "@config/plantillas";
 import { costoDe } from "./economia";
-import { evaluar, franjaDe } from "./evaluar";
+import { evaluar, franjaDe, impedimentosDelLugar, sinGratuidad } from "./evaluar";
 import type { Codigo, Contexto, Evaluacion, Experiencia } from "./experiencia";
 import { haversineKm } from "./geografia";
 import type { Lugar } from "./lugar";
@@ -70,15 +70,18 @@ function comparar(a: number[], b: number[]): number {
   return 0;
 }
 
-/** Falso si ni siquiera solo puede entrar en un plan, sea cual sea la hora o la posición: no se combina. */
+/**
+ * Falso si ni siquiera solo puede entrar en un plan, sea cual sea la hora o la posición: no se combina. Son condiciones
+ * necesarias, no suficientes: la validez la decide `evaluar` sobre el itinerario completo.
+ */
 export function puedeEntrar(l: Lugar, contexto: Contexto, p: Parametros): boolean {
-  const { origen, limiteCentavos, maxMinutos } = contexto;
-  if (l.lat === null || l.lon === null) return false;
-  if (origen.tipo === "municipio" ? l.municipio !== origen.codigo : haversineKm(origen, punto(l)) > origen.radioKm) return false;
-  const duracion = p.duraciones[l.subcategoria ?? ""];
-  if (!duracion || (maxMinutos !== null && duracion.min > maxMinutos)) return false;
-  const { minCentavos, maxCentavos } = costoDe(l, contexto, p);
-  return limiteCentavos === 0 ? maxCentavos === 0 : minCentavos <= limiteCentavos;
+  if (impedimentosDelLugar(l, contexto, p).length) return false;
+  const { limiteCentavos, maxMinutos } = contexto;
+  // Las dos comparaciones siguientes no son las de `evaluar`, que mira totales (duraciones con traslados y esperas, y suma
+  // de costos): aquí se descarta lo que un solo lugar, con lo mínimo que aporta, ya excede.
+  if (maxMinutos !== null && p.duraciones[l.subcategoria!]!.min > maxMinutos) return false;
+  const costo = costoDe(l, contexto, p);
+  return !sinGratuidad(costo, limiteCentavos) && costo.minCentavos <= limiteCentavos;
 }
 
 /** Orden por niveles discretos, sin pesos; a igualdad, sorteo reproducible por semilla, ranura y lugar. */
