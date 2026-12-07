@@ -4,12 +4,13 @@ import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/bun-sql";
 import { migrate } from "drizzle-orm/bun-sql/migrator";
-import { categories, openingHourDays, openingHours, openingHourSlots, osmPlaces, places, placeSources, prices } from "@db/schema";
+import { PLANTILLAS } from "@config/plantillas";
+import { categories, categoryActivities, openingHourDays, openingHours, openingHourSlots, osmPlaces, places, placeSources, prices } from "@db/schema";
 import { crearDbLectura } from "@db/lectura";
 import { semanaAFilas, type Semana } from "@db/semana";
 import { SUBCATEGORIAS_DE_REFERENCIA } from "@plan/dominio/referencias";
 import { CatalogoRepositorio, type Filtro } from "@plan/repositorio";
-import { CatalogoServicio } from "@plan/servicio";
+import { CatalogoServicio, PlanServicio } from "@plan/servicio";
 import { guardaBasePruebas, vaciar } from "./fixtures-catalogo";
 
 const url = process.env.TEST_DATABASE_URL;
@@ -141,6 +142,36 @@ describe.skipIf(!url)("PostgreSQL: lectura del catálogo (base de pruebas)", () 
     expect((await puntos(repositorio)).map((p) => [p.ref, p.catalogo])).toEqual([["osm:node/1", "osm"], ["sic:t3", "principal"], ["sic:t7", "principal"]]);
     expect(await refs({ subcategorias: ["biblioteca"] })).toEqual([]);
     expect((await puntos(soloOsm)).map((p) => p.ref)).toEqual(["osm:node/1"]);
+  });
+  test("el servicio arma una tanda con el repositorio real", async () => {
+    // Domingo 2026-12-06: 09:00 en Monterrey, salida a las 12:00.
+    const respuesta = await new PlanServicio(repositorio).generar({
+      presupuesto: { pesos: 1000, modalidad: "total" }, personas: 2, menores: null,
+      cuando: { modo: "indicada", fecha: "2026-12-06", minuto: 720 },
+      origen: { tipo: "municipio", codigo: "038" }, maxMinutos: null, caminando: false, intereses: ["arte_cultura"], semilla: "s",
+    }, new Date("2026-12-06T15:00:00Z"));
+    if (respuesta.tipo !== "tanda") throw new Error(respuesta.tipo);
+    expect(respuesta.planes).toHaveLength(3);
+    const [primero] = respuesta.planes;
+    expect(primero!.actividades.map((a) => [a.ranura, a.lugar.ref])).toEqual([["exposicion", "sic:t3"], ["cafe", "denue:t1"]]);
+    // El museo no tiene precio: el plan es válido, pero no se afirma que quepa.
+    expect(primero!.evaluacion).toMatchObject({ valida: true, total: { economia: "incierto" } });
+    for (const plan of respuesta.planes) expect(new Set(plan.actividades.map((a) => a.lugar.catalogo)).size).toBe(1);
+  });
+  test("las plantillas usan subcategorías y actividades del vocabulario del catálogo", async () => {
+    const estados = new Map((await escritura.select().from(categories)).map((c) => [c.subcategory, c.defaultStatus]));
+    const actividadesDe = Map.groupBy(await escritura.select().from(categoryActivities), (a) => a.subcategory);
+    for (const ranura of PLANTILLAS.flatMap((p) => p.ranuras)) {
+      const admitidas = [...ranura.subcategorias, ...(ranura.contextuales ?? [])];
+      // Los templos son «pendiente» por defecto y solo entran los que tienen respaldo (ARQUITECTURA §3.1).
+      expect(ranura.subcategorias.filter((s) => !["recomendable", "pendiente"].includes(estados.get(s)!))).toEqual([]);
+      expect((ranura.contextuales ?? []).filter((s) => estados.get(s) !== "contextual")).toEqual([]);
+      expect([...new Set(admitidas.flatMap((s) => (actividadesDe.get(s) ?? []).map((a) => a.activity)))].sort())
+        .toEqual([...ranura.actividades].sort());
+    }
+  });
+  test("los intereses de cada subcategoría salen del catálogo", async () => {
+    expect((await repositorio.cargarIntereses()).get("museo")!.sort()).toEqual(["arte_cultura", "conocer_ciudad"]);
   });
   test("la conexión de la aplicación no puede escribir", async () => {
     const error = await db.delete(prices).then(() => null, (e) => e);
