@@ -67,3 +67,11 @@ export function toleranciaCostera(lon: number, lat: number, zona: Municipio[], v
   const metros = mejor.dx * 111_320 * Math.cos((lat * Math.PI) / 180);
   return metros <= maxM ? { cve: mejor.cve, distancia_m: Math.round(metros) } : null;
 }
+
+const rad = (grados: number) => (grados * Math.PI) / 180;
+
+/** Distancia en línea recta (Haversine): la que el planificador usa para radio, traslados y compacidad. */
+export function haversineKm(a: { lat: number; lon: number }, b: { lat: number; lon: number }): number {
+  const h = Math.sin(rad(b.lat - a.lat) / 2) ** 2 + Math.cos(rad(a.lat)) * Math.cos(rad(b.lat)) * Math.sin(rad(b.lon - a.lon) / 2) ** 2;
+  return 2 * 6371 * Math.asin(Math.sqrt(h));
+}
