@@ -2,7 +2,7 @@
 // de detenerse en el primero. Elegir lugares, omitir opcionales y buscar alternativas es de quien genera (F4).
 import { PARAMETROS, type NivelFranja, type Parametros } from "@config/parametros";
 import { costoDe } from "./economia";
-import { hallazgo, type Codigo, type Contexto, type Evaluacion, type Experiencia, type Hallazgo, type Tiempo } from "./experiencia";
+import { hallazgo, type Codigo, type Contexto, type Costo, type Evaluacion, type Experiencia, type Hallazgo, type Tiempo } from "./experiencia";
 import { haversineKm } from "./geografia";
 import { aperturas, cierres, consultarHorario } from "./horario";
 import type { Lugar } from "./lugar";
@@ -14,12 +14,32 @@ type Marcar = (codigo: Codigo, donde?: Pick<Hallazgo, "actividad" | "tramo" | "r
 
 const CONSUMOS = ["comida", "cafe_postres"];
 
-function franjaDe(lugar: Lugar, minuto: number, p: Parametros): NivelFranja {
+export function franjaDe(lugar: Lugar, minuto: number, p: Parametros): NivelFranja {
   const m = minuto % 1440;
   const { manana, tarde, noche } = p.franjas;
   const franja = m < manana ? "madrugada" : m < tarde ? "manana" : m < noche ? "tarde" : "noche";
   return p.nivelesPorCategoria[lugar.categoria ?? ""]?.[franja] ?? "admisible";
 }
+
+const puntoDe = ({ lat, lon }: Lugar): Punto | null => (lat === null || lon === null ? null : { lat, lon });
+
+// Reglas que juzgan un lugar por sí solo, vaya donde vaya en el itinerario: la generación las usa también para no combinar
+// lo que nunca sería válido. Lo que depende de las demás paradas (tramos, horas, totales) se calcula solo en `evaluar`.
+
+/** Ubicación y datos que un lugar necesita para estar en cualquier plan de esta búsqueda. */
+export function impedimentosDelLugar(lugar: Lugar, { origen }: Contexto, p: Parametros): Codigo[] {
+  const aqui = puntoDe(lugar);
+  const motivos: Codigo[] = [];
+  if (!aqui) motivos.push("sin_coordenadas");
+  if (!p.duraciones[lugar.subcategoria ?? ""]) motivos.push("sin_duracion");
+  if (origen.tipo === "municipio") {
+    if (lugar.municipio !== origen.codigo) motivos.push("fuera_de_municipio");
+  } else if (aqui && haversineKm(origen, aqui) > origen.radioKm) motivos.push("fuera_de_radio");
+  return motivos;
+}
+
+/** Con presupuesto $0 cada actividad necesita gratuidad confirmada o «Sin costo previsto». */
+export const sinGratuidad = (costo: Costo, limiteCentavos: number) => limiteCentavos === 0 && costo.maxCentavos !== 0;
 
 /** Una franja poco razonable solo la sostiene un horario publicado que cubra la estancia. */
 const franjaImposible = (t: Tiempo) => t.franja === "poco_razonable" && t.horario !== "compatible";
@@ -115,18 +135,14 @@ export function evaluar(experiencia: Experiencia, contexto: Contexto, p: Paramet
   const paradas: Parada[] = [];
   let anterior: Punto | null = origen.tipo === "municipio" ? null : origen;
   const distancias = actividades.map(({ lugar }, i) => {
-    const aqui = lugar.lat === null || lugar.lon === null ? null : { lat: lugar.lat, lon: lugar.lon };
+    const aqui = puntoDe(lugar);
     const km = anterior && aqui ? haversineKm(anterior, aqui) : null;
     anterior = aqui;
     const duracion = p.duraciones[lugar.subcategoria ?? ""];
-    if (!aqui) marcar("sin_coordenadas", { actividad: i });
-    if (!duracion) marcar("sin_duracion", { actividad: i });
+    for (const codigo of impedimentosDelLugar(lugar, contexto, p)) marcar(codigo, { actividad: i });
     if (paradas.length === i && aqui && duracion) {
       paradas.push({ lugar, ...duracion, trasladoMin: km === null ? 0 : p.reservas.find(([hasta]) => km <= hasta)![1] });
     }
-    if (origen.tipo === "municipio") {
-      if (lugar.municipio !== origen.codigo) marcar("fuera_de_municipio", { actividad: i });
-    } else if (aqui && haversineKm(origen, aqui) > origen.radioKm) marcar("fuera_de_radio", { actividad: i });
     const maximoKm = contexto.caminando ? p.distanciaMaximaCaminandoKm : p.distanciaMaximaKm;
     if (i > 0 && km !== null && km > maximoKm) marcar("distancia_excesiva", { tramo: i });
     return km === null ? null : Math.round(km * 1000);
@@ -150,9 +166,8 @@ export function evaluar(experiencia: Experiencia, contexto: Contexto, p: Paramet
   const costos = actividades.map((a) => costoDe(a.lugar, contexto, p));
   costos.forEach((c, actividad) => {
     const donde = { actividad };
-    if (limiteCentavos === 0) {
-      if (c.maxCentavos !== 0) marcar("sin_gratuidad", donde);
-    } else if (c.maxCentavos === null) marcar("costo_desconocido", donde);
+    if (sinGratuidad(c, limiteCentavos)) marcar("sin_gratuidad", donde);
+    else if (c.maxCentavos === null) marcar("costo_desconocido", donde);
     if (c.estado === "sin_costo_previsto") marcar("sin_costo_previsto", donde);
     if (c.discrepante) marcar("precio_discrepante", donde);
     if (p.orientadasAAdultos.includes(actividades[actividad]!.lugar.subcategoria ?? "")) {

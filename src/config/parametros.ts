@@ -62,9 +62,15 @@ export const PARAMETROS = {
   orientadasAAdultos: ["bar", "antro"],
   /** Política provisional hasta la revisión legal de los catálogos (PRODUCTO §3.4). */
   mezclarCatalogos: false,
-  /** Topes de la búsqueda (ROADMAP F4). */
+  /** Una opcional que no añade un interés entra solo a esta distancia o menos y en esta proporción de las experiencias. Valores iniciales. */
+  opcionales: { cercaKm: 0.5, probabilidad: 0.5 },
+  /** Salidas en las que el orden nocturno actúa: desde `desde` hasta antes de `hasta`. */
+  ordenNocturno: { desde: 19 * 60, hasta: 6 * 60 },
+  /** Topes de la búsqueda, aprobados con las mediciones de docs/CALIBRACION-F4.md. */
   topes: {
     planesPorTanda: 3,
+    /** Alternativas que se ofrecen para una parada. */
+    alternativas: 3,
     /** Candidatos que se prueban en una ranura obligatoria distinta del ancla. */
     candidatosPorRanura: 20,
     candidatosPorOpcional: 5,
@@ -72,6 +78,9 @@ export const PARAMETROS = {
     evaluaciones: 2000,
     /** Evaluaciones seguidas de una plantilla antes de pasar a la siguiente, para que una que falla no gaste todo. */
     evaluacionesPorTurno: 200,
+    /** Límites de la memoria de «Generar más». */
+    experienciasEnMemoria: 60,
+    generaciones: 20,
   },
 };
 

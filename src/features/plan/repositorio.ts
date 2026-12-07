@@ -5,7 +5,7 @@ import { and, between, eq, inArray, isNotNull, or } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { CATALOGOS_HABILITADOS } from "@config/catalogos";
 import type { DbLectura } from "@db/lectura";
-import { categoryInterests, openingHourDays, openingHours, openingHourSlots, osmPlaces, places, placeSources, prices } from "@db/schema";
+import { categoryActivities, categoryInterests, openingHourDays, openingHours, openingHourSlots, osmPlaces, places, placeSources, prices } from "@db/schema";
 import { filasASemana, type FilaFranja } from "@db/semana";
 import type { Catalogo, HorarioObservado, Lugar, PrecioObservado } from "./dominio/lugar";
 import type { PuntoReferencia } from "./dominio/referencias";
@@ -134,6 +134,13 @@ export class CatalogoRepositorio {
     const filas = await this.db.select({ subcategoria: categoryInterests.subcategory, interes: categoryInterests.interest })
       .from(categoryInterests);
     return new Map([...Map.groupBy(filas, (f) => f.subcategoria)].map(([s, suyas]) => [s, suyas.map((f) => f.interes)]));
+  }
+
+  /** Actividades que se pueden hacer en cada subcategoría, según el vocabulario del catálogo. */
+  async cargarActividades(): Promise<Map<string, string[]>> {
+    const filas = await this.db.select({ subcategoria: categoryActivities.subcategory, actividad: categoryActivities.activity })
+      .from(categoryActivities);
+    return new Map([...Map.groupBy(filas, (f) => f.subcategoria)].map(([s, suyas]) => [s, suyas.map((f) => f.actividad)]));
   }
 
   /** Lugares de esas subcategorías que pueden orientar (recomendables o contextuales), una consulta por catálogo. */

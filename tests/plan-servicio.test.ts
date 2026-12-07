@@ -5,9 +5,9 @@ import { crearContexto } from "@plan/dominio/experiencia";
 import { haversineKm } from "@plan/dominio/geografia";
 import type { Lugar } from "@plan/dominio/lugar";
 import type { Filtro } from "@plan/repositorio";
-import { PlanServicio, type PeticionPlanes } from "@plan/servicio";
+import { PlanServicio, type Memoria, type PeticionAlternativas, type PeticionPlanes } from "@plan/servicio";
 import { PLANTILLAS } from "@config/plantillas";
-import { DOMINGO, hhmm, lugar } from "./fixtures-plan";
+import { DOMINGO, hhmm, horario, lugar, semana } from "./fixtures-plan";
 
 /** 09:00 en Monterrey del domingo de los fixtures. */
 const AHORA = new Date(`${DOMINGO}T15:00:00Z`);
@@ -17,12 +17,20 @@ const peticion = (o: Partial<PeticionPlanes> = {}): PeticionPlanes => ({
   origen: { tipo: "municipio", codigo: "038" }, maxMinutos: null, caminando: false, semilla: "s", ...o,
 });
 
+/** record_id secundarios del repositorio falso: otro registro de un lugar → su ancla. */
+const OTROS_REGISTROS = new Map<string, string>();
+
 function preparar(...lugares: Lugar[]) {
   const pedidos: Filtro[] = [];
   const consultas = { intereses: 0 };
   const servicio = new PlanServicio({
+    cargarActividades: async () => new Map([["museo", ["visitar_exposicion"]], ["cafeteria_neveria", ["tomar_cafe_o_postre"]]]),
     cargarCandidatos: async (f) => (pedidos.push(f), lugares),
-    cargarIntereses: async () => (consultas.intereses++, new Map([["museo", ["arte_cultura"]], ["restaurante", ["comer"]]])),
+    cargarPorRef: async (refs) => new Map(refs.flatMap((ref) => {
+      const suyo = lugares.find((l) => l.ref === (OTROS_REGISTROS.get(ref) ?? ref));
+      return suyo ? [[ref, suyo] as const] : [];
+    })),
+    cargarIntereses: async () => (consultas.intereses++, new Map([["museo", ["arte_cultura"]], ["restaurante", ["comer"]], ["cafeteria_neveria", ["comer"]]])),
   });
   return { servicio, pedidos, consultas };
 }
@@ -118,5 +126,180 @@ describe("tanda", () => {
     expect(propuesta.planes[0]!.inicio).toEqual({ fecha: "2026-12-12", minuto: hhmm(11) });
     const indicada = await tanda([cafe], { cuando: { modo: "indicada", fecha: DOMINGO, minuto: hhmm(23, 30) } });
     expect(indicada.planes[0]!.inicio).toEqual({ fecha: DOMINGO, minuto: hhmm(23, 30) });
+  });
+});
+
+describe("generar más", () => {
+  const catalogo = () => ["museo", "cafeteria_neveria", "restaurante", "parque", "bar"].flatMap((s) => [lugar(s), lugar(s)]);
+  const conjuntos = (t: { planes: { actividades: { lugar: Lugar }[] }[] }) =>
+    t.planes.map((p) => p.actividades.map((a) => a.lugar.ref).sort().join());
+  const memoria = (o: Partial<Memoria> = {}): Memoria => ({ semilla: "s", generacion: 1, experiencias: [], anclas: [], ...o });
+  const vista = (...lugares: Lugar[]) => ({ plantilla: "salir_a_comer", actividades: lugares.map((l) => ({ ranura: "comida", ref: l.ref })) });
+
+  test("la memoria acumula experiencias y anclas, y la segunda tanda no repite", async () => {
+    const lugares = catalogo();
+    const primera = await tanda(lugares);
+    expect(primera.memoria).toMatchObject({ semilla: "s", generacion: 1 });
+    expect(primera.memoria.experiencias).toEqual(primera.planes.map((p) => ({
+      plantilla: p.plantilla, actividades: p.actividades.map((a) => ({ ranura: a.ranura, ref: a.lugar.ref })),
+    })));
+    expect(primera.memoria.anclas).toEqual([...new Set(primera.planes.map((p) => p.ancla))]);
+    const segunda = await tanda(lugares, { memoria: primera.memoria });
+    expect(segunda.planes).toHaveLength(3);
+    expect(conjuntos(segunda).filter((c) => conjuntos(primera).includes(c))).toEqual([]);
+    expect(segunda.memoria.generacion).toBe(2);
+    expect(segunda.memoria.experiencias).toHaveLength(6);
+    expect(segunda.memoria.experiencias.slice(0, 3)).toEqual(primera.memoria.experiencias);
+  });
+
+  test("la misma solicitud, semilla y memoria reproducen el resultado", async () => {
+    const lugares = catalogo();
+    const { memoria: previa } = await tanda(lugares);
+    const una = await tanda(lugares, { memoria: previa });
+    expect(await tanda([...lugares].reverse(), { memoria: previa })).toEqual(una);
+  });
+
+  test("manda la semilla de la memoria, no la de la petición", async () => {
+    expect((await tanda(catalogo(), { semilla: "otra", memoria: memoria() })).semilla).toBe("s");
+  });
+
+  test("es la misma experiencia con otro orden y con otro registro del mismo lugar", async () => {
+    const [museo, cafe] = [lugar("museo"), lugar("cafeteria_neveria")];
+    OTROS_REGISTROS.set("overture:cafe", cafe.ref);
+    const previa = memoria({
+      experiencias: [{ plantilla: "visita_cultural", actividades: [{ ranura: "cafe", ref: "overture:cafe" }, { ranura: "exposicion", ref: museo.ref }] }],
+      anclas: [museo.ref],
+    });
+    // Con interés en comer, el café siempre acompaña al museo: sin deduplicar, volvería la pareja.
+    const t = await tanda([museo, cafe], { memoria: previa, intereses: ["comer"] });
+    expect(conjuntos(t)).toEqual([cafe.ref]);
+    // La referencia recibida se conserva tal cual.
+    expect(t.memoria.experiencias[0]).toEqual(previa.experiencias[0]!);
+  });
+
+  test("una referencia que ya no está en el catálogo se conserva", async () => {
+    const previa = memoria({ experiencias: [vista(lugar("restaurante"))], anclas: ["denue:desaparecido"] });
+    const t = await tanda([lugar("restaurante")], { memoria: previa });
+    expect(t.memoria.experiencias[0]).toEqual(previa.experiencias[0]!);
+    expect(t.memoria.anclas[0]).toBe("denue:desaparecido");
+  });
+
+  test("agotado: se mostró todo lo que había", async () => {
+    const lugares = [lugar("restaurante"), lugar("restaurante")];
+    const primera = await tanda(lugares);
+    expect(primera.planes).toHaveLength(2);
+    expect(await tanda(lugares, { memoria: primera.memoria })).toMatchObject({ planes: [], motivo: "agotado" });
+  });
+
+  test("limite_de_busqueda: un tope dejó candidatos sin probar", async () => {
+    const cerrados = Array.from({ length: 6 }, () => lugar("cafeteria_neveria", { horarios: [horario(semana({ 6: [] }))] }));
+    // Los cafés cubren el interés: todos se prueban como opcional, sin depender del sorteo.
+    expect((await tanda([lugar("museo"), ...cerrados], { intereses: ["comer"] })).motivo).toBe("limite_de_busqueda");
+  });
+
+  test.each([
+    ["generaciones", { generacion: 20 }],
+    ["experiencias", { experiencias: Array.from({ length: 60 }, () => vista(lugar("restaurante"))) }],
+  ])("limite_de_memoria por %s: no consulta ni cambia la memoria", async (_, llena) => {
+    const { servicio, pedidos } = preparar(lugar("restaurante"));
+    const previa = memoria(llena);
+    const r = await servicio.generar(peticion({ memoria: previa }), AHORA);
+    expect(r).toMatchObject({ tipo: "tanda", planes: [], motivo: "limite_de_memoria", memoria: previa });
+    expect(pedidos).toHaveLength(0);
+  });
+
+  test("limite_de_memoria: la última tanda se recorta a lo que cabe", async () => {
+    const previa = memoria({ experiencias: Array.from({ length: 59 }, () => vista(lugar("restaurante"))) });
+    const t = await tanda(catalogo(), { memoria: previa });
+    expect(t.planes).toHaveLength(1);
+    expect(t.motivo).toBe("limite_de_memoria");
+    expect(t.memoria.experiencias).toHaveLength(60);
+  });
+});
+
+describe("alternativas", () => {
+  const museo = lugar("museo");
+  const cafe = lugar("cafeteria_neveria");
+  const otroCafe = lugar("cafeteria_neveria");
+  const pedir = (o: Partial<PeticionAlternativas> = {}): PeticionAlternativas => ({
+    ...peticion(), inicio: { fecha: DOMINGO, minuto: hhmm(12) }, ranura: "cafe",
+    plan: { plantilla: "visita_cultural", actividades: [{ ranura: "exposicion", ref: museo.ref }, { ranura: "cafe", ref: cafe.ref }] },
+    ...o,
+  });
+  async function consultar(lugares: Lugar[], o: Partial<PeticionAlternativas> = {}, ahora = AHORA) {
+    const r = await preparar(...lugares).servicio.alternativas(pedir(o), ahora);
+    if (r.tipo !== "alternativas") throw new Error(r.tipo);
+    return r;
+  }
+  const refsDe = (r: { alternativas: { actividades: { lugar: Lugar }[] }[] }) => r.alternativas.map((a) => a.actividades.map((x) => x.lugar.ref));
+
+  test("excluye el lugar actual y el resto del itinerario aunque vengan con otro registro", async () => {
+    OTROS_REGISTROS.set("overture:museo", museo.ref).set("overture:otro-cafe", cafe.ref);
+    const plan = { plantilla: "visita_cultural", actividades: [{ ranura: "exposicion", ref: "overture:museo" }, { ranura: "cafe", ref: "overture:otro-cafe" }] };
+    const r = await consultar([museo, cafe, otroCafe], { plan });
+    expect(refsDe(r)).toEqual([[museo.ref, otroCafe.ref]]);
+  });
+
+  test("consulta solo las subcategorías de la ranura", async () => {
+    const { servicio, pedidos } = preparar(museo, cafe);
+    await servicio.alternativas(pedir(), AHORA);
+    expect(pedidos).toHaveLength(1);
+    expect(pedidos[0]).toMatchObject({ subcategorias: ["cafeteria_neveria", "heladeria"], contextuales: [], municipio: "038" });
+  });
+
+  test("conserva la hora del plan aunque el reloj haya avanzado", async () => {
+    const r = await consultar([museo, cafe, otroCafe], { cuando: { modo: "hoy_ahora" } }, new Date(`${DOMINGO}T22:00:00Z`));
+    expect(r.alternativas[0]!.inicio).toEqual({ fecha: DOMINGO, minuto: hhmm(12) });
+    expect(r.alternativas[0]!.evaluacion.actividades[0]!.tiempo!.inicioMin).toBe(hhmm(12));
+  });
+
+  test("no toca la memoria y ofrece también lugares ya mostrados", async () => {
+    const lugares = [museo, cafe, otroCafe];
+    const primera = await tanda(lugares);
+    const copia = structuredClone(primera.memoria);
+    const r = await consultar(lugares);
+    expect(refsDe(r)).toEqual([[museo.ref, otroCafe.ref]]);
+    expect(primera.memoria.experiencias.flatMap((e) => e.actividades.map((a) => a.ref))).toContain(otroCafe.ref);
+    expect(primera.memoria).toEqual(copia);
+    expect(r).not.toHaveProperty("memoria");
+  });
+
+  test.each([
+    ["una parada que ya no está en el catálogo", { plan: { plantilla: "visita_cultural", actividades: [{ ranura: "exposicion", ref: "denue:no" }, { ranura: "cafe", ref: cafe.ref }] } }],
+    ["una plantilla desconocida", { plan: { plantilla: "otra", actividades: [{ ranura: "cafe", ref: cafe.ref }] } }],
+    ["una ranura que el plan no tiene", { ranura: "comida" }],
+  ])("con %s responde plan_no_disponible", async (_, o) => {
+    expect(await preparar(museo, cafe).servicio.alternativas(pedir(o), AHORA)).toEqual({ tipo: "plan_no_disponible" });
+  });
+
+  test("fuera de cobertura no consulta la base", async () => {
+    const { servicio, pedidos } = preparar(museo, cafe);
+    const origen = { tipo: "gps" as const, lat: 19.43, lon: -99.13 };
+    expect(await servicio.alternativas(pedir({ origen }), AHORA)).toEqual({ tipo: "fuera_de_cobertura" });
+    expect(pedidos).toHaveLength(0);
+  });
+});
+
+describe("fallo del repositorio frente a catálogo sin candidatos (AC-11)", () => {
+  const memoria: Memoria = {
+    semilla: "s", generacion: 1, anclas: [], experiencias: [{ plantilla: "salir_a_comer", actividades: [{ ranura: "comida", ref: "denue:x" }] }],
+  };
+  const fallo = async () => { throw new Error("base caída"); };
+
+  test.each(["cargarCandidatos", "cargarIntereses", "cargarPorRef"] as const)("si falla %s, generar propaga el error", async (metodo) => {
+    const servicio = new PlanServicio({
+      cargarActividades: async () => new Map(),
+      cargarCandidatos: async () => [],
+      cargarIntereses: async () => new Map(),
+      cargarPorRef: async () => new Map(),
+      [metodo]: fallo,
+    });
+    await expect(servicio.generar(peticion({ intereses: ["comer"], memoria }), AHORA)).rejects.toThrow("base caída");
+  });
+
+  test("una consulta que responde sin candidatos da una tanda vacía, no un error", async () => {
+    const { servicio, pedidos } = preparar();
+    expect(await servicio.generar(peticion(), AHORA)).toMatchObject({ tipo: "tanda", planes: [], motivo: "agotado" });
+    expect(pedidos).toHaveLength(1);
   });
 });

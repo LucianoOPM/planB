@@ -1,9 +1,12 @@
 // Servicio: lógica de negocio. Recibe el repositorio por el constructor y se apoya en las funciones puras de dominio/.
+import { PARAMETROS } from "@config/parametros";
 import { PLANTILLAS } from "@config/plantillas";
 import { referenciasUsables } from "@config/referencias-economicas";
+import { buscarAlternativas, type Alternativas } from "./dominio/alternativas";
 import { cobertura, municipioCubierto } from "./dominio/cobertura";
 import { crearContexto, type Origen, type Solicitud } from "./dominio/experiencia";
 import { generarTanda, type Tanda } from "./dominio/generar";
+import type { Lugar } from "./dominio/lugar";
 import { SUBCATEGORIAS_DE_REFERENCIA, unificarPuntos, type PuntoReferencia } from "./dominio/referencias";
 import type { CatalogoRepositorio } from "./repositorio";
 
@@ -21,9 +24,36 @@ export type PeticionPlanes = Omit<Solicitud, "cuando"> & {
   cuando: { modo: "hoy_ahora" } | { modo: "indicada"; fecha: string; minuto: number } | { modo: "propuesta"; fecha: string };
   intereses?: string[];
   semilla?: string;
+  /** La que devolvió la tanda anterior de esta búsqueda («Generar más»); sin ella es una búsqueda nueva. */
+  memoria?: Memoria;
 };
 
-export type Generacion = { tipo: "fuera_de_cobertura" } | ({ tipo: "tanda"; semilla: string } & Tanda);
+/** Un plan tal como viaja entre cliente y servidor: solo referencias (ARQUITECTURA §5.1). */
+export type PlanRef = { plantilla: string; actividades: { ranura: string; ref: string }[] };
+
+/** La guarda el cliente. Sus referencias valen para identificar lo mostrado, nunca como datos de un lugar. */
+export type Memoria = {
+  semilla: string;
+  generacion: number;
+  experiencias: PlanRef[];
+  anclas: string[];
+};
+
+/** La búsqueda del plan, sin su memoria, y la parada que se quiere cambiar. */
+export type PeticionAlternativas = Omit<PeticionPlanes, "memoria"> & {
+  plan: PlanRef;
+  /** Hora de inicio del plan mostrado; se conserva. */
+  inicio: { fecha: string; minuto: number };
+  ranura: string;
+};
+
+export type ConsultaAlternativas =
+  | { tipo: "fuera_de_cobertura" }
+  /** Plantilla o ranura desconocidas, o una parada que ya no está en el catálogo: no se puede reevaluar el itinerario. */
+  | { tipo: "plan_no_disponible" }
+  | ({ tipo: "alternativas" } & Alternativas);
+
+export type Generacion = { tipo: "fuera_de_cobertura" } | ({ tipo: "tanda"; semilla: string; memoria: Memoria } & Tanda);
 
 /** Preselección de la consulta. Con 111 km por grado (algo menos que el real) la caja contiene todo el radio. */
 function zonaDe(origen: Origen) {
@@ -34,22 +64,35 @@ function zonaDe(origen: Origen) {
   return { caja: { sur: lat - dLat, norte: lat + dLat, oeste: lon - dLon, este: lon + dLon } };
 }
 
+const cubierto = (origen: Origen) =>
+  origen.tipo === "municipio" ? municipioCubierto(origen.codigo) : cobertura(origen) !== null;
+
 export class PlanServicio {
   constructor(
-    private readonly repositorio: Pick<CatalogoRepositorio, "cargarCandidatos" | "cargarIntereses">,
+    private readonly repositorio: Pick<CatalogoRepositorio, "cargarActividades" | "cargarCandidatos" | "cargarIntereses" | "cargarPorRef">,
     private readonly referencias = referenciasUsables("produccion"),
   ) {}
 
   /** `ahora` es el reloj del servidor. Un fallo del repositorio se propaga: no es una tanda sin resultados. */
   async generar(peticion: PeticionPlanes, ahora: Date): Promise<Generacion> {
-    const { cuando, intereses = [], semilla = crypto.randomUUID() } = peticion;
+    const { cuando, intereses = [] } = peticion;
+    const memoria = peticion.memoria ?? { semilla: peticion.semilla ?? crypto.randomUUID(), generacion: 0, experiencias: [], anclas: [] };
+    const { semilla, generacion, experiencias } = memoria;
     // En `propuesta` el minuto es un relleno: `generarTanda` pone el de cada plantilla.
     const contexto = crearContexto(
       { ...peticion, cuando: cuando.modo === "propuesta" ? { ...cuando, minuto: 0 } : cuando }, ahora, this.referencias,
     );
     const { origen } = contexto;
-    const cubierto = origen.tipo === "municipio" ? municipioCubierto(origen.codigo) : cobertura(origen) !== null;
-    if (!cubierto) return { tipo: "fuera_de_cobertura" };
+    if (!cubierto(origen)) return { tipo: "fuera_de_cobertura" };
+
+    const { topes } = PARAMETROS;
+    const cupo = generacion < topes.generaciones ? topes.experienciasEnMemoria - experiencias.length : 0;
+    if (cupo <= 0) {
+      return {
+        tipo: "tanda", semilla, memoria, planes: [], motivo: "limite_de_memoria", evaluaciones: 0, descartes: {},
+        plantillasSinCandidatos: [], pocaVariedad: false,
+      };
+    }
 
     const ranuras = PLANTILLAS.flatMap((x) => x.ranuras);
     const lugares = await this.repositorio.cargarCandidatos({
@@ -57,8 +100,73 @@ export class PlanServicio {
       contextuales: [...new Set(ranuras.flatMap((r) => r.contextuales ?? []))],
       ...zonaDe(origen),
     });
+    const pedidos = await this.interesesPedidos(intereses);
+
+    // Cada referencia recordada se resuelve a la identidad vigente del lugar; la que ya no existe se compara tal cual.
+    const recordadas = [...new Set([...experiencias.flatMap((e) => e.actividades.map((a) => a.ref)), ...memoria.anclas])];
+    const vigentes = recordadas.length ? await this.repositorio.cargarPorRef(recordadas) : new Map<string, Lugar>();
+    const resolver = (ref: string) => vigentes.get(ref) ?? { ref, subcategoria: null };
+
+    const cuantos = Math.min(cupo, topes.planesPorTanda);
+    const tanda = generarTanda({
+      plantillas: PLANTILLAS, lugares, contexto, intereses: pedidos,
+      semilla: generacion ? `${semilla}#${generacion}` : semilla,
+      previas: experiencias.map((e) => ({
+        plantilla: e.plantilla, actividades: e.actividades.map((a) => ({ ranura: a.ranura, lugar: resolver(a.ref) })),
+      })),
+      anclas: memoria.anclas.map((ref) => resolver(ref).ref),
+    }, { ...PARAMETROS, topes: { ...topes, planesPorTanda: cuantos } });
+    const recortada = cuantos < topes.planesPorTanda && tanda.planes.length === cuantos;
+
+    return {
+      tipo: "tanda",
+      semilla,
+      ...tanda,
+      motivo: recortada ? "limite_de_memoria" : tanda.motivo,
+      memoria: {
+        semilla,
+        generacion: generacion + 1,
+        experiencias: [...experiencias, ...tanda.planes.map((x) => ({
+          plantilla: x.plantilla, actividades: x.actividades.map((a) => ({ ranura: a.ranura, ref: a.lugar.ref })),
+        }))],
+        anclas: [...new Set([...memoria.anclas, ...tanda.planes.map((x) => x.ancla)])],
+      },
+    };
+  }
+
+  /** Hasta tres reemplazos válidos para una parada. No recibe ni devuelve la memoria: consultar no consume novedad. */
+  async alternativas(peticion: PeticionAlternativas, ahora: Date): Promise<ConsultaAlternativas> {
+    const { plan, inicio, ranura, intereses = [], semilla = "" } = peticion;
+    // Se evalúa a la hora del plan, también en «hoy, desde ahora»: reevaluar con el momento actual es otra operación.
+    const contexto = crearContexto({ ...peticion, cuando: { modo: "indicada", ...inicio } }, ahora, this.referencias);
+    if (!cubierto(contexto.origen)) return { tipo: "fuera_de_cobertura" };
+
+    const plantilla = PLANTILLAS.find((x) => x.id === plan.plantilla);
+    const suRanura = plantilla?.ranuras.find((r) => r.id === ranura);
+    if (!plantilla || !suRanura || !plan.actividades.some((a) => a.ranura === ranura)) return { tipo: "plan_no_disponible" };
+    const vigentes = await this.repositorio.cargarPorRef(plan.actividades.map((a) => a.ref));
+    if (plan.actividades.some((a) => !vigentes.has(a.ref))) return { tipo: "plan_no_disponible" };
+
+    const lugares = await this.repositorio.cargarCandidatos({
+      subcategorias: suRanura.subcategorias, contextuales: suRanura.contextuales ?? [], ...zonaDe(contexto.origen),
+    });
+    return {
+      tipo: "alternativas",
+      ...buscarAlternativas({
+        plantilla, ranura, lugares, contexto, semilla,
+        actividades: plan.actividades.map((a) => ({ ranura: a.ranura, lugar: vigentes.get(a.ref)! })),
+        actividadesDe: await this.repositorio.cargarActividades(),
+        intereses: await this.interesesPedidos(intereses),
+      }),
+    };
+  }
+
+  /** Subcategoría → intereses pedidos que cubre. */
+  private async interesesPedidos(intereses: string[]) {
     const porSubcategoria = intereses.length ? await this.repositorio.cargarIntereses() : new Map<string, string[]>();
-    const afines = new Set([...porSubcategoria].filter(([, suyos]) => suyos.some((i) => intereses.includes(i))).map(([s]) => s));
-    return { tipo: "tanda", semilla, ...generarTanda({ plantillas: PLANTILLAS, lugares, contexto, afines, semilla }) };
+    return new Map([...porSubcategoria].flatMap(([s, suyos]) => {
+      const cubre = suyos.filter((i) => intereses.includes(i));
+      return cubre.length ? [[s, cubre] as const] : [];
+    }));
   }
 }

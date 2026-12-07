@@ -148,7 +148,7 @@ describe.skipIf(!url)("PostgreSQL: lectura del catálogo (base de pruebas)", () 
     const respuesta = await new PlanServicio(repositorio).generar({
       presupuesto: { pesos: 1000, modalidad: "total" }, personas: 2, menores: null,
       cuando: { modo: "indicada", fecha: "2026-12-06", minuto: 720 },
-      origen: { tipo: "municipio", codigo: "038" }, maxMinutos: null, caminando: false, intereses: ["arte_cultura"], semilla: "s",
+      origen: { tipo: "municipio", codigo: "038" }, maxMinutos: null, caminando: false, intereses: ["arte_cultura", "comer"], semilla: "s",
     }, new Date("2026-12-06T15:00:00Z"));
     if (respuesta.tipo !== "tanda") throw new Error(respuesta.tipo);
     expect(respuesta.planes).toHaveLength(3);
@@ -169,6 +169,10 @@ describe.skipIf(!url)("PostgreSQL: lectura del catálogo (base de pruebas)", () 
       expect([...new Set(admitidas.flatMap((s) => (actividadesDe.get(s) ?? []).map((a) => a.activity)))].sort())
         .toEqual([...ranura.actividades].sort());
     }
+  });
+  test("las actividades de cada subcategoría salen del catálogo", async () => {
+    const actividades = await repositorio.cargarActividades();
+    expect([actividades.get("bar"), actividades.get("antro")]).toEqual([["tomar_algo"], ["bailar"]]);
   });
   test("los intereses de cada subcategoría salen del catálogo", async () => {
     expect((await repositorio.cargarIntereses()).get("museo")!.sort()).toEqual(["arte_cultura", "conocer_ciudad"]);
