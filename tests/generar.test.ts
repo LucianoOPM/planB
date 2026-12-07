@@ -1,0 +1,302 @@
+// Búsqueda de planes (dominio/generar.ts) y plantillas, con fixtures sintéticos: puras, sin base de datos.
+import { describe, expect, test } from "bun:test";
+import { PARAMETROS } from "@config/parametros";
+import { PLANTILLAS } from "@config/plantillas";
+import type { Contexto } from "@plan/dominio/experiencia";
+import { generarTanda, type Tanda } from "@plan/dominio/generar";
+import type { Lugar } from "@plan/dominio/lugar";
+import { DOMINGO, alNorte, contexto, hhmm, horario, lugar, precio, semana, todosLosDias } from "./fixtures-plan";
+
+type Opciones = {
+  /** Ids de plantilla; todas si se omite. */
+  solo?: string[];
+  afines?: string[];
+  c?: Partial<Contexto>;
+  semilla?: string;
+  topes?: Partial<typeof PARAMETROS.topes>;
+};
+const tanda = (lugares: Lugar[], { solo, afines = [], c = {}, semilla = "s", topes = {} }: Opciones = {}) =>
+  generarTanda({
+    plantillas: PLANTILLAS.filter((p) => !solo || solo.includes(p.id)), lugares, afines: new Set(afines), semilla,
+    contexto: contexto({ inicio: { fecha: DOMINGO, minuto: hhmm(12) }, ...c }),
+  }, { ...PARAMETROS, topes: { ...PARAMETROS.topes, ...topes } });
+
+const refs = (t: Tanda) => t.planes.map((p) => p.actividades.map((a) => a.lugar.ref));
+const duraciones = (t: Tanda) => t.planes.map((p) => p.evaluacion.actividades.map((a) => a.tiempo!.duracionMin));
+const cerrado = () => [horario(semana({ 6: [] }))];
+
+describe("una opcional (Visita cultural)", () => {
+  const solo = ["visita_cultural"];
+  const museo = lugar("museo");
+  const cafe = lugar("cafeteria_neveria");
+
+  test("con 100 minutos gana el museo completo, aunque museo y café quepan recortados", () => {
+    const t = tanda([museo, cafe], { solo, c: { maxMinutos: 100 } });
+    expect(refs(t)).toEqual([[museo.ref]]);
+    expect(t.planes[0]!.evaluacion.actividades[0]!.tiempo).toMatchObject({ duracionMin: 90, reducidaPor: null });
+    expect(t.motivo).toBe("agotado");
+  });
+
+  test.each([
+    [140, [[90, 45]]],
+    [60, [[60]]],
+    [30, []],
+  ])("con %i minutos las duraciones son %j", (maxMinutos, esperadas) => {
+    expect(duraciones(tanda([museo, cafe], { solo, c: { maxMinutos } }))).toEqual(esperadas);
+  });
+
+  // Provisional: la decisión sobre cuándo aporta valor una opcional sigue pendiente (ROADMAP §3.2).
+  test("si el café cabe, no se ofrece además la visita sin él", () => {
+    const t = tanda([museo, cafe], { solo });
+    expect(refs(t)).toEqual([[museo.ref, cafe.ref]]);
+    expect(t.motivo).toBe("agotado");
+  });
+
+  test("otro café es otra combinación", () => {
+    const otro = lugar("cafeteria_neveria");
+    const t = tanda([museo, cafe, otro], { solo });
+    expect(refs(t).map((r) => r.join()).sort()).toEqual([`${museo.ref},${cafe.ref}`, `${museo.ref},${otro.ref}`].sort());
+    expect(t.motivo).toBe("agotado");
+  });
+
+  test("antes de omitir el café prueba otro", () => {
+    const sinAbrir = lugar("cafeteria_neveria", { horarios: cerrado() });
+    const lejano = lugar("cafeteria_neveria", alNorte(1));
+    expect(refs(tanda([museo, sinAbrir, lejano], { solo }))).toEqual([[museo.ref, lejano.ref]]);
+  });
+
+  test("si ningún café es válido, queda el museo solo", () => {
+    expect(refs(tanda([museo, lugar("cafeteria_neveria", alNorte(5))], { solo }))).toEqual([[museo.ref]]);
+  });
+
+  test("si un museo no es válido, prueba el siguiente", () => {
+    expect(refs(tanda([lugar("museo", { horarios: cerrado() }), museo], { solo }))).toEqual([[museo.ref]]);
+  });
+
+  test("sin museos no hay plan: el café no basta", () => {
+    expect(tanda([cafe], { solo })).toMatchObject({ planes: [], motivo: "agotado", plantillasSinCandidatos: ["visita_cultural"] });
+  });
+});
+
+describe("dos opcionales (Recorrido por la ciudad)", () => {
+  const solo = ["recorrido_ciudad"];
+  // Monumento 45 min, parque 60 y restaurante 75, con 5 de traslado: 190 en total.
+  const monumento = lugar("monumento");
+  const parque = lugar("parque");
+  const restaurante = lugar("restaurante");
+  const todos = [monumento, parque, restaurante];
+
+  test("sin límite van las dos", () => {
+    expect(refs(tanda(todos, { solo }))).toEqual([[monumento.ref, parque.ref, restaurante.ref]]);
+  });
+
+  test("prueba cada omisión individual, y las dos que caben son planes", () => {
+    const t = tanda(todos, { solo, c: { maxMinutos: 150 } });
+    expect(refs(t)).toEqual([[monumento.ref, parque.ref], [monumento.ref, restaurante.ref]]);
+    expect(t.motivo).toBe("agotado");
+  });
+
+  test("solo quita todas cuando ninguna omisión individual evita el recorte", () => {
+    expect(refs(tanda(todos, { solo, c: { maxMinutos: 100 } }))).toEqual([[monumento.ref]]);
+  });
+
+  test("reevalúa el itinerario completo: omitir la intermedia puede dejar un tramo demasiado largo", () => {
+    const a2km = lugar("parque", alNorte(2));
+    const a4km = lugar("restaurante", alNorte(4));
+    // Con interés en comer se intenta primero sin el parque: 4 km entre monumento y restaurante.
+    const t = tanda([monumento, a2km, a4km], { solo, afines: ["restaurante"], c: { maxMinutos: 190 } });
+    expect(refs(t)).toEqual([[monumento.ref, a2km.ref]]);
+    expect(t.descartes.distancia_excesiva).toBeGreaterThan(0);
+  });
+
+  test("una opcional anterior puede ser lo que hace válido el plan (Noche fuera)", () => {
+    const bar = lugar("bar", { horarios: [horario(todosLosDias([[hhmm(22), hhmm(26)]]))] });
+    const cena = lugar("restaurante");
+    const t = tanda([cena, bar], { solo: ["noche_fuera"], c: { inicio: { fecha: DOMINGO, minuto: hhmm(20, 30) } } });
+    expect(refs(t)).toEqual([[cena.ref, bar.ref]]);
+  });
+});
+
+describe("plantillas", () => {
+  test.each(PLANTILLAS.map((p) => [p.id, p] as const))("%s arma un plan con sus ranuras obligatorias", (id, plantilla) => {
+    const lugares = plantilla.ranuras.map((r) => lugar(r.subcategorias[0]!));
+    const inicio = { fecha: DOMINGO, minuto: plantilla.hora };
+    const [plan] = tanda(lugares, { solo: [id], c: { inicio } }).planes;
+    expect(plan!.evaluacion.valida).toBe(true);
+    expect(plan!.actividades.map((a) => a.ranura)).toEqual(plantilla.ranuras.map((r) => r.id));
+  });
+
+  test("cada itinerario sale de un solo catálogo", () => {
+    const parqueOsm = lugar("parque", { catalogo: "osm", ref: "osm:node/1" });
+    const parque = lugar("parque", alNorte(1));
+    const restaurante = lugar("restaurante");
+    const t = tanda([parqueOsm, parque, restaurante], { solo: ["paseo_y_comida"] });
+    expect(refs(t)).toEqual([[parque.ref, restaurante.ref]]);
+    expect(t.descartes.catalogos_mezclados).toBeUndefined();
+  });
+
+  test("el arcade contextual es solo respaldo de la diversión", () => {
+    const cine = lugar("cine", { ref: "denue:cine" });
+    const arcade = lugar("arcade", { ref: "denue:arcade", estado: "contextual" });
+    expect(refs(tanda([arcade, cine], { solo: ["salida_diversion"] }))).toEqual([["denue:cine"], ["denue:arcade"]]);
+  });
+
+  const museoYCafe = [lugar("museo"), lugar("cafeteria_neveria")];
+
+  test("sin hora indicada, cada plantilla propone la suya", () => {
+    const t = tanda(museoYCafe, { c: { modo: "propuesta", esFutura: true, inicio: { fecha: DOMINGO, minuto: 0 } } });
+    expect(t.planes.map((p) => [p.plantilla, p.inicio.minuto]).sort()).toEqual([["cafe_y_dulce", hhmm(17)], ["visita_cultural", hhmm(11)]]);
+  });
+
+  test("a las 23:30 se respeta la hora indicada y la visita cultural no entra", () => {
+    const t = tanda(museoYCafe, { c: { inicio: { fecha: DOMINGO, minuto: hhmm(23, 30) } } });
+    expect(t.planes.map((p) => p.plantilla)).toEqual(["cafe_y_dulce"]);
+    expect(t.planes[0]!.inicio.minuto).toBe(hhmm(23, 30));
+    expect(t.planes[0]!.evaluacion.actividades[0]!.tiempo!.inicioMin).toBe(hhmm(23, 30));
+    expect(t.descartes.franja_poco_razonable).toBeGreaterThan(0);
+  });
+
+  test("a las 23:30, un centro comercial sin horario se ofrece como horario desconocido", () => {
+    const [plan] = tanda([lugar("centro_comercial")], { c: { inicio: { fecha: DOMINGO, minuto: hhmm(23, 30) } } }).planes;
+    expect(plan!.evaluacion.actividades[0]!.tiempo).toMatchObject({ inicioMin: hhmm(23, 30), horario: "desconocido" });
+    expect(plan!.evaluacion.hallazgos.map((h) => h.codigo)).toContain("horario_desconocido");
+  });
+});
+
+describe("orden", () => {
+  const variado = () => [lugar("museo"), lugar("cafeteria_neveria"), lugar("restaurante"), lugar("parque"), lugar("cine"), lugar("bar")];
+
+  test("los intereses ponen delante las plantillas afines sin excluir las demás", () => {
+    for (const semilla of ["a", "b", "c", "d"]) {
+      const t = tanda(variado(), { semilla, afines: ["museo"] });
+      expect(t.planes[0]!.plantilla).toBe("visita_cultural");
+      expect(t.planes).toHaveLength(3);
+    }
+  });
+
+  test("los tres planes son de familias distintas y con lugares distintos", () => {
+    const t = tanda(variado());
+    const familias = t.planes.map((p) => PLANTILLAS.find((x) => x.id === p.plantilla)!.familia);
+    expect(new Set(familias).size).toBe(3);
+    expect(new Set(refs(t).map((r) => [...r].sort().join())).size).toBe(3);
+    expect(t).toMatchObject({ motivo: null, pocaVariedad: false });
+  });
+
+  // A las 12:00 el parque está en franja preferente y el bar solo en admisible; en lo demás los dos planes empatan.
+  test("a las 12:00 sin intereses, entre planes equivalentes gana el de la franja preferente", () => {
+    const lugares = [lugar("bar"), lugar("parque")];
+    for (const semilla of ["a", "b", "c", "d", "e", "f"]) {
+      expect(tanda(lugares, { semilla }).planes.map((p) => p.plantilla)).toEqual(["paseo_aire_libre", "noche_fuera"]);
+    }
+  });
+
+  test("también desempata entre plantillas de una misma familia", () => {
+    const lugares = [lugar("restaurante"), lugar("cafeteria_neveria")];
+    // A las 07:00 el café está en franja preferente y la comida solo en admisible.
+    for (const semilla of ["a", "b", "c", "d", "e", "f"]) {
+      const t = tanda(lugares, { semilla, c: { inicio: { fecha: DOMINGO, minuto: hhmm(7) } } });
+      expect(t.planes.map((p) => p.plantilla)).toEqual(["cafe_y_dulce", "salir_a_comer"]);
+    }
+  });
+
+  test("la franja preferente no pesa más que la variedad de familias", () => {
+    const lugares = [lugar("restaurante"), lugar("cafeteria_neveria"), lugar("bar")];
+    for (const semilla of ["a", "b", "c", "d", "e", "f"]) {
+      const t = tanda(lugares, { semilla });
+      expect(t.planes.map((p) => PLANTILLAS.find((x) => x.id === p.plantilla)!.familia)).toEqual(["comida", "noche", "comida"]);
+    }
+  });
+
+  test("la franja preferente no pesa más que los intereses", () => {
+    for (const semilla of ["a", "b", "c", "d", "e", "f"]) {
+      const t = tanda([lugar("bar"), lugar("parque")], { semilla, afines: ["bar"] });
+      expect(t.planes.map((p) => p.plantilla)).toEqual(["noche_fuera", "paseo_aire_libre"]);
+    }
+  });
+
+  // Con las plantillas actuales no puede pasar; protege la regla si cambian.
+  test("dos plantillas no repiten el mismo conjunto de lugares", () => {
+    const cafe = PLANTILLAS.find((p) => p.id === "cafe_y_dulce")!;
+    const t = generarTanda({
+      plantillas: [cafe, { ...cafe, id: "otra" }], lugares: [lugar("cafeteria_neveria")], afines: new Set(), semilla: "s",
+      contexto: contexto({ inicio: { fecha: DOMINGO, minuto: hhmm(12) } }),
+    });
+    expect(t.planes).toHaveLength(1);
+  });
+
+  test("con origen preciso va primero la banda más cercana", () => {
+    const origen = { tipo: "gps" as const, lat: 22.25, lon: -97.86, radioKm: 5 };
+    for (const semilla of ["a", "b", "c", "d"]) {
+      const [cerca, lejos] = [lugar("restaurante", alNorte(0.2)), lugar("restaurante", alNorte(2))];
+      expect(refs(tanda([lejos, cerca], { solo: ["salir_a_comer"], semilla, c: { origen } }))[0]).toEqual([cerca.ref]);
+    }
+  });
+
+  test("la misma semilla da lo mismo aunque el catálogo llegue en otro orden", () => {
+    const lugares = Array.from({ length: 20 }, () => lugar("restaurante"));
+    const una = refs(tanda(lugares, { solo: ["salir_a_comer"] }));
+    expect(refs(tanda([...lugares].reverse(), { solo: ["salir_a_comer"] }))).toEqual(una);
+    expect(refs(tanda(lugares, { solo: ["salir_a_comer"], semilla: "otra" }))).not.toEqual(una);
+  });
+});
+
+describe("topes y estados", () => {
+  test("pocos resultados se entregan sin rellenar", () => {
+    const t = tanda([lugar("museo"), lugar("museo")]);
+    expect(t.planes).toHaveLength(2);
+    expect(t).toMatchObject({ motivo: "agotado", pocaVariedad: true });
+  });
+
+  const dosCerrados = () => [lugar("restaurante", { horarios: cerrado() }), lugar("restaurante", { horarios: cerrado() })];
+
+  test("si el presupuesto de evaluaciones deja combinaciones, no se afirma agotamiento", () => {
+    const solo = ["salir_a_comer"];
+    expect(tanda(dosCerrados(), { solo, topes: { evaluaciones: 1 } })).toMatchObject({ planes: [], motivo: "limite_de_busqueda", evaluaciones: 1 });
+    expect(tanda(dosCerrados(), { solo })).toMatchObject({ planes: [], motivo: "agotado", evaluaciones: 2 });
+  });
+
+  test.each([
+    ["candidatosPorOpcional", "visita_cultural", ["museo", "cafeteria_neveria", "cafeteria_neveria"]],
+    ["candidatosPorRanura", "paseo_y_comida", ["parque", "restaurante", "restaurante"]],
+  ] as const)("si %s recorta candidatos, la tanda incompleta es limite_de_busqueda", (tope, id, subcategorias) => {
+    const t = tanda(subcategorias.map((s) => lugar(s)), { solo: [id], topes: { [tope]: 1 } });
+    expect(t.motivo).toBe("limite_de_busqueda");
+    expect(t.planes).toHaveLength(1);
+  });
+
+  test("una plantilla que no logra nada no consume el presupuesto de las demás", () => {
+    const lugares = [...Array.from({ length: 30 }, () => lugar("restaurante", { horarios: cerrado() })), lugar("museo")];
+    // Con interés en comer, «Salir a comer» va primero.
+    const t = tanda(lugares, { solo: ["salir_a_comer", "visita_cultural"], afines: ["restaurante"], topes: { evaluaciones: 10, evaluacionesPorTurno: 2 } });
+    expect(t.planes.map((p) => p.plantilla)).toEqual(["visita_cultural"]);
+    expect(t.motivo).toBe("limite_de_busqueda");
+  });
+
+  test("con los topes reales, una plantilla se retoma turno tras turno mientras quede presupuesto global", () => {
+    const { evaluacionesPorTurno } = PARAMETROS.topes;
+    const cerrados = (n: number, subcategoria: string) => Array.from({ length: n }, () => lugar(subcategoria, { horarios: cerrado() }));
+    // El único abierto está en una banda más lejana: se prueba al final, en el tercer turno de «Salir a comer».
+    const abierto = lugar("restaurante", alNorte(2));
+    const lugares = [...cerrados(2 * evaluacionesPorTurno + 50, "restaurante"), abierto, ...cerrados(300, "cafeteria_neveria")];
+    const origen = { tipo: "gps" as const, lat: 22.25, lon: -97.86, radioKm: 5 };
+    const t = tanda(lugares, { solo: ["salir_a_comer", "cafe_y_dulce"], c: { origen } });
+    expect(refs(t)).toEqual([[abierto.ref]]);
+    expect(t).toMatchObject({ motivo: "agotado", evaluaciones: 451 + 300 });
+  });
+
+  test("con $0 solo entra la gratuidad respaldada, y sin evaluar lo que no puede serlo", () => {
+    const gratis = lugar("museo", { precios: [precio({ minCentavos: 0, maxCentavos: 0 })] });
+    const lugares = [gratis, lugar("museo"), lugar("museo"), lugar("museo"), ...Array.from({ length: 5 }, () => lugar("cafeteria_neveria"))];
+    const t = tanda(lugares, { c: { limiteCentavos: 0 } });
+    expect(refs(t)).toEqual([[gratis.ref]]);
+    expect(t).toMatchObject({ motivo: "agotado", evaluaciones: 1 });
+    expect(t.planes[0]!.evaluacion.hallazgos.map((h) => h.codigo)).toContain("llegar_puede_costar");
+    expect(tanda(lugares.slice(1), { c: { limiteCentavos: 0 } })).toMatchObject({ planes: [], motivo: "agotado", evaluaciones: 0 });
+  });
+
+  test("lo que no cabe en el tiempo máximo ni solo no se evalúa", () => {
+    const t = tanda([lugar("museo"), lugar("restaurante")], { c: { maxMinutos: 30 } });
+    expect(t).toMatchObject({ planes: [], motivo: "agotado", evaluaciones: 0 });
+    expect(t.plantillasSinCandidatos).toContain("visita_cultural");
+  });
+});

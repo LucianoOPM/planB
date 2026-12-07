@@ -62,6 +62,17 @@ export const PARAMETROS = {
   orientadasAAdultos: ["bar", "antro"],
   /** Política provisional hasta la revisión legal de los catálogos (PRODUCTO §3.4). */
   mezclarCatalogos: false,
+  /** Topes de la búsqueda (ROADMAP F4). */
+  topes: {
+    planesPorTanda: 3,
+    /** Candidatos que se prueban en una ranura obligatoria distinta del ancla. */
+    candidatosPorRanura: 20,
+    candidatosPorOpcional: 5,
+    /** Llamadas a `evaluar` por generación. */
+    evaluaciones: 2000,
+    /** Evaluaciones seguidas de una plantilla antes de pasar a la siguiente, para que una que falla no gaste todo. */
+    evaluacionesPorTurno: 200,
+  },
 };
 
 export type Parametros = typeof PARAMETROS;

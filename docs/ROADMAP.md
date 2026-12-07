@@ -17,7 +17,7 @@ Este documento es la fuente de verdad del **estado**, las **fases de implementac
 | Implementación del enriquecimiento, fase 2: protección de identificadores y asociaciones | **Cerrada y aprobada** (2026-12-05). Catálogo corregido de la fase 1 importado en la base de desarrollo |
 | Implementación del enriquecimiento, fases 3 a 5 y 7: almacenamiento, normalización e importación manual de horarios y precios | **Cerradas técnicamente** (2026-12-05); sin cobertura ampliada, sin eventos, sin referencias económicas validadas y sin tarea programada. Resultados en [VIABILIDAD.md §14](VIABILIDAD.md#14-fases-3-a-5-almacenamiento-normalización-e-importación-del-enriquecimiento-2026-12-05); pendientes en [§0.3](#03-pendientes-del-enriquecimiento) |
 | Planificación funcional, técnica y visual del MVP | **Aprobada y consolidada en la documentación** (2026-12-06): [PROYECTO.md](../PROYECTO.md), [PRODUCTO.md](PRODUCTO.md), [ARQUITECTURA.md](ARQUITECTURA.md) y [DESIGN.md](DESIGN.md). La parte de la prueba técnica de compatibilidad (desechable, ya eliminada) está registrada en [ARQUITECTURA §2.2](ARQUITECTURA.md#22-runtime-dependencias-y-despliegue-c) |
-| Implementación del MVP | **En curso.** [F1](#f1-fundaciones-de-la-aplicación), [F2](#f2-cobertura-geográfica-y-acceso-a-datos) y [F3](#f3-motor-evaluación) implementadas y verificadas (2026-12-06). [F4](#f4-motor-generación) en curso: solo el hito 1. No existen Actions ni interfaz del planificador |
+| Implementación del MVP | **En curso.** [F1](#f1-fundaciones-de-la-aplicación), [F2](#f2-cobertura-geográfica-y-acceso-a-datos) y [F3](#f3-motor-evaluación) implementadas y verificadas (2026-12-06). [F4](#f4-motor-generación) en curso: genera tandas; faltan memoria, «Generar más», alternativas y calibración. No existen Actions ni interfaz del planificador |
 
 Las fases del enriquecimiento ([§0.2](#02-plan-de-implementación-del-enriquecimiento)) están aprobadas como planificación y se ejecutan una a una, con aprobación entre fases; **no se retoman** mientras no exista una necesidad concreta del MVP. La base de datos queda lista para comenzar el desarrollo funcional (los pendientes de [§0.3](#03-pendientes-del-enriquecimiento) no lo bloquean). Criterios: [PROYECTO.md §6.2, §6.3, §6.5 y §7](../PROYECTO.md#62-precios); frecuencias: [PROYECTO.md §7.2](../PROYECTO.md#72-actualización).
 
@@ -54,7 +54,10 @@ Ninguno bloquea el desarrollo funcional de Plan B, y **no se retoman salvo neces
 - **Referencias económicas** (fase 5): reunir evidencia suficiente para validar las de gastronomía (hoy sin entradas).
 - **Cobertura de horarios y precios** (fase 4): hoy 22 recomendables con horario y 4 con precio ([VIABILIDAD.md §14.5](VIABILIDAD.md#145-cobertura-real-postgresql-bun-run-enriquecercobertura)); ampliarla requiere nuevas fuentes autorizadas o muestras.
 - **Tarea programada** (fase 6): sigue **pendiente**; la actualización es manual (`enriquecer:obtenido`, `enriquecer:normalizar`, `enriquecer:importar`).
-- **Calidad del catálogo**: los hallazgos identificados y no corregidos (p. ej. «mi casa», `osm:node/13821613714`, vivienda particular en el catálogo OSM; duplicados sin fusionar que dejan sucursales ambiguas) siguen pendientes de revisión. **Por verificar (hito 1 de F4):** «BIOMAU SSAN» (`denue:10020480`, Tampico), recomendable como `cafeteria_neveria` por SCIAN 722515; el nombre no sugiere una cafetería y la clasificación no se ha comprobado.
+- **Calidad del catálogo**: los hallazgos identificados y no corregidos (p. ej. «mi casa», `osm:node/13821613714`, vivienda particular en el catálogo OSM; duplicados sin fusionar que dejan sucursales ambiguas) siguen pendientes de revisión. **Clasificaciones por verificar**, vistas en planes de F4 (Tampico; evidencia de DENUE 11/2026 y Overture; nada comprobado en el lugar y sin cambios en el catálogo):
+  - «BIOMAU SSAN» (`denue:10020480`): recomendable como `cafeteria_neveria`. Solo DENUE (registro de 2024-11), SCIAN 722515 «Cafeterías, fuentes de sodas, neverías, refresquerías y similares», razón social «NANONATURALIA», en Plaza Laguna. El nombre no sugiere una cafetería.
+  - «JUEGA MONEY» (`denue:8877624`): `arcade` contextual. Solo DENUE (registro de 2019-11), SCIAN 713120 «Casas de juegos electrónicos». El nombre podría indicar apuestas, excluidas del catálogo; la clase de la fuente no lo dice.
+  - «Restaurante de Mariscos La Marinera» (`denue:4102099`): recomendable como `antro`. Las fuentes se contradicen: DENUE (registro de 2010-07) dice SCIAN 722411 «Centros nocturnos, discotecas y similares»; Overture (`overture:965f421a-512c-457a-8d92-4841cfa8b652`, actualizado en 2026-11), `seafood_restaurant`.
 - **Pospuestos antes de esta fase** (solo ante una necesidad concreta del MVP): script de revisión de coincidencias, registro de cambios por importador y sincronización incremental.
 
 ### 0.4 Fases anteriores del roadmap (históricas)
@@ -179,7 +182,9 @@ Principios que aplican a todas las fases:
   - [ ] Una solicitud normal no produce planes casi siempre de comida con intereses variados ni con «Sorpréndeme» (comprobado con el catálogo real; la proporción se mide como indicador, sin cuota).
 - **No implementar todavía:** persistencia de cualquier tipo, Actions, interfaz, reemplazo y regeneración (F7), IA, rutas, eventos, workers o colas.
 - **Entrega:** dos PR, revisados y fusionados por el usuario.
-- **Avance (2026-12-06):** hito 1, Visita cultural de principio a fin (`PlanServicio.generar`): carga, cobertura, un plan validado por `evaluar` y omisión del café antes de acortar por el tiempo máximo. Sin tandas, intereses, memoria, topes ni las demás plantillas.
+- **Avance (2026-12-06):** `PlanServicio.generar` devuelve tandas de hasta tres planes con las nueve plantillas: opcionales, orden por afinidad, proximidad, franja preferente y semilla, topes y los motivos `agotado` y `limite_de_busqueda`. Faltan memoria, «Generar más», alternativas, la admisión por novedad y la calibración.
+  - Medido en el equipo de desarrollo con el catálogo real (Tampico, mediana de 7, carga incluida): máximo de 30 min, 89 ms y 15 evaluaciones (en el hito 1, solo Visita cultural: 989 ms y sin plan); salida a las 23:30, 127 ms y 420; a las 03:00, 436 ms, 2,000 y `limite_de_busqueda`.
+  - Orden entre planes: intereses, un plan de cada familia antes de repetir, franja preferente (menos actividades fuera de ella) y sorteo. Compacidad y certeza ([PRODUCTO §3.4](PRODUCTO.md#34-selección-y-orden-de-candidatos)) todavía no ordenan planes.
 - **Reglas aprobadas para los siguientes pasos [C]:**
   - Con varias opcionales se prueba cada omisión individual antes de quitarlas todas.
   - Una tanda incompleta en la que algún tope dejó combinaciones pendientes devuelve `limite_de_busqueda`, no agotamiento.
@@ -197,7 +202,7 @@ Principios que aplican a todas las fases:
   | Paseo y algo de comer | pasear → comer → café? | aire libre | 12:30 |
   | Recorrido por la ciudad | patrimonio → pasear? → comer? | cultura | 10:00 |
 
-  Subcategorías: *pasear*, las seis de `aire_libre`; *comer*, `restaurante`, `mariscos`, `tacos_antojitos` y `comida_rapida`; *bar o antro*, `bar` y `antro`. Topes: 3 planes por tanda, 20 candidatos en la segunda y tercera ranura, 5 reintentos de una opcional, 2,000 evaluaciones por generación y memoria de 60 experiencias o 20 generaciones.
+  Subcategorías: *pasear*, las seis de `aire_libre`; *comer*, `restaurante`, `mariscos`, `tacos_antojitos` y `comida_rapida`; *bar o antro*, `bar` y `antro`. Topes: 3 planes por tanda, 20 candidatos en la segunda y tercera ranura, 5 reintentos de una opcional, 2,000 evaluaciones por generación, 200 seguidas por plantilla antes de pasar a la siguiente y memoria de 60 experiencias o 20 generaciones.
 
 ### F5. Integración cliente-servidor
 
@@ -329,11 +334,10 @@ No bloquean el inicio; se proponen en la fase indicada y requieren aprobación d
 | ~~Fórmula de certeza~~ Resuelta en F3: conteo de desconocidos, sin fórmula; la aplica F4 | F3 y F4 |
 | Tarifas por edad y composición con datos reales (reglas implementadas; 7 observaciones no permiten calibrarlas) | F9 |
 | Duplicados físicos entre catálogos (no se crea un mecanismo de coincidencias; se mantiene la separación por licencia) | F4 |
-| Calibrar duraciones, franjas y límite de espera (provisionales desde F3); decidir si hace falta un límite de madrugada | F4 |
-| Omitir opcionales ante `tiempo_excedido` o actividades acortadas por el tiempo máximo | F4 |
-| Cuándo incluir una opcional. En el hito 1 el café entra siempre que quepa sin acortar nada por el tiempo máximo; [PRODUCTO §3.7](PRODUCTO.md#37-combinación-diversidad-memoria-y-alternativas) pide además que aporte valor | F4 |
-| Si una tanda puede mostrar planes de ambos catálogos, sin mezclarlos dentro de un plan ([PRODUCTO §3.4](PRODUCTO.md#34-selección-y-orden-de-candidatos)); la revisión legal sigue pendiente | F4 |
-| Redondeo de coordenadas (**no aprobado**) y umbral de «pocas actividades cerca» | F5 y F9 |
+| Calibrar duraciones, franjas y límite de espera (provisionales desde F3); decidir si hace falta un límite de madrugada. Ejemplo real: a las 23:30, sin horarios conocidos, se ofrece un boliche y, con 1 de 20 semillas, un centro comercial (Plaza Laguna), ambos como horario desconocido. **Referencia de calibración:** a las 03:00 en Tampico se gastan las 2,000 evaluaciones (valor provisional), con 2 planes y `limite_de_busqueda` | F4 |
+| ~~Omitir opcionales ante `tiempo_excedido` o actividades acortadas por el tiempo máximo~~ Resuelta en F4: se omiten antes de acortar | F4 |
+| Cuándo incluir una opcional ([PRODUCTO §3.7](PRODUCTO.md#37-combinación-diversidad-memoria-y-alternativas) pide que aporte valor). **Provisional:** entra siempre que quepa sin acortar nada, y entonces el plan sin ella no se ofrece. Ejemplo real con interés `arte_cultura`: «Centro Cultural IRBA → HELADOS HELAMI», aunque la heladería no cubre el interés | F4 |
+| Si una tanda puede mostrar planes de ambos catálogos, sin mezclarlos dentro de un plan ([PRODUCTO §3.4](PRODUCTO.md#34-selección-y-orden-de-candidatos)); la revisión legal sigue pendiente. **Provisional:** puede. Ejemplo real (Tampico, 12:00; ocurre con 4 de 20 semillas): compras en Plaza San Pedro (principal), «Ancla → Plaza Hijas de Tampico» (OSM) y Cinépolis Altama (principal) | F4 || Redondeo de coordenadas (**no aprobado**) y umbral de «pocas actividades cerca» | F5 y F9 |
 | Formato del enlace a mapas externos (Android, iOS y escritorio) y redacción de las etiquetas de confianza | F6 |
 | Tratamiento visual de experiencias que pierden vigencia y de la restauración | F6 y F7 |
 | Zona metropolitana completa (más allá de los tres municipios) | Posterior |
