@@ -9,7 +9,7 @@ import { crearDbLectura } from "@db/lectura";
 import { semanaAFilas, type Semana } from "@db/semana";
 import { SUBCATEGORIAS_DE_REFERENCIA } from "@plan/dominio/referencias";
 import { CatalogoRepositorio, type Filtro } from "@plan/repositorio";
-import { CatalogoServicio } from "@plan/servicio";
+import { CatalogoServicio, PlanServicio } from "@plan/servicio";
 import { guardaBasePruebas, vaciar } from "./fixtures-catalogo";
 
 const url = process.env.TEST_DATABASE_URL;
@@ -141,6 +141,19 @@ describe.skipIf(!url)("PostgreSQL: lectura del catálogo (base de pruebas)", () 
     expect((await puntos(repositorio)).map((p) => [p.ref, p.catalogo])).toEqual([["osm:node/1", "osm"], ["sic:t3", "principal"], ["sic:t7", "principal"]]);
     expect(await refs({ subcategorias: ["biblioteca"] })).toEqual([]);
     expect((await puntos(soloOsm)).map((p) => p.ref)).toEqual(["osm:node/1"]);
+  });
+  test("el servicio arma una visita cultural con el repositorio real", async () => {
+    // Domingo 2026-12-06: 09:00 en Monterrey, salida a las 12:00.
+    const respuesta = await new PlanServicio(repositorio).generar({
+      presupuesto: { pesos: 1000, modalidad: "total" }, personas: 2, menores: null,
+      cuando: { modo: "indicada", fecha: "2026-12-06", minuto: 720 },
+      origen: { tipo: "municipio", codigo: "038" }, maxMinutos: null, caminando: false,
+    }, new Date("2026-12-06T15:00:00Z"));
+    if (respuesta.tipo !== "tanda") throw new Error(respuesta.tipo);
+    const [plan] = respuesta.planes;
+    expect(plan!.actividades.map((a) => [a.ranura, a.lugar.ref])).toEqual([["exposicion", "sic:t3"], ["cafe", "denue:t1"]]);
+    // El museo no tiene precio: el plan es válido, pero no se afirma que quepa.
+    expect(plan!.evaluacion).toMatchObject({ valida: true, total: { economia: "incierto" } });
   });
   test("la conexión de la aplicación no puede escribir", async () => {
     const error = await db.delete(prices).then(() => null, (e) => e);

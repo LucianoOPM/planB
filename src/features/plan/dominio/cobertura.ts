@@ -12,6 +12,9 @@ const ZONA: Geometria = {
   costa: copia.costa,
 };
 
+/** Para el origen «solo municipio», que no tiene coordenadas que comprobar. */
+export const municipioCubierto = (codigo: string) => ZONA.zona.some((m) => m.cve === codigo);
+
 /** Metros hasta la costa mirando hacia el oeste (misma medida que `toleranciaCostera`); Infinity si no hay costa ahí. */
 function metrosACosta(lon: number, lat: number, costa: number[][]): number {
   let dx = Infinity;
