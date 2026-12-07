@@ -1,0 +1,7 @@
+# Solo para `bun scripts/db/medir-carga.ts --docker`: añade latido.ts a la imagen de la aplicación sin reconstruirla.
+# Las rutas relativas se resuelven desde compose.yaml (la raíz), no desde esta carpeta.
+services:
+  app:
+    volumes:
+      - ./scripts/db/latido.ts:/app/latido.ts:ro
+    command: ["bun", "--no-install", "--preload", "./latido.ts", "--preload", "./src/config/arranque.ts", "./dist/server/entry.mjs"]

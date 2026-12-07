@@ -1,9 +1,11 @@
-// Solicitudes simultáneas a las Actions, por HTTP, contra el servidor compilado y el catálogo real. Mide; no comprueba nada
+// Solicitudes simultáneas a las Actions, por HTTP, contra el servidor compilado (o su contenedor) y el catálogo real. Mide; no comprueba nada
 // ni forma parte de las pruebas.
 //
 // Requisitos: `bun run build` y PostgreSQL con el catálogo importado (DATABASE_URL o PG*, como la aplicación; Bun lee .env).
 // Solo lectura: la aplicación y este script abren sesiones con default_transaction_read_only.
-// Uso, desde la raíz: bun scripts/db/medir-carga.ts [una|rafagas|sondas|presion|puntos]. Sin argumento, todo (unos 4 min).
+// Uso, desde la raíz: bun scripts/db/medir-carga.ts [--docker] [una|rafagas|sondas|presion|puntos]. Sin escenarios, todo (unos 4 min).
+// Con --docker el servidor es el servicio app de Compose: requiere `docker compose build app` (y no `bun run build`), la
+// recrea por escenario con compose.medicion.yaml, usa el puerto 4321 y la deja retirada al terminar.
 //
 // Escenarios (cada uno con un servidor nuevo; los cupos y el plazo son los de src/config/carga.ts):
 //   una      cada operación diez veces en serie
@@ -20,13 +22,14 @@ import { INTERESES } from "@config/entrada";
 import { exigirConexion } from "@config/entorno";
 
 const ESCENARIOS = ["una", "rafagas", "sondas", "presion", "puntos"] as const;
-const pedidos = process.argv.slice(2);
+const DOCKER = process.argv.includes("--docker");
+const pedidos = process.argv.slice(2).filter((p) => p !== "--docker");
 const desconocido = pedidos.find((p) => !ESCENARIOS.includes(p as (typeof ESCENARIOS)[number]));
 if (desconocido) throw new Error(`Escenario desconocido: ${desconocido}. Opciones: ${ESCENARIOS.join(", ")}`);
 const elegido = (e: (typeof ESCENARIOS)[number]) => !pedidos.length || pedidos.includes(e);
 
 exigirConexion(process.env);
-if (!(await Bun.file("dist/server/entry.mjs").exists())) throw new Error("Falta dist/: ejecuta antes `bun run build`.");
+if (!DOCKER && !(await Bun.file("dist/server/entry.mjs").exists())) throw new Error("Falta dist/: ejecuta antes `bun run build`.");
 
 const monitor = new SQL({ url: process.env.DATABASE_URL || undefined, max: 1, connection: { default_transaction_read_only: "on" } });
 const [{ base, soloLectura }] = await monitor`select current_database() as base, current_setting('transaction_read_only') as "soloLectura"`;
@@ -74,22 +77,67 @@ const aLaVez = async (titulo: string, nombres: Nombre[]) => {
   return filas;
 };
 
-/** Servidor nuevo, calentado; mide durante `escenario` y comprueba la respuesta al retirar la carga. */
-async function conServidor(escenario: () => Promise<unknown>, { preparar = true } = {}) {
+/** Servidor en marcha: su reloj (para ubicar los latidos) y, al cerrarlo, lo que escribió y su memoria máxima. */
+type Servidor = { ahora: () => Promise<number>; cerrar: () => Promise<{ salida: string; errores: string; memoria: string }> };
+const mib = (bytes: number) => `${(bytes / 1048576).toFixed(0)} MiB`;
+
+async function enEquipo(): Promise<Servidor> {
   const libre = Bun.serve({ port: 0, fetch: () => new Response() });
   const { port } = libre;
   await libre.stop(true);
   url = `http://127.0.0.1:${port}`;
-  const ajenas = (await conexiones()).total;
   const proceso = Bun.spawn([process.execPath, "--no-install", "--preload", "./scripts/db/latido.ts", "./dist/server/entry.mjs"], {
     env: { ...process.env, NODE_ENV: "production", HOST: "127.0.0.1", PORT: String(port) }, stdout: "pipe", stderr: "pipe",
   });
   const salida = new Response(proceso.stdout).text();
   const errores = new Response(proceso.stderr).text();
+  return {
+    ahora: async () => Date.now(),
+    cerrar: async () => {
+      proceso.kill();
+      await proceso.exited;
+      return { salida: await salida, errores: await errores, memoria: mib(proceso.resourceUsage()?.maxRSS ?? 0) };
+    },
+  };
+}
+
+const COMPOSE = ["docker", "compose", "-f", "compose.yaml", "-f", "scripts/db/compose.medicion.yaml"];
+async function orden(args: string[]) {
+  const p = Bun.spawn(args, { stdout: "pipe", stderr: "pipe" });
+  const [salida, errores, codigo] = await Promise.all([new Response(p.stdout).text(), new Response(p.stderr).text(), p.exited]);
+  if (codigo) throw new Error(`${args.join(" ")}: ${errores}`);
+  return { salida, errores };
+}
+const retirarApp = () => orden([...COMPOSE, "rm", "-sf", "app"]);
+const enContenedor = async (sh: string) => (await orden([...COMPOSE, "exec", "-T", "app", "sh", "-c", sh])).salida;
+
+async function enDocker(): Promise<Servidor> {
+  url = "http://127.0.0.1:4321";
+  await orden([...COMPOSE, "up", "-d", "--wait", "app"]);
+  return {
+    ahora: async () => Number(await enContenedor("date +%s%3N")),
+    cerrar: async () => {
+      // VmHWM del proceso de Bun (comparable al máximo de Windows) y pico de todo el contenedor, si el núcleo lo informa.
+      const medida = await enContenedor("grep -h VmHWM $(grep -lx bun /proc/[0-9]*/comm | sed 's/comm$/status/'); cat /sys/fs/cgroup/memory.peak; true");
+      const id = (await orden([...COMPOSE, "ps", "-q", "app"])).salida.trim();
+      const registro = await orden(["docker", "logs", id]);
+      await retirarApp();
+      const proceso = Number(medida.match(/VmHWM:\s+(\d+)/)?.[1]) * 1024;
+      const contenedor = Number(medida.match(/^\d+$/m)?.[0]);
+      return { ...registro, memoria: `${mib(proceso)}${contenedor ? ` (contenedor ${mib(contenedor)})` : ""}` };
+    },
+  };
+}
+
+/** Servidor nuevo, calentado; mide durante `escenario` y comprueba la respuesta al retirar la carga. */
+async function conServidor(escenario: () => Promise<unknown>, { preparar = true } = {}) {
+  const ajenas = (await conexiones()).total;
+  const servidor = await (DOCKER ? enDocker() : enEquipo());
   const pool = { total: 0, activas: 0 };
   let seguir = true, desde = 0, hasta = 0, vigilar: Promise<void> | undefined;
+  let fin: Awaited<ReturnType<Servidor["cerrar"]>>;
   try {
-    for (let i = 0; i < 100 && !(await fetch(url).then((r) => r.ok, () => false)); i++) await Bun.sleep(50);
+    for (let i = 0; i < 200 && !(await fetch(url).then((r) => r.ok, () => false)); i++) await Bun.sleep(50);
     if (preparar) for (const n of Object.keys(operaciones) as Nombre[]) await pedir(n); // calentamiento
     vigilar = (async () => {
       while (seguir) {
@@ -99,9 +147,9 @@ async function conServidor(escenario: () => Promise<unknown>, { preparar = true 
         await Bun.sleep(20);
       }
     })();
-    desde = Date.now();
+    desde = await servidor.ahora();
     await escenario();
-    hasta = Date.now();
+    hasta = await servidor.ahora();
     if (preparar) {
       await Bun.sleep(1000);
       const despues = [];
@@ -111,14 +159,13 @@ async function conServidor(escenario: () => Promise<unknown>, { preparar = true 
   } finally {
     seguir = false;
     await vigilar;
-    proceso.kill();
-    await proceso.exited;
+    fin = await servidor.cerrar();
   }
   if (!preparar) return;
-  const bloqueos = (await salida).split("\n").filter((l) => l.startsWith("latido ")).map((l) => l.split(" ").map(Number))
+  const bloqueos = fin.salida.split("\n").filter((l) => l.startsWith("latido ")).map((l) => l.split(" ").map(Number))
     .filter(([, cuando]) => cuando! >= desde && cuando! <= hasta + 100).map(([, , ms]) => ms!);
-  const motivos = [...Map.groupBy((await errores).split("\n").filter(Boolean), (l) => l)].map(([l, x]) => `${l} ×${x.length}`);
-  console.log(`   event loop: ${bloqueos.length ? `máx ${Math.max(...bloqueos)} ms, ${bloqueos.filter((b) => b >= 500).length} bloqueos ≥ 500 ms` : "sin bloqueos ≥ 40 ms"} · conexiones máx ${pool.total} (activas a la vez ${pool.activas}) · memoria máx ${((proceso.resourceUsage()?.maxRSS ?? 0) / 1048576).toFixed(0)} MiB`);
+  const motivos = [...Map.groupBy(fin.errores.split("\n").filter(Boolean), (l) => l)].map(([l, x]) => `${l} ×${x.length}`);
+  console.log(`   event loop: ${bloqueos.length ? `máx ${Math.max(...bloqueos)} ms, ${bloqueos.filter((b) => b >= 500).length} bloqueos ≥ 500 ms` : "sin bloqueos ≥ 40 ms"} · conexiones máx ${pool.total} (activas a la vez ${pool.activas}) · memoria máx ${fin.memoria}`);
   if (motivos.length) console.log(`   registro del servidor: ${motivos.join(" · ")}`);
 }
 
@@ -184,7 +231,7 @@ async function prepararOperaciones() {
     habitual: ["generar", { ...habitual, memoria }], peor: ["generar", peor.entrada], alternativas: ["alternativas", alternativas],
     altPeor: ["alternativas", altPeor.entrada], puntos: ["puntosReferencia", {}],
   });
-  console.log(`base: ${base} (solo lectura) · cupos generar ${CARGA.simultaneas.generar}, alternativas ${CARGA.simultaneas.alternativas} · plazo ${CARGA.plazoCargaMs / 1000} s · fecha de las solicitudes ${fecha}`);
+  console.log(`${DOCKER ? "Docker" : "equipo"} · base: ${base} (solo lectura) · cupos generar ${CARGA.simultaneas.generar}, alternativas ${CARGA.simultaneas.alternativas} · plazo ${CARGA.plazoCargaMs / 1000} s · fecha de las solicitudes ${fecha}`);
 }
 
 /** Clientes que repiten una operación durante `ms`; un rechazado vuelve a los 500 ms. */
@@ -203,6 +250,7 @@ const porOperacion = (filas: Fila[]) => {
   for (const [nombre, suyas] of Map.groupBy(filas, (f) => f.nombre)) resumen(`   ${nombre}`, suyas);
 };
 
+if (DOCKER) await retirarApp(); // para contar solo las conexiones ajenas
 await conServidor(prepararOperaciones, { preparar: false });
 
 if (elegido("una")) {

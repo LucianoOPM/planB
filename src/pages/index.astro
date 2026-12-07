@@ -1,5 +1,5 @@
 ---
-import Planificador from "@components/Planificador";
+import Comprobacion from "@components/Comprobacion";
 import "@styles/global.css";
 ---
 
@@ -8,13 +8,17 @@ import "@styles/global.css";
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Plan B</title>
+    <!-- Pide a los buscadores no indexarla; no restringe el acceso. -->
+    <meta name="robots" content="noindex" />
+    <title>Plan B · comprobación técnica</title>
   </head>
   <body class="bg-fondo text-lg text-texto">
-    <main class="mx-auto max-w-xl px-4 py-8">
+    <main class="mx-auto max-w-3xl px-4 py-8">
       <h1 class="text-2xl font-semibold">Plan B</h1>
-      <p class="mt-2 text-base text-texto-suave">Página provisional: el planificador todavía no está disponible.</p>
-      <Planificador client:load />
+      <p class="mt-2 rounded bg-aviso-fondo p-3 text-base text-aviso">
+        <strong>Página temporal de comprobación técnica.</strong> No es el planificador ni está pensada para publicarse; se retira al construirlo.
+      </p>
+      <Comprobacion client:load />
     </main>
   </body>
 </html>

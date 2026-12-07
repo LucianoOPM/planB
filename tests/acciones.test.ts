@@ -40,7 +40,7 @@ async function arrancar(baseDeDatos: string): Promise<Servidor> {
   throw new Error("el servidor compilado no arrancó");
 }
 
-type Fallo = { code?: string; type?: string; message?: string; issues?: { path: (string | number)[] }[] };
+type Fallo = { code?: string; type?: string; message?: string; issues?: { path: (string | number)[]; params?: { motivo: string } }[] };
 
 async function llamar<T = RespuestaGenerar>({ base }: Servidor, entrada: unknown, accion = "generar") {
   const respuesta = await fetch(`${base}/_actions/${accion}`, {
@@ -240,6 +240,21 @@ describe.skipIf(!url)("Actions sobre el servidor compilado", () => {
     expect(r.estado).toBe(400);
     expect(r.fallo!.type).toBe("AstroActionInputError");
     expect(r.fallo!.issues![0]!.path.join(".")).toBe(ruta);
+  });
+
+  test("el motivo de una regla propia llega al cliente", async () => {
+    const r = await llamar(sinBase, peticion({ menores: 3 }));
+    expect(r.fallo!.issues![0]).toMatchObject({ path: ["menores"], params: { motivo: "supera_personas" } });
+  });
+
+  // La isla se renderiza en el servidor: si un hook tocara `window` al renderizar, la página no saldría.
+  test("`/` es la página temporal de comprobación, con aviso y noindex, renderizada en el servidor", async () => {
+    const r = await fetch(sinBase.base);
+    const html = await r.text();
+    expect(r.status).toBe(200);
+    expect(html).toContain('<meta name="robots" content="noindex"');
+    expect(html).toContain("Página temporal de comprobación técnica");
+    expect(html).toContain("Condiciones de la búsqueda (JSON)");
   });
 
   const PLAN = { plantilla: "visita_cultural", actividades: [{ ranura: "exposicion", ref: "denue:a0" }, { ranura: "cafe", ref: "denue:a2" }] };
