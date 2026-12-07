@@ -1,5 +1,6 @@
 // Semántica de los componentes compartidos: lo que dan el teclado y los lectores de pantalla.
 import { describe, expect, test } from "bun:test";
+import type { ComponentProps, ReactElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import Boton from "@components/Boton";
 import { Campo, Selector } from "@components/Campo";
@@ -7,6 +8,7 @@ import Cargando from "@components/Cargando";
 import Chip from "@components/Chip";
 import ControlTema, { BotonApariencia } from "@components/ControlTema";
 import Icono from "@components/Icono";
+import Panel from "@components/Panel";
 import Segmentado from "@components/Segmentado";
 import SelectorUbicacion from "@components/SelectorUbicacion";
 
@@ -29,7 +31,7 @@ describe("componentes compartidos", () => {
   });
 
   test("el botón compacto de apariencia muestra y nombra la preferencia elegida", () => {
-    const boton = (tema: "sistema" | "claro" | "oscuro" | null) => html(<BotonApariencia tema={tema} panel="p" />);
+    const boton = (tema: "sistema" | "claro" | "oscuro" | null) => html(<BotonApariencia tema={tema} />);
     for (const [tema, etiqueta, icono] of [["sistema", "Apariencia: Sistema", "monitor"], ["claro", "Apariencia: Claro", "sol"], ["oscuro", "Apariencia: Oscuro", "luna"]] as const) {
       expect(boton(tema)).toContain(`aria-label="${etiqueta}"`);
       expect(boton(tema)).toContain(html(<Icono nombre={icono} />));
@@ -73,21 +75,44 @@ describe("componentes compartidos", () => {
     expect(carga).toContain("Armando tu plan…");
   });
 
-  test("apariencia: botón con nombre que abre su panel; en el servidor no marca ninguna opción", () => {
+  // Un <dialog> sin `open` está cerrado, salvo que una clase le dé `display`.
+  const cerrado = (marcado: string) => {
+    const dialogo = /<dialog[^>]*>/.exec(marcado)![0];
+    expect(dialogo).not.toContain(" open");
+    expect(atributo(dialogo, "class")[0]!.split(" ")).not.toContainAnyValues(["flex", "grid", "block", "inline-block", "inline-flex"]);
+  };
+
+  test("apariencia: botón con nombre que abre un panel cerrado al cargar; en el servidor no marca ninguna opción", () => {
     const marcado = html(<ControlTema />);
     expect(marcado).toContain('aria-label="Apariencia"');
-    expect(atributo(marcado, "popovertarget")).toEqual(atributo(marcado, "id").slice(0, 1));
+    expect(marcado).toContain('aria-haspopup="dialog"');
+    expect(marcado).toMatch(/<dialog[^>]* aria-label="Apariencia"/);
+    cerrado(marcado);
+    expect(marcado).toMatch(/<form method="dialog">.*Cerrar<\/button>/);
+    expect(marcado).not.toContain("popover");
     expect(marcado).not.toContain('checked=""');
     // Dos grupos (cabecera ancha y panel), cada uno con su propio nombre.
     expect(new Set(atributo(marcado, "name")).size).toBe(2);
   });
 
-  test("ubicación: la cabecera abre un panel con título", () => {
+  test("ubicación: la cabecera abre un panel con título, cerrado al cargar", () => {
     const marcado = html(<SelectorUbicacion nombre="Plaza de Armas">contenido</SelectorUbicacion>);
     expect(marcado).toContain("Plaza de Armas");
-    expect(marcado).toContain('role="dialog"');
-    const [panel] = atributo(marcado, "id");
-    expect(atributo(marcado, "popovertarget")).toEqual([panel!, panel!]);
-    expect(marcado).toContain(`aria-labelledby="${panel}-titulo"`);
+    expect(marcado).toContain('aria-haspopup="dialog"');
+    cerrado(marcado);
+    const [titulo] = atributo(marcado, "aria-labelledby");
+    expect(marcado).toContain(`<h2 id="${titulo}"`);
+    expect(marcado).toMatch(/<form method="dialog"><button[^>]* aria-label="Cerrar"/);
+    expect(marcado).not.toContain("popover");
+  });
+
+  test("el panel solo se cierra al pulsar fuera de su contenido", () => {
+    let cierres = 0;
+    const dialogo = { close: () => cierres++ };
+    const { onClick } = (Panel({}) as ReactElement<ComponentProps<"dialog">>).props;
+    onClick!({ target: {}, currentTarget: dialogo } as never);
+    expect(cierres).toBe(0);
+    onClick!({ target: dialogo, currentTarget: dialogo } as never);
+    expect(cierres).toBe(1);
   });
 });

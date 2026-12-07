@@ -292,14 +292,14 @@ Principios que aplican a todas las fases:
   | Subfase | Contenido | Estado |
   |---|---|---|
   | F6.1 Contratos y preparación | Campos de salida, fichas de los lugares devueltos, referencia económica usada | **Aprobada** (2026-12-07) |
-  | F6.2 Fundamentos visuales | Tokens, tema, tipografía local, layout, cabecera compartida y componentes mínimos | **Aprobada visualmente** (2026-12-07); ajustes de compatibilidad e iconografía, pendientes de revisión |
+  | F6.2 Fundamentos visuales | Tokens, tema, tipografía local, layout, cabecera compartida y componentes mínimos | **Aprobada visualmente** (2026-12-07), con los ajustes de colores e iconos; el cambio de los paneles, pendiente de revisión |
   | F6.3 Ubicación y formulario | Permiso, selector de puntos con «Ver en otro mapa», formulario. Decidir antes el formato del enlace a mapas externos | Sin empezar |
   | F6.4 Resultados y estados generales | Función pura de presentación económica compartida con F6.5; `scrollRestoration`, foco y mensajes de error; retirar aquí `Comprobacion.tsx`, cuando ya haya resultados que la sustituyan | Sin empezar |
   | F6.5 Detalle y alternativas | Incluye «Acerca de los datos» (atribuciones) | Sin empezar |
   | F6.6 Mapas y desambiguación | Leaflet 1.9.4; el mini mapa del selector se añade aquí, sobre F6.3 | Sin empezar |
   | F6.7 Validación integral y cierre | Accesibilidad, móvil real, peso del paquete cliente; página 404 en español | Sin empezar |
 
-- **Pendientes que deja F6.2:** decidir si se acepta el mínimo que añade la API `popover` o se cambia el mecanismo de los paneles, a más tardar en F6.3 ([ARQUITECTURA §5.2](ARQUITECTURA.md#52-cliente)); la ruta `/muestra` (`src/muestra/`, solo en desarrollo) se borra cuando las pantallas usen los componentes; en F6.3, el foco y el historial de la vista móvil de ubicación; en F6.7, teclado virtual, áreas seguras, movimiento reducido y texto ampliado en dispositivos reales (en F6.2 se simularon o se comprobaron solo en el CSS).
+- **Pendientes que deja F6.2:** la ruta `/muestra` (`src/muestra/`, solo en desarrollo) se borra cuando las pantallas usen los componentes; en F6.3, el historial de la vista móvil de ubicación (hoy «atrás» no la cierra) y el foco de su contenido definitivo; en F6.7, teclado virtual, áreas seguras, movimiento reducido y texto ampliado en dispositivos reales (en F6.2 se simularon o se comprobaron solo en el CSS).
 - **No implementar todavía:** bloquear, reemplazar, retirar, regenerar, compartir, PWA, eventos, agenda, IA, rutas, fotografías.
 
 ### F7. Personalización
