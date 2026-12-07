@@ -10,16 +10,19 @@ export const servicio = new PlanServicio(repositorio);
 export const AHORA = new Date("2026-12-06T18:00:00Z");
 export const FECHA = "2026-12-12";
 
-export const ORIGENES: [string, PeticionPlanes["origen"]][] = [
+/** Sin puntos de referencia por `ref`: estos escenarios también evalúan el origen en el dominio, sin el servicio. */
+type Origen = Exclude<PeticionPlanes["origen"], { tipo: "punto" }>;
+
+export const ORIGENES: [string, Origen][] = [
   ["Tampico", { tipo: "municipio", codigo: "038" }],
   ["Madero", { tipo: "municipio", codigo: "009" }],
   ["Altamira", { tipo: "municipio", codigo: "003" }],
-  ["Plaza de Armas", { tipo: "punto", lat: 22.2157, lon: -97.8578 }],
-  ["Playa Miramar", { tipo: "punto", lat: 22.2898, lon: -97.8004 }],
-  ["Centro de Altamira", { tipo: "punto", lat: 22.3915, lon: -97.9367 }],
+  ["Plaza de Armas", { tipo: "gps", lat: 22.2157, lon: -97.8578 }],
+  ["Playa Miramar", { tipo: "gps", lat: 22.2898, lon: -97.8004 }],
+  ["Centro de Altamira", { tipo: "gps", lat: 22.3915, lon: -97.9367 }],
 ];
 
-export const peticion = (origen: PeticionPlanes["origen"], o: Partial<PeticionPlanes> = {}, minuto = 720): PeticionPlanes => ({
+export const peticion = (origen: Origen, o: Partial<Omit<PeticionPlanes, "origen">> = {}, minuto = 720): PeticionPlanes & { origen: Origen } => ({
   presupuesto: { pesos: 1000, modalidad: "total" }, personas: 2, menores: null, cuando: { modo: "indicada", fecha: FECHA, minuto },
   origen, maxMinutos: null, caminando: false, semilla: "demo", ...o,
 });

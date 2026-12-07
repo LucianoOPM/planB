@@ -47,5 +47,5 @@ OSM está en sus propias tablas (`osm_places` y `osm_place_activities`; su atrib
 ## Pendientes antes de publicar [?]
 
 - Al distribuir el catálogo o datos derivados: incluir el texto de CDLA-Permissive-2.0 (ya en [licencias/](licencias/CDLA-Permissive-2.0.txt)) y, si hay registros de Foursquare, el de Apache-2.0 y el NOTICE de Foursquare (el repositorio no contiene ninguno).
-- Definir dónde se muestran las atribuciones en la interfaz.
+- Definir dónde se muestran las atribuciones en la interfaz (F6). Las respuestas de las Actions no las llevan. El prefijo de `ref` no basta para atribuir cada campo: hay lugares con ancla en DENUE cuyo nombre viene de Overture o del SIC (`place_field_sources`), así que la atribución debe cubrir todas las fuentes del catálogo.
 - La tabla de proveedores de Places de Overture se leyó resumida y no literalmente; confirmarla en la página oficial.

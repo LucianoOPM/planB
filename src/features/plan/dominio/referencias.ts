@@ -1,7 +1,7 @@
 // Puntos de referencia: lugares conocidos que el usuario puede elegir como origen. Es una elegibilidad distinta de la de
 // candidato a recomendar (PRODUCTO §2.1).
 import { metrosEntre } from "./geografia";
-import type { Catalogo } from "./lugar";
+import type { Catalogo, Lugar } from "./lugar";
 
 /**
  * Subcategorías que sirven de referencia, en lugares recomendables o contextuales (nunca pendientes). `recinto_espectaculos`
@@ -13,6 +13,10 @@ export const SUBCATEGORIAS_DE_REFERENCIA = [
   "museo", "galeria", "centro_cultural", "teatro", "auditorio", "biblioteca",
   "centro_comercial", "mercado",
 ];
+
+/** La misma elegibilidad con la que se listan: para comprobar un punto que envía el cliente. */
+export const esPuntoDeReferencia = (l: Pick<Lugar, "estado" | "subcategoria" | "lat" | "lon">) =>
+  l.estado !== "pendiente" && SUBCATEGORIAS_DE_REFERENCIA.includes(l.subcategoria ?? "") && l.lat !== null && l.lon !== null;
 
 /** Por debajo de esta distancia, dos filas con el mismo nombre y tipo son el mismo punto (medido: ≤ 60 m o ≥ 149 m). */
 const METROS_MISMO_PUNTO = 100;

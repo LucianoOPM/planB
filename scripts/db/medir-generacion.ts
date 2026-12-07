@@ -23,14 +23,14 @@ const FECHA = "2026-12-12"; // sábado
 const SEMILLAS = ["a", "b", "c"];
 const TRES_INTERESES = ["comer", "arte_cultura", "compras"];
 
-/** Municipios completos y puntos de referencia del catálogo (radio predeterminado), lejos de sus centroides en dos casos. */
-const ORIGENES: [string, PeticionPlanes["origen"]][] = [
+/** Municipios completos y coordenadas de tres puntos conocidos (radio predeterminado), lejos de sus centroides en dos casos. */
+const ORIGENES: [string, Exclude<PeticionPlanes["origen"], { tipo: "punto" }>][] = [
   ["Tampico", { tipo: "municipio", codigo: "038" }],
   ["Madero", { tipo: "municipio", codigo: "009" }],
   ["Altamira", { tipo: "municipio", codigo: "003" }],
-  ["Plaza de Armas", { tipo: "punto", lat: 22.2157, lon: -97.8578 }],
-  ["Playa Miramar", { tipo: "punto", lat: 22.2898, lon: -97.8004 }],
-  ["Centro de Altamira", { tipo: "punto", lat: 22.3915, lon: -97.9367 }],
+  ["Plaza de Armas", { tipo: "gps", lat: 22.2157, lon: -97.8578 }],
+  ["Playa Miramar", { tipo: "gps", lat: 22.2898, lon: -97.8004 }],
+  ["Centro de Altamira", { tipo: "gps", lat: 22.3915, lon: -97.9367 }],
 ];
 
 const ACTUALES = { ...PARAMETROS.topes };
@@ -149,7 +149,7 @@ if (!parte || parte === "candidatos") {
           const { peticion } = escenario(origen, 720, pesos, personas, max, "a", []);
           await generar(peticion);
           const cuando = { modo: "indicada" as const, fecha: FECHA, minuto: 720 };
-          const contexto = crearContexto({ ...peticion, cuando }, AHORA, referenciasUsables("produccion"));
+          const contexto = crearContexto({ ...peticion, origen: origen[1], cuando }, AHORA, referenciasUsables("produccion"));
           medidos.push({ pesos, elegibles: cargados.filter((l) => puedeEntrar(l, contexto, PARAMETROS)) });
         }
       }

@@ -117,7 +117,8 @@ const FORMATO_LOCAL = new Intl.DateTimeFormat("en-US", {
   timeZone: "America/Monterrey", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23",
 });
 
-function horaLocal(instante: Date) {
+/** Fecha y minuto de un instante en America/Monterrey. */
+export function horaLocal(instante: Date) {
   const p = Object.fromEntries(FORMATO_LOCAL.formatToParts(instante).map((x) => [x.type, x.value]));
   return { fecha: `${p.year}-${p.month}-${p.day}`, minuto: Number(p.hour) * 60 + Number(p.minute) };
 }

@@ -1,0 +1,257 @@
+// Flujo real de la Action `generar`: compila la aplicación, arranca el servidor y le habla por HTTP. Un servidor lee la base
+// de pruebas con filas sintéticas; el otro apunta a una base inalcanzable, así que todo lo que consultara fallaría.
+// Se omite sin TEST_DATABASE_URL. Reescribe dist/.
+import { afterAll, beforeAll, describe, expect, test } from "bun:test";
+import { parse } from "devalue"; // dependencia de Astro: el formato en que responden sus Actions
+import { drizzle } from "drizzle-orm/bun-sql";
+import { migrate } from "drizzle-orm/bun-sql/migrator";
+import { INTERESES } from "@config/entrada";
+import { interests, osmPlaces, places, placeSources } from "@db/schema";
+import type { RespuestaGenerar } from "@contratos/generar";
+import { guardaBasePruebas, vaciar } from "./fixtures-catalogo";
+import { solicitudMayor } from "./fixtures-generar";
+
+const url = process.env.TEST_DATABASE_URL;
+const INALCANZABLE = "postgres://nadie:nada@127.0.0.1:1/sin_base_test";
+
+type Servidor = { base: string; proceso: Bun.Subprocess<"ignore", "pipe", "pipe">; salida: Promise<string> };
+const abiertos: Servidor[] = [];
+
+async function arrancar(baseDeDatos: string): Promise<Servidor> {
+  const libre = Bun.serve({ port: 0, fetch: () => new Response() });
+  const { port } = libre;
+  await libre.stop(true);
+  const { PGDATABASE: _, ...heredado } = process.env;
+  const proceso = Bun.spawn([process.execPath, "--no-install", "./dist/server/entry.mjs"], {
+    env: { ...heredado, DATABASE_URL: baseDeDatos, NODE_ENV: "production", HOST: "127.0.0.1", PORT: String(port) },
+    stdout: "pipe",
+    stderr: "pipe",
+  });
+  const salida = Promise.all([new Response(proceso.stdout).text(), new Response(proceso.stderr).text()]).then((x) => x.join(""));
+  const servidor = { base: `http://127.0.0.1:${port}`, proceso, salida };
+  abiertos.push(servidor);
+  for (let intento = 0; intento < 100; intento++) {
+    if (await fetch(servidor.base).then((r) => r.ok, () => false)) return servidor;
+    await Bun.sleep(100);
+  }
+  throw new Error("el servidor compilado no arrancó");
+}
+
+type Fallo = { code?: string; type?: string; message?: string; issues?: { path: (string | number)[] }[] };
+
+async function llamar({ base }: Servidor, entrada: unknown) {
+  const respuesta = await fetch(`${base}/_actions/generar`, {
+    method: "POST",
+    headers: { "content-type": "application/json", accept: "application/json", origin: base },
+    body: JSON.stringify(entrada),
+  });
+  const texto = await respuesta.text();
+  return respuesta.ok
+    ? { estado: respuesta.status, datos: parse(texto) as RespuestaGenerar, texto }
+    : { estado: respuesta.status, fallo: JSON.parse(texto) as Fallo, texto };
+}
+
+async function tanda(servidor: Servidor, entrada: unknown) {
+  const r = await llamar(servidor, entrada);
+  if (r.datos?.tipo !== "tanda") throw new Error(r.texto);
+  return r.datos;
+}
+
+const diaEnMonterrey = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Monterrey" });
+const HOY = diaEnMonterrey.format(new Date());
+const AYER = diaEnMonterrey.format(new Date(Date.now() - 864e5));
+const FUTURA = diaEnMonterrey.format(new Date(Date.now() + 2 * 864e5));
+const peticion = (o: object = {}) => ({
+  presupuesto: { pesos: 1000, modalidad: "total" }, personas: 2, origen: { tipo: "municipio", codigo: "038" },
+  cuando: { modo: "propuesta", fecha: FUTURA }, ...o,
+});
+
+describe.skipIf(!url)("Action generar sobre el servidor compilado", () => {
+  if (url) guardaBasePruebas(url, process.env.DATABASE_URL);
+  const escritura = drizzle({ connection: { url: url! } });
+  let conBase: Servidor;
+  let sinBase: Servidor;
+
+  const lugar = (id: string, category: string, subcategory: string, o: Partial<typeof places.$inferInsert> = {}) => ({
+    id, name: id, genericName: false, category, subcategory, status: "recomendable" as const, statusReasons: ["subcategoria" as const],
+    lat: 22.25, lon: -97.86, municipalityCode: "038", municipalityMethod: "poligono" as const, ...o,
+  });
+  const registro = (recordId: string, placeId: string, isAnchor = true) => {
+    const [sourceId, externalId] = recordId.split(":") as [string, string];
+    return { recordId, placeId, sourceId, externalId, isAnchor, recordStatus: "recomendable" as const, recordStatusReasons: [] };
+  };
+
+  beforeAll(async () => {
+    await migrate(escritura, { migrationsFolder: "drizzle" });
+    await vaciar(escritura);
+    const catalogo = [
+      lugar("a-museo1", "cultura", "museo"), lugar("a-museo2", "cultura", "museo"),
+      lugar("a-cafe1", "cafe_postres", "cafeteria_neveria"), lugar("a-cafe2", "cafe_postres", "cafeteria_neveria"),
+      lugar("a-comida1", "comida", "restaurante"), lugar("a-comida2", "comida", "restaurante"),
+      lugar("a-bar1", "vida_nocturna", "bar"), lugar("a-parque1", "aire_libre", "parque"),
+      lugar("a-pendiente", "aire_libre", "parque", { status: "pendiente" }),
+    ];
+    await escritura.insert(places).values(catalogo);
+    await escritura.insert(placeSources).values([
+      ...catalogo.map((l, i) => registro(`denue:a${i}`, l.id)),
+      registro("overture:a7b", "a-parque1", false),
+    ]);
+    await escritura.insert(osmPlaces).values({
+      ...lugar("a-osm", "aire_libre", "parque"), recordId: "osm:node/901", activityEvidence: "OSM leisure=park",
+    });
+
+    const compilacion = Bun.spawnSync([process.execPath, "run", "build"], {
+      env: { ...process.env, NODE_ENV: "production", ASTRO_TELEMETRY_DISABLED: "1" },
+    });
+    if (compilacion.exitCode !== 0) throw new Error(compilacion.stderr.toString());
+    conBase = await arrancar(url!);
+    sinBase = await arrancar(INALCANZABLE);
+  }, 180_000);
+
+  afterAll(async () => {
+    for (const { proceso } of abiertos) proceso.kill();
+    await vaciar(escritura);
+    await escritura.$client.close();
+  });
+
+  const PARQUE = "denue:a7";
+  const conjuntos = (planes: { actividades: { lugar: { ref: string } }[] }[]) =>
+    planes.map((p) => p.actividades.map((a) => a.lugar.ref).sort().join());
+
+  test("generación inicial y «Generar más» reenviando la memoria devuelta", async () => {
+    const primera = await tanda(conBase, peticion());
+    expect(primera.planes).toHaveLength(3);
+    expect(primera.motivo).toBeNull();
+    expect(primera.memoria).toMatchObject({ generacion: 1 });
+    expect(primera.memoria.experiencias).toHaveLength(3);
+
+    const segunda = await tanda(conBase, peticion({ memoria: primera.memoria }));
+    expect(segunda.planes.length).toBeGreaterThan(0);
+    expect(conjuntos(segunda.planes).filter((c) => conjuntos(primera.planes).includes(c))).toEqual([]);
+    expect(segunda.memoria).toMatchObject({ semilla: primera.memoria.semilla, generacion: 2 });
+    expect(segunda.memoria.experiencias.slice(0, 3)).toEqual(primera.memoria.experiencias);
+    expect(segunda.memoria.experiencias).toHaveLength(3 + segunda.planes.length);
+  });
+
+  test("el DTO lleva solo lo público", async () => {
+    const r = await tanda(conBase, peticion());
+    expect(Object.keys(r).sort()).toEqual(["memoria", "motivo", "planes", "pocaVariedad", "tipo"]);
+    const [plan] = r.planes;
+    expect(Object.keys(plan!).sort()).toEqual(["actividades", "hallazgos", "inicio", "plantilla", "total"]);
+    const [actividad] = plan!.actividades;
+    expect(Object.keys(actividad!).sort()).toEqual(["costo", "distanciaM", "lugar", "ranura", "tiempo"]);
+    expect(Object.keys(actividad!.lugar).sort())
+      .toEqual(["categoria", "horarios", "lat", "lon", "municipio", "nombre", "ref", "subcategoria"]);
+  });
+
+  test("«hoy, desde ahora» empieza hoy según el reloj del servidor", async () => {
+    const r = await llamar(conBase, peticion({ cuando: { modo: "hoy_ahora" } }));
+    expect(r.estado).toBe(200);
+    // De madrugada puede no haber ningún plan: sigue siendo una tanda, y lo que salga empieza hoy.
+    expect(r.datos).toMatchObject({ tipo: "tanda" });
+    for (const plan of (r.datos as { planes: { inicio: { fecha: string } }[] }).planes) expect(plan.inicio.fecha).toBe(HOY);
+  });
+
+  test.each([PARQUE, "overture:a7b"])("punto de referencia %s: las coordenadas las pone el servidor", async (ref) => {
+    const r = await tanda(conBase, peticion({ origen: { tipo: "punto", ref } }));
+    expect(r.planes.length).toBeGreaterThan(0);
+    for (const plan of r.planes) expect(plan.actividades[0]!.distanciaM).toBe(0);
+  });
+
+  test.each([
+    ["un lugar pendiente", "denue:a8"],
+    ["un restaurante, que no sirve de referencia", "denue:a4"],
+    ["una referencia que no existe", "denue:nada"],
+  ])("punto de referencia con %s: punto_no_disponible", async (_, ref) => {
+    expect((await llamar(conBase, peticion({ origen: { tipo: "punto", ref } }))).datos).toEqual({ tipo: "punto_no_disponible" });
+  });
+
+  test("$0 solo con gratuidad: el parque de OSM, «Sin costo previsto»", async () => {
+    const r = await tanda(conBase, peticion({ presupuesto: { pesos: 0, modalidad: "total" } }));
+    expect(conjuntos(r.planes)).toEqual(["osm:node/901"]);
+    expect(r.planes[0]!.actividades[0]!.costo.estado).toBe("sin_costo_previsto");
+    expect(r.motivo).toBe("agotado");
+  });
+
+  test("tanda vacía, límite de memoria y fuera de cobertura son respuestas distintas, no errores", async () => {
+    const vacia = await tanda(conBase, peticion({ origen: { tipo: "municipio", codigo: "003" } }));
+    expect(vacia).toMatchObject({ planes: [], motivo: "agotado" });
+
+    const memoria = { semilla: "s", generacion: 20, experiencias: [], anclas: [] };
+    expect(await tanda(conBase, peticion({ memoria }))).toMatchObject({ planes: [], motivo: "limite_de_memoria", memoria });
+
+    const lejos = await llamar(conBase, peticion({ origen: { tipo: "gps", lat: 19.43, lon: -99.13 } }));
+    expect(lejos).toMatchObject({ estado: 200, datos: { tipo: "fuera_de_cobertura" } });
+  });
+
+  test("los intereses del contrato son los del vocabulario del catálogo, salvo los dos ocultos", async () => {
+    const claves = (await escritura.select().from(interests)).map((x) => x.key).filter((k) => k !== "deporte" && k !== "eventos");
+    expect(claves.sort()).toEqual([...INTERESES].sort());
+  });
+
+  test.each([
+    ["una hora indicada de ayer", { modo: "indicada", fecha: AYER, minuto: 720 }],
+    ["una fecha sin hora de ayer", { modo: "propuesta", fecha: AYER }],
+    ["una fecha sin hora de hoy", { modo: "propuesta", fecha: HOY }],
+  ])("%s: hora_expirada con estado 200, sin consultar la base", async (_, cuando) => {
+    const r = await llamar(sinBase, peticion({ cuando }));
+    expect(r.estado).toBe(200);
+    expect(r.datos).toEqual({ tipo: "hora_expirada" });
+  });
+
+  test("una memoria inventada no relaja las restricciones ni añade candidatos", async () => {
+    const experiencias = [{ plantilla: "visita_cultural", actividades: [{ ranura: "exposicion", ref: "denue:a8" }] }];
+    const memoria = { semilla: "s", generacion: 1, experiencias, anclas: ["denue:a8"] };
+    const r = await tanda(conBase, peticion({ presupuesto: { pesos: 0, modalidad: "total" }, memoria }));
+    expect(conjuntos(r.planes)).toEqual(["osm:node/901"]);
+  });
+
+  test.each([[60, 0], [59, 1]])(
+    "la solicitud válida más grande (%i experiencias) llega al servicio: no la corta el límite de cuerpo",
+    async (experiencias, planes) => {
+      const r = await tanda(conBase, peticion(solicitudMayor(experiencias)));
+      expect(r.motivo).toBe("limite_de_memoria");
+      expect(r.planes).toHaveLength(planes);
+    },
+  );
+
+  test("los errores de validación no devuelven los valores enviados ni detalles del servidor", async () => {
+    const fuera = await llamar(sinBase, peticion({ origen: { tipo: "gps", lat: 922.2512345, lon: -97.8612345 } }));
+    const roto = await fetch(`${sinBase.base}/_actions/generar`, {
+      method: "POST", headers: { "content-type": "application/json", origin: sinBase.base }, body: '{"lat":22.2512345,"lon":',
+    });
+    expect([fuera.estado, roto.status]).toEqual([400, 400]);
+    expect(fuera.texto + (await roto.text())).not.toMatch(/22\.2|97\.8|stack|node_modules|dist\//);
+  });
+
+  test.each([
+    ["sin personas", { personas: undefined }, "personas"],
+    ["presupuesto negativo", { presupuesto: { pesos: -1, modalidad: "total" } }, "presupuesto.pesos"],
+    ["un día que no existe", { cuando: { modo: "propuesta", fecha: "2026-12-32" } }, "cuando.fecha"],
+    ["memoria desmedida", { memoria: { semilla: "s", generacion: 21, experiencias: [], anclas: [] } }, "memoria.generacion"],
+    ["datos de un punto enviados por el cliente", { origen: { tipo: "punto", ref: PARQUE, lat: 1, lon: 1 } }, "origen"],
+    ["un total enviado por el cliente", { total: 0 }, ""],
+    ["una referencia con un byte nulo", { origen: { tipo: "punto", ref: "denue:\u0000" } }, "origen.ref"],
+  ])("%s: solicitud inválida, rechazada antes de consultar la base", async (_, o, ruta) => {
+    const r = await llamar(sinBase, peticion(o));
+    expect(r.estado).toBe(400);
+    expect(r.fallo!.type).toBe("AstroActionInputError");
+    expect(r.fallo!.issues![0]!.path.join(".")).toBe(ruta);
+  });
+
+  test("un fallo del repositorio es un error genérico, sin la consulta ni las coordenadas, tampoco en el registro", async () => {
+    const r = await llamar(sinBase, peticion({ origen: { tipo: "gps", lat: 22.2512345, lon: -97.8612345 } }));
+    expect(r.estado).toBe(500);
+    expect(r.fallo).toMatchObject({ code: "INTERNAL_SERVER_ERROR", message: "No pudimos generar planes." });
+    expect(r.texto).not.toMatch(/select|22\.2|97\.8|127\.0\.0\.1|nadie/i);
+    sinBase.proceso.kill();
+    const registro = await sinBase.salida;
+    expect(registro).toContain("generar:");
+    expect(registro).not.toMatch(/select|22\.2|97\.8|nadie/i);
+  }, 30_000);
+
+  test("un cuerpo de más de 64 KB se rechaza sin llegar al contrato", async () => {
+    const r = await llamar(conBase, peticion({ relleno: "x".repeat(70_000) }));
+    expect(r.estado).toBe(413);
+  });
+});

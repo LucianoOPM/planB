@@ -75,12 +75,45 @@ describe("consulta al catálogo", () => {
 
   test.each([
     ["una ubicación fuera de la zona", { tipo: "gps" as const, lat: 19.43, lon: -99.13 }],
-    ["un punto fuera de la zona", { tipo: "punto" as const, lat: 19.43, lon: -99.13 }],
     ["un municipio que no está cubierto", { tipo: "municipio" as const, codigo: "999" }],
+    ["una ubicación junto a la zona que el radio alcanzaría", { tipo: "gps" as const, lat: 22.18, lon: -97.84, radioKm: 50 }],
   ])("con %s responde fuera de cobertura sin consultar la base", async (_, origen) => {
     const { servicio, pedidos, consultas } = preparar();
     expect(await servicio.generar(peticion({ origen, intereses: ["comer"] }), AHORA)).toEqual({ tipo: "fuera_de_cobertura" });
     expect([pedidos.length, consultas.intereses]).toEqual([0, 0]);
+  });
+
+  test("un punto de referencia aporta las coordenadas del catálogo", async () => {
+    const parque = lugar("parque", { estado: "contextual", lat: 22.26, lon: -97.87 });
+    const { servicio, pedidos } = preparar(parque);
+    await servicio.generar(peticion({ origen: { tipo: "punto", ref: parque.ref, radioKm: 3 } }), AHORA);
+    const { caja } = pedidos[0]!;
+    expect((caja!.norte + caja!.sur) / 2).toBeCloseTo(22.26, 6);
+    expect((caja!.este + caja!.oeste) / 2).toBeCloseTo(-97.87, 6);
+  });
+
+  test.each([
+    ["pendiente", { estado: "pendiente" as const }, "parque"],
+    ["de una subcategoría que no orienta", {}, "restaurante"],
+    ["sin coordenadas", { lat: null, lon: null }, "parque"],
+  ])("un punto %s no sirve de origen y no se consultan candidatos", async (_, o, subcategoria) => {
+    const punto = lugar(subcategoria, o);
+    const { servicio, pedidos } = preparar(punto);
+    expect(await servicio.generar(peticion({ origen: { tipo: "punto", ref: punto.ref } }), AHORA)).toEqual({ tipo: "punto_no_disponible" });
+    expect(pedidos).toHaveLength(0);
+  });
+
+  test("un punto fuera de la zona está fuera de cobertura; las alternativas resuelven el punto igual", async () => {
+    const lejos = lugar("parque", { lat: 19.43, lon: -99.13 });
+    const origen = { tipo: "punto" as const, ref: lejos.ref };
+    const { servicio } = preparar(lejos);
+    expect(await servicio.generar(peticion({ origen }), AHORA)).toEqual({ tipo: "fuera_de_cobertura" });
+    const alternativas = (o: PeticionPlanes["origen"]) => servicio.alternativas(
+      { ...peticion({ origen: o }), plan: { plantilla: "salir_a_comer", actividades: [] }, inicio: { fecha: DOMINGO, minuto: 720 }, ranura: "comida" },
+      AHORA,
+    );
+    expect(await alternativas(origen)).toEqual({ tipo: "fuera_de_cobertura" });
+    expect(await alternativas({ tipo: "punto", ref: "denue:no" })).toEqual({ tipo: "punto_no_disponible" });
   });
 
   test("los intereses solo se consultan si se piden", async () => {
@@ -93,6 +126,36 @@ describe("consulta al catálogo", () => {
   });
 });
 
+describe("fecha u hora ya transcurrida", () => {
+  const memoria: Memoria = { semilla: "s", generacion: 1, experiencias: [], anclas: [] };
+
+  test.each([
+    ["el minuto anterior", { modo: "indicada" as const, fecha: DOMINGO, minuto: hhmm(9) - 1 }],
+    ["una hora de ayer", { modo: "indicada" as const, fecha: "2026-12-05", minuto: hhmm(23, 59) }],
+    ["una fecha sin hora de ayer", { modo: "propuesta" as const, fecha: "2026-12-05" }],
+    ["una fecha sin hora de hoy", { modo: "propuesta" as const, fecha: DOMINGO }],
+  ])("%s: hora_expirada, sin consultar ni devolver otra hora o memoria", async (_, cuando) => {
+    const { servicio, pedidos } = preparar();
+    const origen = { tipo: "punto" as const, ref: "denue:no" }; // si se resolviera antes, sería punto_no_disponible
+    expect(await servicio.generar(peticion({ cuando, origen, memoria }), AHORA)).toEqual({ tipo: "hora_expirada" });
+    expect(pedidos).toHaveLength(0);
+  });
+
+  test.each([
+    ["el minuto actual", { modo: "indicada" as const, fecha: DOMINGO, minuto: hhmm(9) }],
+    ["una fecha sin hora de mañana", { modo: "propuesta" as const, fecha: "2026-12-07" }],
+  ])("%s todavía sirve", async (_, cuando) => {
+    expect((await preparar().servicio.generar(peticion({ cuando }), AHORA)).tipo).toBe("tanda");
+  });
+
+  test("el día cambia a medianoche de America/Monterrey, no de UTC", async () => {
+    const cuando = { modo: "propuesta" as const, fecha: "2026-12-07" };
+    const a = async (ahora: string) => (await preparar().servicio.generar(peticion({ cuando }), new Date(ahora))).tipo;
+    expect(await a("2026-12-07T05:59:00Z")).toBe("tanda"); // 23:59 del día 6
+    expect(await a("2026-12-07T06:00:00Z")).toBe("hora_expirada"); // 00:00 del día 7
+  });
+});
+
 describe("tanda", () => {
   const museo = lugar("museo");
   const cafe = lugar("cafeteria_neveria");
@@ -101,7 +164,7 @@ describe("tanda", () => {
   test("cada plan lleva la evaluación de F3 sobre el itinerario completo", async () => {
     const t = await tanda([museo, cafe, restaurante]);
     expect(t.planes).toHaveLength(3);
-    const contexto = crearContexto({ ...peticion(), cuando: { modo: "indicada", fecha: DOMINGO, minuto: hhmm(12) } }, AHORA);
+    const contexto = crearContexto({ ...peticion(), origen: { tipo: "municipio", codigo: "038" }, cuando: { modo: "indicada", fecha: DOMINGO, minuto: hhmm(12) } }, AHORA);
     for (const plan of t.planes) {
       const plantilla = PLANTILLAS.find((p) => p.id === plan.plantilla)!;
       expect(plan.evaluacion).toEqual(evaluar({ plantilla, actividades: plan.actividades }, contexto));

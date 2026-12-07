@@ -376,7 +376,7 @@ La planificación funcional, técnica y visual del MVP está aprobada ([docs/PRO
 - Cobertura económica insuficiente y evaluación de referencias económicas respaldadas antes del lanzamiento público; fuentes, rangos por subcategoría y adquisición automática (frecuencias ya aprobadas en [§7.2](#72-actualización)).
 - Proveedor definitivo de teselas, hosting y límites operativos.
 - Estabilidad de `record_id` entre ediciones de los proveedores.
-- Parámetros pendientes de calibración y límites funcionales y técnicos (entrada, candidatos, reintentos, memoria, enlaces, franjas, duraciones, horizonte de fechas); duraciones de actividad como estimaciones del planificador, a revisar con pruebas manuales antes del lanzamiento regional.
+- Parámetros pendientes de calibración y límites funcionales y técnicos aún sin aprobar (candidatos, reintentos, enlaces, franjas, duraciones); duraciones de actividad como estimaciones del planificador, a revisar con pruebas manuales antes del lanzamiento regional.
 - Comprobaciones de producción en Docker, protección mínima contra abuso, compatibilidad y pruebas de interfaz (Tailwind, Leaflet, peso del cliente) y la limitación de tipos en archivos `.astro`.
 - Nombre comercial y logotipo definitivos (hoy: wordmark «Plan B» en texto).
 

@@ -20,6 +20,7 @@
       "@styles/*": ["./src/styles/*"],
       "@config/*": ["./src/config/*"],
       "@db/*": ["./src/db/*"],
+      "@contratos/*": ["./src/features/contratos/*"],
       "@consolidar/*": ["./scripts/consolidar/*"],
       "@deduplicar/*": ["./scripts/deduplicar/*"],
       "@enriquecer/*": ["./scripts/enriquecer/*"],
