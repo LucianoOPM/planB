@@ -6,6 +6,7 @@ import Boton from "@components/Boton";
 import { Campo, Selector } from "@components/Campo";
 import Cargando from "@components/Cargando";
 import Chip from "@components/Chip";
+import Contador from "@components/Contador";
 import ControlTema, { BotonApariencia } from "@components/ControlTema";
 import Icono from "@components/Icono";
 import Panel from "@components/Panel";
@@ -41,11 +42,32 @@ describe("componentes compartidos", () => {
     expect(boton(null)).toContain(html(<Icono nombre="monitor" />));
   });
 
-  test("el chip es una casilla con su texto como etiqueta", () => {
+  test("el chip es una casilla, o un radio, con su texto como etiqueta", () => {
     const marcado = html(<Chip defaultChecked>Comer</Chip>);
     expect(marcado).toStartWith("<label");
     expect(marcado).toContain('type="checkbox"');
     expect(marcado).toContain("Comer</span></label>");
+    expect(html(<Chip type="radio" name="radio">3</Chip>)).toContain('type="radio"');
+    // Dos clases pegadas dejan de existir sin que nada falle.
+    expect(/<span class="([^"]*)"/.exec(marcado)![1]!.split(" ")).toContainValues(["wrap-anywhere", "text-[0.9375rem]"]);
+  });
+
+  test("los botones del contador centran su signo", () => {
+    const marcado = html(<Contador valor={1} min={1} max={9} que="una persona" onCambio={() => {}} />);
+    for (const clases of atributo(marcado.match(/<button[^>]*>/g)!.join(""), "class")) {
+      expect(clases.split(" ")).toContainValues(["shrink-0", "items-center", "justify-center"]);
+    }
+  });
+
+  test("un campo respeta el aviso puesto fuera de él, como el que comparten horas y minutos", () => {
+    const marcado = html(<Campo etiqueta="Horas" aria-invalid aria-describedby="aviso-comun" />);
+    expect(marcado).toContain('aria-invalid="true"');
+    expect(marcado).toContain('aria-describedby="aviso-comun"');
+    expect(marcado).toContain("border-error");
+  });
+
+  test("un campo puede ocultar a la vista su etiqueta, no a los lectores de pantalla", () => {
+    expect(html(<Campo etiqueta="Busca un punto" etiquetaOculta />)).toMatch(/<label[^>]* class="sr-only">Busca un punto<\/label>/);
   });
 
   test("el campo une etiqueta y error con el control", () => {
