@@ -23,7 +23,7 @@ describe("búsqueda nueva", () => {
     const respuesta = tanda([plan(3)]);
     const e = [{ tipo: "consultar", id: 2, clave } as const, buscar(3, { personas: 4 }), llega(3, respuesta)].reduce(reducir, activa());
     expect(e.activa).toEqual({
-      condiciones: condiciones({ personas: 4 }), experiencias: [plan(3)], memoria: respuesta.memoria, motivo: null, pocaVariedad: false,
+      condiciones: condiciones({ personas: 4 }), experiencias: [plan(3)], cortes: [], memoria: respuesta.memoria, motivo: null, pocaVariedad: false,
     });
     expect(e).toMatchObject({ epoca: 2, pendiente: null, tanda: { estado: "inactiva" }, alternativas: {} });
   });
@@ -58,7 +58,7 @@ describe("generar más", () => {
     const antes = [{ tipo: "consultar", id: 2, clave } as const].reduce(reducir, activa());
     const e = [{ tipo: "generarMas", id: 3 } as const, llega(3, respuesta)].reduce(reducir, antes);
     expect(e.activa).toEqual({
-      condiciones: condiciones(), experiencias: [plan(1), plan(2), plan(3)], memoria: respuesta.memoria,
+      condiciones: condiciones(), experiencias: [plan(1), plan(2), plan(3)], cortes: [2], memoria: respuesta.memoria,
       motivo: "limite_de_busqueda", pocaVariedad: true,
     });
     expect(e.epoca).toBe(1);
@@ -77,6 +77,18 @@ describe("generar más", () => {
     ["el servidor ya indicó el límite de memoria", aplicar(buscar(1), llega(1, tanda([plan(1)], { motivo: "limite_de_memoria" })))],
   ])("no cambia nada si %s", (_, antes) => {
     expect(reducir(antes, { tipo: "generarMas", id: 9 })).toBe(antes);
+  });
+});
+
+describe("dónde empieza cada tanda añadida", () => {
+  const mas = (e: ReturnType<typeof activa>, id: number, planes: Parameters<typeof tanda>[0]) =>
+    [{ tipo: "generarMas", id } as const, llega(id, tanda(planes))].reduce(reducir, e);
+
+  test("se marca solo si llegaron ideas, y una búsqueda nueva empieza sin marcas", () => {
+    const dos = mas(mas(mas(activa(), 2, [plan(3)]), 3, []), 4, [plan(4)]);
+    expect(activa().activa!.cortes).toEqual([]);
+    expect(dos.activa!.cortes).toEqual([2, 3]);
+    expect([buscar(5, { personas: 4 }), llega(5)].reduce(reducir, dos).activa!.cortes).toEqual([]);
   });
 });
 

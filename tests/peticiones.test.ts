@@ -325,3 +325,22 @@ describe("plazo de espera del cliente", () => {
     expect(estado().epoca).toBe(1);
   });
 });
+
+describe("descartar una búsqueda nueva", () => {
+  test("deja la activa sin aviso y deja de esperar la que estaba en camino", async () => {
+    const m = await conActiva();
+    m.peticiones.buscar(condiciones({ personas: 4 }));
+    m.peticiones.descartar();
+    expect(m.estado()).toMatchObject({ pendiente: null, tanda: { estado: "inactiva" } });
+    expect(m.temporizadores.size).toBe(0);
+    await m.llamadas[1]!.responder(tanda([plan(9)]));
+    expect(m.estado().activa!.experiencias).toHaveLength(2);
+  });
+
+  test("sin nada pendiente no hace nada, tampoco con «Generar más» en camino", async () => {
+    const m = await conActiva();
+    m.peticiones.generarMas();
+    m.peticiones.descartar();
+    expect(m.estado().tanda).toMatchObject({ estado: "cargando" });
+  });
+});

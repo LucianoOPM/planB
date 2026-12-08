@@ -87,14 +87,19 @@ export function crearPeticiones({
     const { activa, pendiente, tanda } = estado;
     if (tanda.estado === "cargando" && pendiente && mismasCondiciones(pendiente, condiciones)) return "ignorada";
     if (!nueva && activa?.experiencias.length && mismasCondiciones(activa.condiciones, condiciones)) {
-      if (pendiente) { // volvió a lo que ya ve: la búsqueda que no llegó deja de interesar
-        if (tanda.estado === "cargando") soltar(tanda.id);
-        aplicar({ tipo: "descartarPendiente" });
-      }
+      descartar(); // volvió a lo que ya ve: la búsqueda que no llegó deja de interesar
       return "vigente";
     }
     pedirTanda({ tipo: "buscar", id: ++ultimoId, condiciones }, condiciones);
     return "enviada";
+  }
+
+  /** Abandona la búsqueda nueva que falló o sigue en camino: quedan los resultados que ya había. */
+  function descartar() {
+    const { pendiente, tanda } = estado;
+    if (!pendiente) return;
+    if (tanda.estado === "cargando") soltar(tanda.id);
+    aplicar({ tipo: "descartarPendiente" });
   }
 
   function generarMas() {
@@ -131,5 +136,5 @@ export function crearPeticiones({
     }, fallar);
   }
 
-  return { estado: () => estado, buscar, generarMas, reintentar, consultar, liberar };
+  return { estado: () => estado, buscar, generarMas, reintentar, descartar, consultar, liberar };
 }
