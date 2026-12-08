@@ -130,6 +130,14 @@ export class CatalogoRepositorio {
     return lugares;
   }
 
+  /** Proveedores de los datos con su licencia y atribución, para «Acerca de los datos». */
+  async cargarProveedores() {
+    return await this.db.select({
+      id: dataSources.id, nombre: dataSources.name, edicion: dataSources.edition, consultado: dataSources.retrievedOn,
+      licencia: dataSources.license, enlace: dataSources.licenseUrl, atribucion: dataSources.attribution,
+    }).from(dataSources).orderBy(dataSources.name);
+  }
+
   /** Intereses que cubre cada subcategoría, según el vocabulario del catálogo. */
   async cargarIntereses(): Promise<Map<string, string[]>> {
     const filas = await this.db.select({ subcategoria: categoryInterests.subcategory, interes: categoryInterests.interest })

@@ -1,0 +1,119 @@
+---
+import Cabecera from "@components/Cabecera";
+import Base from "@layouts/Base.astro";
+import { fechaCorta } from "@lib/formatos";
+import { proveedores } from "@plan/instancia";
+
+const fuentes = await proveedores();
+if (!fuentes) Astro.response.status = 503;
+
+/** Los tramos impares son direcciones web. */
+const tramos = (texto: string) => texto.split(/(https?:\/\/[^\s),]+)/);
+const ENLACE = "text-enlace underline underline-offset-4";
+const APARTADO = "flex flex-col gap-2 border-t border-linea pt-4";
+
+// Textos completos y obligaciones en docs/LICENCIAS.md.
+const OVERTURE = [
+  ["CDLA-Permissive-2.0", "https://cdla.dev/permissive-2-0/"],
+  ["Apache-2.0 (registros de Foursquare)", "https://www.apache.org/licenses/LICENSE-2.0"],
+  ["Aviso de Foursquare", "https://opensource.foursquare.com/places-notice-txt/"],
+];
+---
+<Base titulo="Acerca de los datos · Plan B">
+  <Cabecera client:load />
+  <main class="contenedor pb-8">
+    <article class="mx-auto flex max-w-lg flex-col gap-5 wrap-anywhere">
+      <header class="flex flex-col gap-2">
+        <h1 class="text-pantalla">Acerca de los datos</h1>
+        <p class="text-secundario">
+          Plan B recomienda planes con datos de fuentes públicas. No garantiza que un lugar esté abierto, tenga cupo, conserve su
+          precio ni esté disponible: confirma con el establecimiento antes de ir.
+        </p>
+        <p><a href="/" class={ENLACE}>Ir a Plan B</a></p>
+      </header>
+
+      <section class={APARTADO}>
+        <h2 class="text-subtitulo">Qué cubre</h2>
+        <p>
+          Lugares de Tampico, Ciudad Madero y Altamira (Tamaulipas). No es un directorio completo: puede faltar un lugar o haber
+          cerrado, y de la mayoría no conocemos el precio ni el horario.
+        </p>
+      </section>
+
+      <section class={APARTADO}>
+        <h2 class="text-subtitulo">Precios</h2>
+        <ul class="flex list-disc flex-col gap-1 pl-5">
+          <li><strong>Publicado:</strong> lo anuncia una fuente; no lo verificamos con el establecimiento.</li>
+          <li><strong>Estimado:</strong> una aproximación con una referencia de lo que suele costar; no es el precio del lugar.</li>
+          <li><strong>Gratis:</strong> una publicación lo dice.</li>
+          <li><strong>Sin costo previsto:</strong> por el tipo de espacio no esperamos que cobre; no está confirmado.</li>
+          <li><strong>Por confirmar:</strong> no lo sabemos. No significa que sea gratis.</li>
+        </ul>
+        <p>El presupuesto no incluye el transporte.</p>
+      </section>
+
+      <section class={APARTADO}>
+        <h2 class="text-subtitulo">Horarios y disponibilidad</h2>
+        <p>
+          Un horario publicado es el que anunciaba una fuente cuando la consultamos; no contempla días festivos ni cambios
+          recientes. Que un lugar esté abierto no confirma mesas, funciones, boletos ni cupo.
+        </p>
+      </section>
+
+      <section class={APARTADO}>
+        <h2 class="text-subtitulo">Distancias y tiempos</h2>
+        <p>
+          Las distancias son en línea recta, no por calles. Las horas, duraciones y márgenes de traslado son sugerencias de Plan B,
+          no tiempos de viaje calculados.
+        </p>
+      </section>
+
+      <section class={APARTADO}>
+        <h2 class="text-subtitulo">Fuentes y licencias</h2>
+        <p>Los datos se muestran transformados: se normalizan, se unen los repetidos y se clasifican.</p>
+        {fuentes ? (
+          <ul class="flex flex-col gap-4">
+            {fuentes.map((f) => (
+              <li class="flex flex-col gap-1">
+                <h3 class="font-bold">{f.nombre}</h3>
+                <p>{tramos(f.atribucion).map((t, i) => (i % 2 ? <a href={t} class={ENLACE}>{t}</a> : t))}</p>
+                <p class="text-sm">Licencia: <a href={f.enlace} class={ENLACE}>{f.licencia}</a></p>
+                {f.id === "overture" && (
+                  <p class="text-sm">{OVERTURE.map(([texto, href], i) => <>{i > 0 && " · "}<a href={href} class={ENLACE}>{texto}</a></>)}</p>
+                )}
+                {(f.edicion || f.consultado) && (
+                  <p class="text-sm text-secundario">
+                    {[f.edicion && `Edición ${f.edicion}`, f.consultado && `consultada el ${fechaCorta(f.consultado)}`].filter(Boolean).join(" · ")}
+                  </p>
+                )}
+              </li>
+            ))}
+            <li class="flex flex-col gap-1">
+              <h3 class="font-bold">INEGI · Marco Geoestadístico (límites municipales)</h3>
+              <p>
+                Fuente: INEGI, Marco Geoestadístico, Encuesta Intercensal 2025 (edición 2026), Tamaulipas, consultado el 5 dic 2026.
+                Datos transformados; el INEGI no respalda este proyecto y advierte que este producto no es fuente oficial de la división
+                político-administrativa.
+              </p>
+              <p class="text-sm">
+                Licencia: <a href="https://www.inegi.org.mx/inegi/terminos.html" class={ENLACE}>Términos de Libre Uso de la Información del INEGI</a>
+              </p>
+            </li>
+          </ul>
+        ) : (
+          <p role="alert" class="font-bold">No pudimos cargar las fuentes. Vuelve a intentarlo en un momento.</p>
+        )}
+      </section>
+
+      <section class={APARTADO}>
+        <h2 class="text-subtitulo">Pendiente de confirmar</h2>
+        <p>La revisión legal de las licencias no ha terminado. Falta confirmar, en particular:</p>
+        <ul class="flex list-disc flex-col gap-1 pl-5">
+          <li>Cómo debe publicarse OpenStreetMap junto con las demás fuentes.</li>
+          <li>Qué textos y avisos de licencia deben acompañar los datos de Overture.</li>
+          <li>La atribución de cada proveedor dentro de Overture.</li>
+        </ul>
+      </section>
+    </article>
+  </main>
+</Base>

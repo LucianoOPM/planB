@@ -259,7 +259,7 @@ describe.skipIf(!url)("Actions sobre el servidor compilado", () => {
   });
 
   // La isla se renderiza en el servidor: si un hook tocara `window` al renderizar, la página no saldría.
-  test("`/` es el planificador, renderizado en el servidor; la comprobación técnica no se compila", async () => {
+  test("`/` es el planificador, renderizado en el servidor; las superficies técnicas no existen en producción", async () => {
     const r = await fetch(sinBase.base);
     const html = await r.text();
     expect(r.status).toBe(200);
@@ -268,7 +268,25 @@ describe.skipIf(!url)("Actions sobre el servidor compilado", () => {
     expect(html).toContain("Sin ubicación");
     expect(html).toContain("¿Desde dónde?");
     expect(html).not.toContain("Condiciones de la búsqueda (JSON)");
-    expect((await fetch(`${sinBase.base}/comprobacion`)).status).toBe(404);
+    for (const ruta of ["comprobacion", "muestra"]) expect((await fetch(`${sinBase.base}/${ruta}`)).status).toBe(404);
+  });
+
+  test("«Acerca de los datos» se renderiza en el servidor desde data_sources", async () => {
+    const r = await fetch(`${conBase.base}/acerca-de-los-datos`);
+    const html = await r.text();
+    expect(r.status).toBe(200);
+    expect(html).toContain("Fuente: INEGI, Directorio Estadístico Nacional");
+    expect(html).toContain('href="https://www.openstreetmap.org/copyright"');
+    expect(html).toContain('href="https://opendatacommons.org/licenses/odbl/1-0/"');
+    expect(html).toContain("Pendiente de confirmar");
+  });
+
+  test("sin base, «Acerca de los datos» lo dice sin detalles del servidor", async () => {
+    const r = await fetch(`${sinBase.base}/acerca-de-los-datos`);
+    const html = await r.text();
+    expect(r.status).toBe(503);
+    expect(html).toContain("No pudimos cargar las fuentes");
+    expect(html).not.toMatch(/127\.0\.0\.1|sin_base_test|select |node_modules/);
   });
 
   test("la página aplica el tema antes de los estilos y precarga la fuente local; la muestra de componentes no existe", async () => {

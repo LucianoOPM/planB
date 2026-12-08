@@ -139,6 +139,14 @@ describe.skipIf(!url)("PostgreSQL: lectura del catálogo (base de pruebas)", () 
     expect(await contar(() => repositorio.cargarFichas([principal("denue:t1")]))).toBe(1);
     expect(await contar(() => repositorio.cargarFichas([...["denue:t1", "denue:t2", "sic:t3"].map(principal), parque]))).toBe(2);
   });
+  test("los proveedores salen de data_sources, con su licencia, atribución y fecha de consulta", async () => {
+    const proveedores = await repositorio.cargarProveedores();
+    expect(proveedores.map((p) => p.id).sort()).toEqual(["alltheplaces", "denue", "osm", "overture", "sic"]);
+    expect(proveedores.find((p) => p.id === "denue")).toMatchObject({
+      consultado: "2026-12-01", licencia: "Términos de Libre Uso de la Información del INEGI", enlace: "https://www.inegi.org.mx/inegi/terminos.html",
+    });
+    expect(proveedores.find((p) => p.id === "osm")!.atribucion).toContain("OpenStreetMap contributors");
+  });
   test("la lista de puntos de referencia usa subcategorías que existen en el vocabulario", async () => {
     const vocabulario = new Set((await escritura.select().from(categories)).map((c) => c.subcategory));
     expect(SUBCATEGORIAS_DE_REFERENCIA.filter((s) => !vocabulario.has(s))).toEqual([]);

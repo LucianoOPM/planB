@@ -13,7 +13,12 @@ import { esPuntoDeReferencia, SUBCATEGORIAS_DE_REFERENCIA, unificarPuntos, type 
 import type { CatalogoRepositorio } from "./repositorio";
 
 export class CatalogoServicio {
-  constructor(private readonly repositorio: Pick<CatalogoRepositorio, "cargarPuntos">) {}
+  constructor(private readonly repositorio: Pick<CatalogoRepositorio, "cargarProveedores" | "cargarPuntos">) {}
+
+  /** La atribución de `data_sources`, sin la mención a una tabla interna que trae la de Overture. */
+  async proveedores() {
+    return (await this.repositorio.cargarProveedores()).map((p) => ({ ...p, atribucion: p.atribucion.replace(" (place_source_datasets)", "") }));
+  }
 
   /** Lista acotada de puntos de referencia para elegir como origen, ordenada por nombre, municipio y referencia. */
   async puntosReferencia(): Promise<PuntoReferencia[]> {
