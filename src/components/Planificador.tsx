@@ -48,24 +48,30 @@ export default function Planificador() {
     ...Object.fromEntries(Object.entries(actual?.errores ?? {}).filter(([campo]) => pulsacion.campos.includes(campo))),
   };
 
-  const enviar = (que = borrador) => {
+  // Lo escrito ya tiene resultados: recuperarlos no pide nada; pedir otros es una acción aparte.
+  const recuperable = !loPedido && !!estado.activa?.experiencias.length && !!actual?.condiciones && mismasCondiciones(estado.activa.condiciones, actual.condiciones);
+
+  /** `nueva` pide desde cero aunque lo escrito ya tenga resultados; repetir una pedida que falló, también. */
+  const enviar = (que = borrador, nueva = loPedido) => {
     if (!ubicacion) return;
     const { condiciones, errores: avisos } = componer(que, ubicacion);
     setPulsacion(({ n }) => ({ n: n + 1, campos: Object.keys(avisos) }));
     if (!condiciones) return;
     origenes.set(condiciones, ubicacion);
     // Sin cambios efectivos no se pide nada: se vuelve a lo que ya hay.
-    if (buscar(condiciones) === "vigente") verResultados();
+    if (buscar(condiciones, { nueva }) === "vigente") verResultados();
   };
 
   // Al enviar con avisos, propios o del servidor, se atiende el primero; un fallo se ve aunque se envíe con Enter desde arriba.
   useEffect(() => atenderAviso(principal.current), [pulsacion, estado.tanda.estado]);
 
-  const cambiarHora = () => {
+  /** Abre «Más opciones» y pone el foco en el primero de esos controles que exista. */
+  const enOpciones = (...controles: string[]) => {
     const opciones = principal.current?.querySelector("details");
     opciones?.setAttribute("open", "");
-    (opciones?.querySelector<HTMLElement>('input[type="time"]') ?? opciones?.querySelector<HTMLElement>('input[type="date"]'))?.focus();
+    controles.map((c) => opciones?.querySelector<HTMLElement>(c)).find(Boolean)?.focus();
   };
+  const cambiarHora = () => enOpciones('input[type="time"]', 'input[type="date"]', 'input[type="radio"]:checked');
 
   // Al cambiar de vista el foco va a su título (no al cargar la página); al volver del detalle, al plan que se abrió.
   const vistaAnterior = useRef(vista);
@@ -77,6 +83,7 @@ export default function Planificador() {
     const que = vista.vista === "formulario" ? destino.current : null;
     destino.current = null;
     if (que === "presupuesto") principal.current?.querySelector<HTMLElement>("#presupuesto")?.focus();
+    else if (que === "tiempo") enOpciones('input[name$="-tiempo"]:checked');
     else if (que === "hora") cambiarHora();
     else if (que === "punto") selector.current?.abrir();
     else {
@@ -130,7 +137,7 @@ export default function Planificador() {
     }
     if (vista.vista === "formulario" || !activa) {
       return (
-        <Formulario borrador={borrador} cambiar={(cambio) => setBorrador((b) => ({ ...b, ...cambio }))} errores={errores} ubicacion={ubicacion} onEnviar={() => enviar()} reintento={loPedido && admiteReintento(estado)}>
+        <Formulario borrador={borrador} cambiar={(cambio) => setBorrador((b) => ({ ...b, ...cambio }))} errores={errores} ubicacion={ubicacion} onEnviar={() => enviar()} reintento={loPedido && admiteReintento(estado)} onNueva={recuperable ? () => enviar(borrador, true) : undefined}>
           {(loPedido || (estado.pendiente && estado.tanda.estado === "cargando")) && (
             <EstadoEnvio
               tanda={estado.tanda}

@@ -28,7 +28,7 @@ describe("costo de un plan", () => {
   test("sin costo previsto nunca se presenta como confirmado ni como que cabe", () => {
     expect(plan("sinCosto")).toEqual({ sello: "sin_costo", titulo: "Sin costo previsto", detalle: "No esperamos ningún gasto; no está confirmado", cabe: "alcanzaria" });
     expect(plan("publicadoYSinCosto")).toEqual({
-      sello: "sin_costo", titulo: "$180 para 2", detalle: "Alcanzaría en tus $800; 1 parada sin costo confirmado", cabe: "alcanzaria",
+      sello: "sin_costo", titulo: "$180 para 2", detalle: "Alcanzaría en tus $800 solo si la parada sin costo previsto resulta gratis", cabe: "alcanzaria",
     });
   });
 

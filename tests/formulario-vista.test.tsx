@@ -33,6 +33,13 @@ describe("formulario", () => {
     expect(accion(false)).toEndWith("Encontrar un plan</button>");
   });
 
+  test("si ya hay resultados para esto, se distingue recuperarlos de buscar otra vez", () => {
+    const marcado = renderToStaticMarkup(<Formulario borrador={BORRADOR_INICIAL} cambiar={() => {}} errores={{}} ubicacion={punto} onEnviar={() => {}} onNueva={() => {}} />);
+    expect(/<button type="submit".*?<\/button>/.exec(marcado)![0]).toEndWith("Ver resultados</button>");
+    expect(marcado).toMatch(/<button type="button"[^>]*>Búsqueda nueva<\/button>/);
+    expect(html()).not.toContain("Búsqueda nueva");
+  });
+
   test("«Sorpréndeme» deja de marcarse al elegir intereses", () => {
     expect(marcados(html({ intereses: ["comer", "noche"] }))).toEqual(expect.arrayContaining(["Comer", "Salir de noche"]));
     expect(marcados(html({ intereses: ["comer"] }))).not.toContain("Sorpréndeme");

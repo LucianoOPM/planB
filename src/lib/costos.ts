@@ -82,7 +82,7 @@ export function costoDelPlan(
     const conclusion = {
       si: `Precio publicado · cabe en tus ${limite}`,
       segun_estimaciones: `cabe en tus ${limite} según estimaciones`,
-      alcanzaria: `Alcanzaría en tus ${limite}; ${paradas(inferidas)} sin costo confirmado`,
+      alcanzaria: `alcanzaría en tus ${limite} solo si ${inferidas === 1 ? "la parada sin costo previsto resulta gratis" : `las ${inferidas} paradas sin costo previsto resultan gratis`}`,
       puede_pasar: `puede pasar de tus ${limite}`,
       no_se_sabe: `no sabemos si cabe en tus ${limite}`,
       pasa: `pasa de tus ${limite}`,

@@ -17,7 +17,7 @@ export type AccionesDeResultados = {
   abrir: (indice: number) => void;
   editar: () => void;
   /** Volver al formulario directamente en lo que se quiere cambiar. */
-  cambiar: (que: "presupuesto" | "hora" | "punto") => void;
+  cambiar: (que: "presupuesto" | "tiempo" | "hora" | "punto") => void;
   generarMas: () => void;
   reintentar: () => void;
   descartar: () => void;
@@ -87,7 +87,8 @@ export default function Resultados({ estado, otroOrigen, acciones }: Props) {
   const { titulo, texto } = total
     ? encabezado(experiencias, condiciones, activa)
     : agotada
-      ? { titulo: "Con estas condiciones no sale ningún plan.", texto: radio === null ? "Aquí no hay radio que ampliar." : "Prueba un cambio. Nada cambia si no lo eliges." }
+      // No se sabe qué lo impide: se ofrecen cambios sobre lo que el usuario puso, sin señalar una causa.
+      ? { titulo: "Con estas condiciones no sale ningún plan.", texto: "Prueba un cambio. Nada cambia si no lo eliges." }
       : { titulo: "Todavía no encontramos un plan.", texto: "Revisamos una parte de las opciones; podría haber alguno." };
 
   const inicios = [0, ...cortes.filter((corte) => corte > 0)];
@@ -134,6 +135,7 @@ export default function Resultados({ estado, otroOrigen, acciones }: Props) {
             {agotada ? (
               <>
                 {mayor && contorno(`Buscar hasta ${mayor} km`, () => acciones.ampliar(mayor))}
+                {condiciones.maxMinutos && contorno("Cambiar tiempo disponible", () => acciones.cambiar("tiempo"))}
                 {contorno("Cambiar presupuesto", () => acciones.cambiar("presupuesto"))}
                 {contorno("Cambiar día u hora", () => acciones.cambiar("hora"))}
                 {radio === null && contorno("Elegir un punto de referencia", () => acciones.cambiar("punto"))}
@@ -171,15 +173,6 @@ export default function Resultados({ estado, otroOrigen, acciones }: Props) {
           <div className="border-t border-linea pt-2">
             <Cargando>{total ? "Buscando más ideas…" : "Armando tu plan…"}</Cargando>
             {total > 0 && <p className="text-center text-sm text-secundario">Las anteriores siguen disponibles.</p>}
-            <div aria-hidden="true" className={`${REJILLA} gap-x-10 pt-4`}>
-              {["", "max-md:hidden", "max-lg:hidden"].map((visible) => (
-                <div key={visible} className={`flex flex-col gap-3 *:h-4 *:rounded-full *:bg-linea motion-safe:*:animate-pulse ${visible}`}>
-                  <span className="w-2/3" />
-                  <span />
-                  <span className="w-1/2" />
-                </div>
-              ))}
-            </div>
           </div>
         )}
         {!pendiente && fallo && (
@@ -188,10 +181,11 @@ export default function Resultados({ estado, otroOrigen, acciones }: Props) {
             {!total && reintento && contorno("Intentar de nuevo", acciones.reintentar)}
           </div>
         )}
+        {/* Agotada se explica siempre: es la razón de que no haya botón. Con una sola idea lo dice el encabezado. */}
+        {agotada && total > 1 && <Nota titulo="Ya viste todo lo que sale con estas condiciones." texto="Tus ideas siguen arriba." />}
         {total > 0 && !pendiente && tanda.estado === "inactiva" && (
           motivo === "limite_de_memoria" ? <Nota titulo="Llegamos al máximo de ideas para esta búsqueda." texto="Empieza otra para ver más." />
-            : motivo === "limite_de_busqueda" ? <Nota titulo="Puede haber más." texto="Esta vez revisamos una parte." />
-            : agotada && total > 1 && <Nota titulo="Ya viste todo lo que sale con estas condiciones." texto="Tus ideas siguen arriba." />
+            : motivo === "limite_de_busqueda" && <Nota titulo="Puede haber más." texto="Esta vez revisamos una parte." />
         )}
 
         {fuentes.length > 0 && (
@@ -225,7 +219,7 @@ export default function Resultados({ estado, otroOrigen, acciones }: Props) {
             </Boton>
           ) : reintento ? (
             <Boton onClick={acciones.reintentar}>
-              <Icono nombre="asterisco" /> Intentar de nuevo
+              <Icono nombre="asterisco" /> Reintentar
             </Boton>
           ) : (
             !agotada && !hayQueCambiar && (

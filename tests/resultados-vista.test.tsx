@@ -68,7 +68,8 @@ describe("con planes", () => {
     expect(fallida).toContain("No hay conexión.");
     expect(fallida).toContain("Tus ideas anteriores siguen aquí.");
     expect(fallida).toContain("Salir a comer");
-    expect(botones(fallida)).toContain("Intentar de nuevo");
+    // Etiqueta corta: la isla no cambia de alto entre pedir y reintentar.
+    expect(botones(fallida)).toContain("Reintentar");
     expect(botones(fallida)).not.toContain("Dame más ideas");
   });
 
@@ -82,6 +83,11 @@ describe("con planes", () => {
     const agotada = html({ motivo: "agotado" });
     expect(agotada).toContain("Ya viste todo lo que sale con estas condiciones.");
     expect(botones(agotada)).not.toContain("Dame más ideas");
+  });
+
+  test("agotada: el porqué sigue a la vista aunque falle una búsqueda nueva", () => {
+    const marcado = html({ motivo: "agotado" }, { pendiente: condiciones({ personas: 4 }), tanda: { estado: "saturada" } });
+    expect(marcado).toContain("Ya viste todo lo que sale con estas condiciones.");
   });
 
   test("acotada no es agotada: puede haber más y se puede seguir pidiendo", () => {
@@ -117,10 +123,17 @@ describe("sin planes", () => {
     expect(botones(vacia({ condiciones: gps(50) }))).toEqual(["Cambiar presupuesto", "Cambiar día u hora"]);
   });
 
-  test("en todo un municipio ofrece elegir un punto", () => {
+  test("en todo un municipio ofrece elegir un punto, sin hablar de un radio que no usa", () => {
     const marcado = vacia({});
-    expect(marcado).toContain("Aquí no hay radio que ampliar.");
+    expect(marcado).toContain("Prueba un cambio. Nada cambia si no lo eliges.");
+    expect(marcado).not.toContain("radio");
     expect(botones(marcado)).toEqual(["Cambiar presupuesto", "Cambiar día u hora", "Elegir un punto de referencia"]);
+  });
+
+  test("con un tiempo máximo ofrece cambiarlo", () => {
+    expect(botones(vacia({ condiciones: condiciones({ maxMinutos: 30 }) }))).toEqual([
+      "Cambiar tiempo disponible", "Cambiar presupuesto", "Cambiar día u hora", "Elegir un punto de referencia",
+    ]);
   });
 
   test("acotada: podría haber alguno y se puede seguir buscando", () => {

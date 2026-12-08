@@ -51,12 +51,14 @@ type Props = {
   onEnviar: () => void;
   /** La búsqueda pedida falló y el formulario sigue pidiendo lo mismo: la acción la repite y así se llama. */
   reintento?: boolean;
+  /** Solo si ya hay resultados para lo que dice: la acción principal los recupera y esto pide otros desde cero. */
+  onNueva?: () => void;
   /** Lo que pasa con la búsqueda pedida: espera o fallo. Va junto a la acción. */
   children?: ReactNode;
 };
 
 /** El formulario de PRODUCTO §2.1. No guarda nada: el borrador vive en quien lo usa. */
-export default function Formulario({ borrador: b, cambiar, errores, ubicacion, onEnviar, reintento, children }: Props) {
+export default function Formulario({ borrador: b, cambiar, errores, ubicacion, onEnviar, reintento, onNueva, children }: Props) {
   const nombre = useId();
   const hoy = horaLocal(new Date()).fecha;
   const dia = (mas: number) => new Date(Date.parse(hoy) + mas * 864e5).toISOString().slice(0, 10);
@@ -264,12 +266,29 @@ export default function Formulario({ borrador: b, cambiar, errores, ubicacion, o
         </label>
       </details>
 
+      {onNueva && (
+        // Fuera de la isla, que así no crece sobre la lectura.
+        <p className="border-t border-linea pt-3 text-center text-sm text-secundario">
+          Ya tienes resultados para esto.{" "}
+          <Boton
+            variante="enlace"
+            onClick={(e) => {
+              // El enlace desaparece al pedir: el foco se queda en la acción principal.
+              e.currentTarget.form?.querySelector<HTMLElement>('button[type="submit"]')?.focus({ preventScroll: true });
+              onNueva();
+            }}
+          >
+            Búsqueda nueva
+          </Boton>
+        </p>
+      )}
+
       <Isla className="px-0! lg:static lg:self-start lg:*:max-w-none">
         {/* Junto a la acción: con el botón flotando, al final del formulario no se vería. */}
         <div className="w-full rounded-2xl border border-linea bg-fondo p-3 empty:hidden">{children}</div>
         <Boton type="submit">
           <Icono nombre="asterisco" />
-          {reintento ? "Intentar de nuevo" : "Encontrar un plan"}
+          {reintento ? "Intentar de nuevo" : onNueva ? "Ver resultados" : "Encontrar un plan"}
         </Boton>
       </Isla>
     </form>

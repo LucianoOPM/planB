@@ -117,6 +117,12 @@
       position: static;
     }
   }
+  /* Estrecha y baja: las dos acciones se apilan y flotando taparían un cuarto de la lectura. En rem: sigue al texto. */
+  @media (max-width: 21.5rem) and (max-height: 40rem) {
+    .isla:has(> .isla-barra) {
+      position: static;
+    }
+  }
   @media (pointer: coarse) {
     body:has(textarea:focus, input:not([type="radio"], [type="checkbox"]):focus) .isla {
       position: static;
