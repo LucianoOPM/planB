@@ -17,7 +17,7 @@ Este documento es la fuente de verdad del **estado**, las **fases de implementac
 | Implementación del enriquecimiento, fase 2: protección de identificadores y asociaciones | **Cerrada y aprobada** (2026-12-05). Catálogo corregido de la fase 1 importado en la base de desarrollo |
 | Implementación del enriquecimiento, fases 3 a 5 y 7: almacenamiento, normalización e importación manual de horarios y precios | **Cerradas técnicamente** (2026-12-05); sin cobertura ampliada, sin eventos, sin referencias económicas validadas y sin tarea programada. Resultados en [VIABILIDAD.md §14](VIABILIDAD.md#14-fases-3-a-5-almacenamiento-normalización-e-importación-del-enriquecimiento-2026-12-05); pendientes en [§0.3](#03-pendientes-del-enriquecimiento) |
 | Planificación funcional, técnica y visual del MVP | **Aprobada y consolidada en la documentación** (2026-12-06): [PROYECTO.md](../PROYECTO.md), [PRODUCTO.md](PRODUCTO.md), [ARQUITECTURA.md](ARQUITECTURA.md) y [DESIGN.md](DESIGN.md). La parte de la prueba técnica de compatibilidad (desechable, ya eliminada) está registrada en [ARQUITECTURA §2.2](ARQUITECTURA.md#22-runtime-dependencias-y-despliegue-c) |
-| Implementación del MVP | **En curso.** [F1](#f1-fundaciones-de-la-aplicación), [F2](#f2-cobertura-geográfica-y-acceso-a-datos) y [F3](#f3-motor-evaluación) implementadas y verificadas (2026-12-06). [F4](#f4-motor-generación) implementada: genera tandas, «Generar más» con memoria y alternativas por parada, con la [calibración](CALIBRACION-F4.md) medida y los topes aprobados. [F5](#f5-integración-cliente-servidor) implementada y comprobada (2026-12-07), pendiente de las comprobaciones manuales y de la aprobación de su cierre. [F6](#f6-primera-versión-funcional): diseño visual y F6.1 (contratos) aprobados; F6.2 (fundamentos visuales) aprobada visualmente, con sus ajustes finales pendientes de revisión (2026-12-07). No existe la interfaz del planificador |
+| Implementación del MVP | **En curso.** [F1](#f1-fundaciones-de-la-aplicación), [F2](#f2-cobertura-geográfica-y-acceso-a-datos) y [F3](#f3-motor-evaluación) implementadas y verificadas (2026-12-06). [F4](#f4-motor-generación) implementada: genera tandas, «Generar más» con memoria y alternativas por parada, con la [calibración](CALIBRACION-F4.md) medida y los topes aprobados. [F5](#f5-integración-cliente-servidor) implementada y comprobada (2026-12-07), pendiente de las comprobaciones manuales y de la aprobación de su cierre. [F6](#f6-primera-versión-funcional): diseño visual y F6.1 (contratos) aprobados; F6.2 (fundamentos visuales) aprobada, y F6.3 (ubicación y formulario) implementada, pendiente de revisión (2026-12-07). Del planificador no existen todavía los resultados ni el detalle |
 
 Las fases del enriquecimiento ([§0.2](#02-plan-de-implementación-del-enriquecimiento)) están aprobadas como planificación y se ejecutan una a una, con aprobación entre fases; **no se retoman** mientras no exista una necesidad concreta del MVP. La base de datos queda lista para comenzar el desarrollo funcional (los pendientes de [§0.3](#03-pendientes-del-enriquecimiento) no lo bloquean). Criterios: [PROYECTO.md §6.2, §6.3, §6.5 y §7](../PROYECTO.md#62-precios); frecuencias: [PROYECTO.md §7.2](../PROYECTO.md#72-actualización).
 
@@ -271,7 +271,7 @@ Principios que aplican a todas las fases:
 
 - **Objetivo:** que una persona abra Plan B en su teléfono, indique ubicación, presupuesto y personas, y obtenga planes con alternativas, detalle y mapa.
 - **Depende de:** F5.
-- **Alcance:** [DESIGN.md](DESIGN.md) completo para la primera versión: cabecera de ubicación, pantalla inicial de permiso, búsqueda manual y puntos de referencia, formulario, resultados con «Generar más», detalle con itinerario y consulta de alternativas, mapa bajo demanda (instalar y comprobar Leaflet 1.9.4 y Tailwind con la combinación real, teselas provisionales), enlaces a mapas externos, avisos y atribuciones, tema claro, oscuro y sistema, estados de carga, error, vacío y fuera de cobertura, Atrás y Adelante; **se fijan** la redacción de las etiquetas de confianza y el formato del enlace a mapas externos.
+- **Alcance:** [DESIGN.md](DESIGN.md) completo para la primera versión: cabecera de ubicación, pantalla inicial de permiso, búsqueda manual y puntos de referencia, formulario, resultados con «Generar más», detalle con itinerario y consulta de alternativas, mapa bajo demanda (instalar y comprobar Leaflet 1.9.4 y Tailwind con la combinación real, teselas provisionales), enlaces a mapas externos, avisos y atribuciones, tema claro, oscuro y sistema, estados de carga, error, vacío y fuera de cobertura, Atrás y Adelante; **se fijan** la redacción de las etiquetas de confianza y el formato del enlace a mapas externos (fijado en F6.3, [PRODUCTO §2.7](PRODUCTO.md#27-mapa-complementario-c)).
 - **Entregables:** interfaz de la primera versión; medición del peso del paquete cliente.
 - **Pruebas:** pruebas puras de los `.ts` del cliente (formatos es-MX, reducer); **comprobación manual** en un móvil real y en escritorio: AC-13, AC-27, AC-35, AC-36 y AC-37, geolocalización concedida, denegada y con error, red caída, Atrás y Adelante; accesibilidad representativa (teclado, lector de pantalla, zoom a 200 %, reflujo a 320 px, contraste real, objetivos táctiles, movimiento reducido).
 - **Criterios de aceptación:**
@@ -283,7 +283,7 @@ Principios que aplican a todas las fases:
   - [ ] La búsqueda de puntos de referencia no distingue acentos ni mayúsculas, permite filtrar por municipio y conserva la lista en memoria.
   - [ ] Resuelto cómo identificar los puntos de referencia que hoy no se distinguen, sin inventar datos. Limitación temporal de F5, medida sobre 417: 37 comparten nombre, tipo y municipio con otro (ninguno tiene colonia); al menos 6 tienen un nombre que no identifica («Plaza», «Area Verde», «zona de juegos»); 7 empiezan con guion o comillas y encabezan la lista; 5 de OSM repiten uno del catálogo principal a 100 m o menos.
   - [ ] Ningún hallazgo de accesibilidad grave abierto; se informa qué se comprobó y qué no (sin afirmar cumplimiento integral de WCAG 2.2 AA).
-  - [ ] Retirada la página temporal de comprobación de F5 (`src/components/Comprobacion.tsx`, su aviso, su `noindex` y la prueba que la describe en `tests/acciones.test.ts`).
+  - [ ] Retirada la página temporal de comprobación de F5 (`src/components/Comprobacion.tsx` y `src/muestra/comprobacion.astro`; desde F6.3 solo existe en desarrollo, en `/comprobacion`).
 - **Pendientes heredados de F5:** mensajes de error para el usuario, `scrollRestoration` manual y foco ([ARQUITECTURA §5.2](ARQUITECTURA.md#52-cliente)); decidir si pedir de nuevo alternativas ya cargadas debe volver a consultar el servidor (hoy lo hace); calibración del margen de traslado con radios amplios ([F5](#f5-integración-cliente-servidor)) **[?]**.
 - **Pendiente detectado en F1:** la página 404 es la de Astro por omisión, en inglés.
 - **Aprobado (2026-12-07):** las pantallas de Penpot ([DESIGN §13](DESIGN.md#13-decisiones-consolidadas-de-las-exploraciones-2026-12-07)), la [estructura de contratos](PROPUESTA-CONTRATOS-F6.md), el mapa de desambiguación como excepción a [PRODUCTO §2.7](PRODUCTO.md#27-mapa-complementario-c) y «+18» como pendiente.
@@ -292,14 +292,19 @@ Principios que aplican a todas las fases:
   | Subfase | Contenido | Estado |
   |---|---|---|
   | F6.1 Contratos y preparación | Campos de salida, fichas de los lugares devueltos, referencia económica usada | **Aprobada** (2026-12-07) |
-  | F6.2 Fundamentos visuales | Tokens, tema, tipografía local, layout, cabecera compartida y componentes mínimos | **Aprobada visualmente** (2026-12-07), con los ajustes de colores e iconos; el cambio de los paneles, pendiente de revisión |
-  | F6.3 Ubicación y formulario | Permiso, selector de puntos con «Ver en otro mapa», formulario. Decidir antes el formato del enlace a mapas externos | Sin empezar |
+  | F6.2 Fundamentos visuales | Tokens, tema, tipografía local, layout, cabecera compartida y componentes mínimos | **Aprobada** (2026-12-07), con los ajustes de colores, iconos y paneles |
+  | F6.3 Ubicación y formulario | Permiso, selector de puntos con «Ver en otro mapa», formulario y su integración con F5 | Implementada (2026-12-07), pendiente de revisión |
   | F6.4 Resultados y estados generales | Función pura de presentación económica compartida con F6.5; `scrollRestoration`, foco y mensajes de error; retirar aquí `Comprobacion.tsx`, cuando ya haya resultados que la sustituyan | Sin empezar |
   | F6.5 Detalle y alternativas | Incluye «Acerca de los datos» (atribuciones) | Sin empezar |
   | F6.6 Mapas y desambiguación | Leaflet 1.9.4; el mini mapa del selector se añade aquí, sobre F6.3 | Sin empezar |
   | F6.7 Validación integral y cierre | Accesibilidad, móvil real, peso del paquete cliente; página 404 en español | Sin empezar |
 
-- **Pendientes que deja F6.2:** la ruta `/muestra` (`src/muestra/`, solo en desarrollo) se borra cuando las pantallas usen los componentes; en F6.3, el historial de la vista móvil de ubicación (hoy «atrás» no la cierra) y el foco de su contenido definitivo; en F6.7, teclado virtual, áreas seguras, movimiento reducido y texto ampliado en dispositivos reales (en F6.2 se simularon o se comprobaron solo en el CSS).
+- **Pendientes que deja F6.2:** la ruta `/muestra` (`src/muestra/`, solo en desarrollo) se borra cuando las pantallas usen los componentes; en F6.7, teclado virtual, áreas seguras, movimiento reducido y texto ampliado en dispositivos reales.
+- **Pendientes que deja F6.3:**
+  - F6.4: la vista de resultados es provisional (solo cuántos planes hay y «Editar», marcada `shortcut:` en `Planificador.tsx`); «Generar más» y `scrollRestoration`.
+  - F6.6: mapa de desambiguación; hasta entonces, dos puntos con el mismo nombre, tipo y dirección solo se distinguen con «Ver en otro mapa».
+  - F6.7: el permiso de ubicación (pedirlo, concederlo y la carga con él ya concedido) y el gesto «atrás» en un teléfono real; Safari, Firefox y lector de pantalla; el enlace a mapas en Android e iOS.
+  - Sin fase: nombres del catálogo con comillas o guiones sobrantes, que se muestran tal cual; con el permiso denegado, la pantalla inicial solo ofrece buscar un punto (los municipios están en la cabecera, como en Penpot), aunque el aviso de «sin coincidencias» sugiere elegir uno.
 - **No implementar todavía:** bloquear, reemplazar, retirar, regenerar, compartir, PWA, eventos, agenda, IA, rutas, fotografías.
 
 ### F7. Personalización
@@ -412,7 +417,7 @@ No bloquean el inicio; se proponen en la fase indicada y requieren aprobación d
 | ~~Cuándo incluir una opcional~~ Resuelta en F4: interés nuevo, o cercanía y sorteo ([PRODUCTO §3.7](PRODUCTO.md#37-combinación-diversidad-memoria-y-alternativas), [CALIBRACION-F4 §4](CALIBRACION-F4.md#4-opcionales-c)) | F4 |
 | Si una tanda puede mostrar planes de ambos catálogos, sin mezclarlos dentro de un plan ([PRODUCTO §3.4](PRODUCTO.md#34-selección-y-orden-de-candidatos)); la revisión legal sigue pendiente. **Provisional:** puede. Ejemplo real (Tampico, 12:00; ocurre con 14 de 20 semillas): «Ancla → Plaza Hijas de Tampico» (OSM), compras en Plaza San Pedro (principal) y Cinépolis Altama (principal) | F4 |
 | Redondeo de coordenadas (**no aprobado**) y umbral de «pocas actividades cerca» | F5 y F9 |
-| Formato del enlace a mapas externos (Android, iOS y escritorio) y redacción de las etiquetas de confianza | F6 |
+| Redacción de las etiquetas de confianza | F6 |
 | Tratamiento visual de experiencias que pierden vigencia y de la restauración | F6 y F7 |
 | Zona metropolitana completa (más allá de los tres municipios) | Posterior |
 
