@@ -26,6 +26,13 @@ describe("formulario", () => {
     expect(marcado.match(/type="submit"/g)).toHaveLength(1);
   });
 
+  test("tras un fallo, la única acción principal pasa a reintentar", () => {
+    const accion = (reintento: boolean) =>
+      /<button type="submit".*?<\/button>/.exec(renderToStaticMarkup(<Formulario borrador={BORRADOR_INICIAL} cambiar={() => {}} errores={{}} ubicacion={punto} onEnviar={() => {}} reintento={reintento} />))![0];
+    expect(accion(true)).toEndWith("Intentar de nuevo</button>");
+    expect(accion(false)).toEndWith("Encontrar un plan</button>");
+  });
+
   test("«Sorpréndeme» deja de marcarse al elegir intereses", () => {
     expect(marcados(html({ intereses: ["comer", "noche"] }))).toEqual(expect.arrayContaining(["Comer", "Salir de noche"]));
     expect(marcados(html({ intereses: ["comer"] }))).not.toContain("Sorpréndeme");

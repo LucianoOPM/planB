@@ -13,6 +13,10 @@ const VISIBLES = 30;
 
 export const ROTULO = "text-xs font-bold tracking-wide text-secundario uppercase";
 
+/** Encabeza la lista, donde se ve: con más de las que caben, avisa de que es una parte. */
+export const rotuloResultados = (n: number) =>
+  `Cerca de un punto · ${n > VISIBLES ? `mostrando ${VISIBLES} de ` : ""}${n} ${n === 1 ? "resultado" : "resultados"}`;
+
 export function ResultadosPuntos({ coincidencias, onElegir }: { coincidencias: Punto[]; onElegir: (u: Ubicacion) => void }) {
   if (!coincidencias.length) return <p className="text-sm">Ningún punto se llama así. Prueba otro nombre o elige un municipio.</p>;
   const sobran = coincidencias.length - VISIBLES;
@@ -35,7 +39,7 @@ export function ResultadosPuntos({ coincidencias, onElegir }: { coincidencias: P
                   <Icono nombre="externo" className="size-4" />
                   Ver en otro mapa
                   <span className="sr-only">
-                    : {p.nombre} (se abre en otra pestaña)
+                    : {[p.nombre, p.direccion].filter(Boolean).join(", ")} (se abre en otra pestaña)
                   </span>
                 </a>
               )}
@@ -77,7 +81,7 @@ export default function BuscadorPuntos({ puntos, cargar, onElegir }: { puntos: P
         </Aviso>
       )}
       <p role="status" className={ROTULO}>
-        {coincidencias && `Cerca de un punto · ${coincidencias.length} ${coincidencias.length === 1 ? "resultado" : "resultados"}`}
+        {coincidencias && rotuloResultados(coincidencias.length)}
       </p>
       {coincidencias && <ResultadosPuntos coincidencias={coincidencias} onElegir={onElegir} />}
     </div>

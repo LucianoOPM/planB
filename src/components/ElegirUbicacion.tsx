@@ -1,3 +1,4 @@
+import { useId } from "react";
 import AvisoUbicacion from "@components/AvisoUbicacion";
 import Boton from "@components/Boton";
 import BuscadorPuntos, { ROTULO } from "@components/BuscadorPuntos";
@@ -26,8 +27,19 @@ export default function ElegirUbicacion({ intento, usarGps, puntos, cargar, eleg
       {intento === "obteniendo" && <Cargando>Buscando dónde están…</Cargando>}
       {(intento === "denegado" || intento === "no_disponible" || intento === "fuera") && <AvisoUbicacion fallo={intento} />}
       <BuscadorPuntos puntos={puntos} cargar={cargar} onElegir={elegir} />
-      <h3 className={`mt-2 ${ROTULO}`}>O en todo un municipio</h3>
-      <div className="flex flex-wrap gap-2">
+      <Municipios elegir={elegir} />
+    </div>
+  );
+}
+
+/** Los tres municipios cubiertos, también en la pantalla de ubicación cuando el GPS no sirve. */
+export function Municipios({ elegir }: { elegir: (u: Ubicacion) => void }) {
+  const titulo = useId();
+  return (
+    <>
+      {/* Grupo y no encabezado: el nivel sería distinto en el panel y en la pantalla. */}
+      <p id={titulo} className={`mt-2 ${ROTULO}`}>O en todo un municipio</p>
+      <div role="group" aria-labelledby={titulo} className="flex flex-wrap gap-2">
         {MUNICIPIOS.map((m) => (
           <button key={m.codigo} type="button" onClick={() => elegir({ tipo: "municipio", codigo: m.codigo })} className="min-h-11 rounded-full border border-borde px-4 text-[0.9375rem] font-semibold">
             {m.nombre}
@@ -35,6 +47,6 @@ export default function ElegirUbicacion({ intento, usarGps, puntos, cargar, eleg
         ))}
       </div>
       <p className="text-sm text-secundario">Sin radio ni distancia al primer lugar.</p>
-    </div>
+    </>
   );
 }

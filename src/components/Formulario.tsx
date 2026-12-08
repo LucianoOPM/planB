@@ -49,12 +49,14 @@ type Props = {
   errores: Errores;
   ubicacion: Ubicacion;
   onEnviar: () => void;
+  /** La búsqueda pedida falló y el formulario sigue pidiendo lo mismo: la acción la repite y así se llama. */
+  reintento?: boolean;
   /** Lo que pasa con la búsqueda pedida: espera o fallo. Va junto a la acción. */
   children?: ReactNode;
 };
 
 /** El formulario de PRODUCTO §2.1. No guarda nada: el borrador vive en quien lo usa. */
-export default function Formulario({ borrador: b, cambiar, errores, ubicacion, onEnviar, children }: Props) {
+export default function Formulario({ borrador: b, cambiar, errores, ubicacion, onEnviar, reintento, children }: Props) {
   const nombre = useId();
   const hoy = horaLocal(new Date()).fecha;
   const dia = (mas: number) => new Date(Date.parse(hoy) + mas * 864e5).toISOString().slice(0, 10);
@@ -69,14 +71,14 @@ export default function Formulario({ borrador: b, cambiar, errores, ubicacion, o
     cambiar({ intereses: b.intereses.includes(interes) ? b.intereses.filter((i) => i !== interes) : INTERESES.filter((i) => i === interes || b.intereses.includes(i)) });
 
   return (
-    // En una columna la acción flota al pie; en dos, va tras las opciones.
-    <form noValidate onSubmit={enviar} className="mx-auto flex w-full max-w-md flex-col lg:grid lg:max-w-[49rem] lg:grid-cols-2 lg:grid-rows-[auto_auto_auto_1fr] lg:gap-x-24">
+    // En una columna la acción flota al pie; en dos, va tras las opciones y las columnas llegan a los bordes de la cabecera.
+    <form noValidate onSubmit={enviar} className="mx-auto flex w-full max-w-md flex-col lg:grid lg:max-w-none lg:grid-cols-2 lg:grid-rows-[auto_auto_auto_1fr] lg:gap-x-24">
       <div className="flex min-w-0 flex-col lg:row-span-4">
         <div className="flex items-center justify-between gap-4 py-2">
-          <h1 tabIndex={-1} className="max-w-[8em] min-w-0 text-titular focus-visible:outline-hidden lg:text-[3.25rem]">
+          <h1 tabIndex={-1} className="max-w-[8em] min-w-0 text-titular focus-visible:outline-hidden lg:max-w-none lg:text-[3.25rem]">
             ¿Qué hacemos hoy?
           </h1>
-          <div aria-hidden="true" className="relative size-24 shrink-0 max-[22.5rem]:hidden lg:hidden">
+          <div aria-hidden="true" className="relative size-24 shrink-0 max-[22.5rem]:hidden">
             <span className="absolute top-0 right-0 size-16 rounded-full bg-amarillo" />
             <span className="absolute bottom-1 left-0 size-11 -rotate-12 rounded-xl bg-menta" />
             <span className="absolute right-2 bottom-2 size-4 rounded-full bg-azul" />
@@ -262,12 +264,12 @@ export default function Formulario({ borrador: b, cambiar, errores, ubicacion, o
         </label>
       </details>
 
-      <Isla className="px-0! lg:static lg:self-start">
+      <Isla className="px-0! lg:static lg:self-start lg:*:max-w-none">
         {/* Junto a la acción: con el botón flotando, al final del formulario no se vería. */}
         <div className="w-full rounded-2xl border border-linea bg-fondo p-3 empty:hidden">{children}</div>
         <Boton type="submit">
           <Icono nombre="asterisco" />
-          Encontrar un plan
+          {reintento ? "Intentar de nuevo" : "Encontrar un plan"}
         </Boton>
       </Isla>
     </form>

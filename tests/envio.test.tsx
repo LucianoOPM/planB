@@ -2,11 +2,11 @@
 import { describe, expect, test } from "bun:test";
 import { renderToStaticMarkup } from "react-dom/server";
 import EstadoEnvio from "@components/EstadoEnvio";
-import type { Estado } from "@lib/busqueda";
+import { admiteReintento, type Estado, estadoInicial } from "@lib/busqueda";
 
 const nada = () => {};
 const html = (tanda: Estado["tanda"], modo: "hoy_ahora" | "indicada" | "propuesta" = "hoy_ahora") =>
-  renderToStaticMarkup(<EstadoEnvio tanda={tanda} modo={modo} reintentar={nada} salirAhora={nada} cambiarHora={nada} elegirOtro={nada} />);
+  renderToStaticMarkup(<EstadoEnvio tanda={tanda} modo={modo} salirAhora={nada} cambiarHora={nada} elegirOtro={nada} />);
 const rechazada = (motivo: "hora_expirada" | "punto_no_disponible" | "fuera_de_cobertura") => ({ estado: "rechazada", motivo }) as const;
 
 describe("estado de la búsqueda pedida", () => {
@@ -24,10 +24,16 @@ describe("estado de la búsqueda pedida", () => {
     [{ estado: "fallida", causa: "red" }, "No hay conexión."],
     [{ estado: "fallida", causa: "sin_respuesta" }, "La búsqueda tardó demasiado."],
     [{ estado: "fallida", causa: "interno" }, "Algo falló de nuestro lado."],
-  ] as const)("%o se explica y se puede reintentar", (tanda, texto) => {
+  ] as const)("%o se explica; se reintenta con la acción principal, sin un segundo botón", (tanda, texto) => {
     expect(html(tanda)).toContain('role="alert"');
     expect(html(tanda)).toContain(texto);
-    expect(html(tanda)).toContain("Intentar de nuevo");
+    expect(html(tanda)).not.toContain("<button");
+    expect(admiteReintento({ ...estadoInicial(), tanda })).toBe(true);
+  });
+
+  test("lo que no se arregla repitiendo no convierte la acción en reintento", () => {
+    const otras: Estado["tanda"][] = [{ estado: "inactiva" }, { estado: "cargando", id: 1 }, { estado: "invalida", issues: [] }, rechazada("hora_expirada")];
+    for (const tanda of otras) expect(admiteReintento({ ...estadoInicial(), tanda })).toBe(false);
   });
 
   test("hora pasada: cambiarla o salir desde ahora; no se sustituye sola", () => {
@@ -35,7 +41,6 @@ describe("estado de la búsqueda pedida", () => {
     expect(marcado).toContain("Esa hora ya pasó.");
     expect(marcado).toContain("Cambiar hora");
     expect(marcado).toContain("Salir desde ahora");
-    expect(marcado).not.toContain("Intentar de nuevo");
   });
 
   test("«solo la fecha» para hoy no habla de una hora que no se eligió", () => {

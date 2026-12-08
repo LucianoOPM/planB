@@ -12,7 +12,7 @@ import { useBusqueda } from "@hooks/useBusqueda";
 import { usePuntos } from "@hooks/usePuntos";
 import { useUbicacion } from "@hooks/useUbicacion";
 import { useVista } from "@hooks/useVista";
-import { mismasCondiciones } from "@lib/busqueda";
+import { admiteReintento, mismasCondiciones } from "@lib/busqueda";
 import { atenderAviso } from "@lib/foco";
 import { type Borrador, BORRADOR_INICIAL, componer, type Errores, erroresDelServidor } from "@lib/formulario";
 import { rotuloDe, type Ubicacion } from "@lib/ubicacion";
@@ -23,7 +23,7 @@ const pedirPuntos = () => actions.puntosReferencia({});
 export default function Planificador() {
   const { ubicacion, intento, usarGps, elegir } = useUbicacion();
   const { puntos, cargar } = usePuntos(pedirPuntos);
-  const { estado, buscar, reintentar } = useBusqueda(actions);
+  const { estado, buscar } = useBusqueda(actions);
   const { vista, editar, verResultados } = useVista(estado);
   const [borrador, setBorrador] = useState(BORRADOR_INICIAL);
   /** La última pulsación de la acción principal y los campos que quedaron avisados: se corrigen al escribir. */
@@ -85,12 +85,11 @@ export default function Planificador() {
         {!ubicacion ? (
           <PantallaUbicacion intento={intento} usarGps={usarGps} puntos={puntos} cargar={cargar} elegir={elegir} abrirSelector={() => selector.current?.abrir()} />
         ) : vista.vista === "formulario" ? (
-          <Formulario borrador={borrador} cambiar={(cambio) => setBorrador((b) => ({ ...b, ...cambio }))} errores={errores} ubicacion={ubicacion} onEnviar={() => enviar()}>
+          <Formulario borrador={borrador} cambiar={(cambio) => setBorrador((b) => ({ ...b, ...cambio }))} errores={errores} ubicacion={ubicacion} onEnviar={() => enviar()} reintento={loPedido && admiteReintento(estado)}>
             {(loPedido || estado.tanda.estado === "cargando") && (
               <EstadoEnvio
                 tanda={estado.tanda}
                 modo={estado.pendiente?.cuando?.modo ?? "hoy_ahora"}
-                reintentar={reintentar}
                 salirAhora={() => {
                   const ahora: Borrador = { ...borrador, cuando: "hoy_ahora" };
                   setBorrador(ahora);

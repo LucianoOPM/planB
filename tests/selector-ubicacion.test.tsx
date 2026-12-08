@@ -1,7 +1,7 @@
 // Lo que muestran la pantalla de ubicación y el selector (PRODUCTO §2.1), renderizado sin navegador.
 import { describe, expect, test } from "bun:test";
 import { renderToStaticMarkup } from "react-dom/server";
-import { ResultadosPuntos } from "@components/BuscadorPuntos";
+import { ResultadosPuntos, rotuloResultados } from "@components/BuscadorPuntos";
 import ElegirUbicacion from "@components/ElegirUbicacion";
 import PantallaUbicacion from "@components/PantallaUbicacion";
 import type { EstadoUbicacion, Punto } from "@lib/ubicacion";
@@ -28,7 +28,9 @@ describe("resultados de la búsqueda de puntos", () => {
     expect(marcado).not.toMatch(/<button(?:(?!<\/button>).)*<a /);
     expect(marcado).toContain('href="https://www.google.com/maps/search/?api=1&amp;query=22.25%2C-97.86"');
     expect(marcado).toContain('target="_blank" rel="noopener noreferrer"');
-    expect(marcado).toContain("(se abre en otra pestaña)");
+    // El nombre del enlace dice cuál de los homónimos abre.
+    expect(marcado).toContain("Parque Metropolitano, Avenida Ejército 704 (se abre en otra pestaña)");
+    expect(marcado).toContain("Parque Metropolitano (se abre en otra pestaña)");
   });
 
   test("sin coincidencias se dice y se ofrece otra salida", () => {
@@ -37,40 +39,57 @@ describe("resultados de la búsqueda de puntos", () => {
 });
 
 describe("pantalla de ubicación", () => {
-  test("por preguntar: texto breve y una sola acción", () => {
+  const MUNICIPIOS = /Tampico<\/button>.*Ciudad Madero<\/button>.*Altamira<\/button>/;
+  const botones = (marcado: string) => marcado.match(/<button/g)?.length ?? 0;
+
+  test("por preguntar: texto breve, la acción principal y un acceso al selector, sin mandar a buscarlo", () => {
     const marcado = pantalla("pedir");
     expect(marcado).toContain("¿Dónde andan?");
     expect(marcado).toContain("no se guarda ni viaja en enlaces");
-    expect(marcado.match(/<button/g)).toHaveLength(1);
     expect(marcado).toContain("Usar mi ubicación");
+    expect(marcado).toContain("También puedes elegir un punto o un municipio.</button>");
+    expect(marcado).not.toContain("desde arriba");
+    expect(botones(marcado)).toBe(2);
   });
 
-  test("obteniendo se anuncia", () => {
-    expect(pantalla("obteniendo")).toContain('role="status"');
-    expect(pantalla("obteniendo")).toContain("Buscando dónde están…");
+  test("obteniendo se anuncia y no obliga a esperar", () => {
+    const marcado = pantalla("obteniendo");
+    expect(marcado).toContain('role="status"');
+    expect(marcado).toContain("Buscando dónde están…");
+    expect(marcado).toContain("Elegir sin esperar</button>");
   });
 
-  test("denegado: se explica cómo activarlo y se puede buscar a mano", () => {
+  test("denegado: se explica cómo activarlo y se elige a mano ahí mismo", () => {
     const marcado = pantalla("denegado");
     expect(marcado).toContain("No tenemos permiso para ver tu ubicación.");
-    expect(marcado).toContain("candado");
+    expect(marcado).toContain("permisos de ubicación de este sitio");
+    expect(marcado).not.toContain("candado");
     expect(marcado).toContain('type="search"');
+    expect(marcado).toMatch(MUNICIPIOS);
     expect(marcado).not.toContain("Intentar de nuevo");
   });
 
-  test("no disponible: reintentar o buscar a mano", () => {
+  test("no disponible: reintentar o elegir a mano", () => {
     const marcado = pantalla("no_disponible");
     expect(marcado).toContain("No pudimos obtener tu ubicación.");
     expect(marcado).toContain("Intentar de nuevo");
     expect(marcado).toContain('type="search"');
+    expect(marcado).toMatch(MUNICIPIOS);
   });
 
   test("fuera de cobertura: se informa y se ofrece elegir, sin elegir por el usuario", () => {
     const marcado = pantalla("fuera");
     expect(marcado).toContain("Estás fuera de Tampico, Ciudad Madero y Altamira.");
     expect(marcado).toContain("No cambiamos tu ubicación.");
-    expect(marcado).toContain("Elegir un punto");
+    expect(marcado).toContain('type="search"');
+    expect(marcado).toMatch(MUNICIPIOS);
   });
+});
+
+test("con más de 30 coincidencias se dice que se muestra una parte", () => {
+  expect(rotuloResultados(1)).toBe("Cerca de un punto · 1 resultado");
+  expect(rotuloResultados(30)).toBe("Cerca de un punto · 30 resultados");
+  expect(rotuloResultados(223)).toBe("Cerca de un punto · mostrando 30 de 223 resultados");
 });
 
 describe("selector", () => {

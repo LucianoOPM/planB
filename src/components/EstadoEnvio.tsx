@@ -11,7 +11,6 @@ type Props = {
   tanda: Estado["tanda"];
   /** El modo de fecha de lo que se pidió. */
   modo: Borrador["cuando"];
-  reintentar: () => void;
   salirAhora: () => void;
   cambiarHora: () => void;
   elegirOtro: () => void;
@@ -24,7 +23,7 @@ const FALLOS = {
   saturada: ["Hay muchas búsquedas en este momento.", "Espera un poco e inténtalo otra vez."],
 } as const;
 
-export default function EstadoEnvio({ tanda, modo, reintentar, salirAhora, cambiarHora, elegirOtro }: Props) {
+export default function EstadoEnvio({ tanda, modo, salirAhora, cambiarHora, elegirOtro }: Props) {
   if (tanda.estado === "inactiva") return null;
   if (tanda.estado === "cargando") return <Cargando>Armando tu plan…</Cargando>;
 
@@ -56,5 +55,6 @@ export default function EstadoEnvio({ tanda, modo, reintentar, salirAhora, cambi
   }
   const causa = tanda.estado === "saturada" ? "saturada" : tanda.estado === "fallida" ? tanda.causa : "interno";
   const [titulo, texto] = FALLOS[causa];
-  return aviso(causa === "sin_respuesta" || causa === "saturada" ? "reloj" : "aviso", titulo, texto, boton("Intentar de nuevo", reintentar));
+  // Sin botón propio: la acción principal del formulario pasa a reintentar.
+  return aviso(causa === "sin_respuesta" || causa === "saturada" ? "reloj" : "aviso", titulo, texto);
 }

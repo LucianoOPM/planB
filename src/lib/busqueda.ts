@@ -60,6 +60,9 @@ export const claveAlternativas = (indice: number, ranura: string) => `${indice}:
 export const admiteGenerarMas = ({ activa, tanda }: Estado) =>
   activa !== null && tanda.estado !== "cargando" && activa.motivo !== "limite_de_memoria";
 
+/** Fallos que se arreglan repitiendo la misma solicitud; los demás piden cambiar algo. */
+export const admiteReintento = ({ tanda }: Estado) => tanda.estado === "saturada" || tanda.estado === "fallida";
+
 const esperada = (peticion: Estado["tanda"] | Consulta | undefined, id: number) => peticion?.estado === "cargando" && peticion.id === id;
 
 export function reducir(estado: Estado, accion: Accion): Estado {
