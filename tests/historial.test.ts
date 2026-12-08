@@ -167,6 +167,15 @@ describe("respuestas que llegan cuando el usuario ya está en otra parte", () =>
     expect(m.entradas).toEqual([formulario, resultados(2)]);
   });
 
+  // El selector de ubicación añade su propia entrada sobre la vista y la deshace al cerrarse.
+  test("abrir y cerrar un panel sobre el formulario no cuenta como haberse movido", () => {
+    const m = montar();
+    lanzar(m, 1);
+    m.navegacion.volver(formulario);
+    llegar(m, 1);
+    expect(m.vista()).toEqual(resultados(1));
+  });
+
   test("un reintento vuelve a contar desde donde esté el usuario", () => {
     const m = montar();
     lanzar(m, 1);

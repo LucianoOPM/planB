@@ -48,8 +48,9 @@ export function crearNavegacion({ historial, alCambiar }: { historial: () => His
     iniciar: () => mostrar(resolverVista(historial().state, busqueda.epoca, busqueda.total), "replaceState"),
     /** `popstate`: nunca crea entradas. */
     volver(marca: unknown) {
-      navegaciones++;
       const vista = resolverVista(marca, busqueda.epoca, busqueda.total);
+      // Cerrar un panel con entrada propia vuelve a la misma vista: el usuario no se movió.
+      if (JSON.stringify(vista) !== JSON.stringify(actual)) navegaciones++;
       mostrar(vista, JSON.stringify(vista) === JSON.stringify(marca) ? undefined : "replaceState");
     },
     editar: () => ir(FORMULARIO),
