@@ -1,12 +1,10 @@
 import { actions } from "astro:actions";
 import { useEffect, useRef, useState } from "react";
-import Boton from "@components/Boton";
 import Cabecera from "@components/Cabecera";
+import Detalle from "@components/Detalle";
 import ElegirUbicacion from "@components/ElegirUbicacion";
 import EstadoEnvio from "@components/EstadoEnvio";
 import Formulario from "@components/Formulario";
-import Icono from "@components/Icono";
-import Isla from "@components/Isla";
 import PantallaUbicacion from "@components/PantallaUbicacion";
 import Resultados, { type AccionesDeResultados } from "@components/Resultados";
 import SelectorUbicacion, { type ControlSelector } from "@components/SelectorUbicacion";
@@ -14,11 +12,10 @@ import { useBusqueda } from "@hooks/useBusqueda";
 import { usePuntos } from "@hooks/usePuntos";
 import { useUbicacion } from "@hooks/useUbicacion";
 import { useVista } from "@hooks/useVista";
-import { admiteReintento, type Condiciones, mismasCondiciones } from "@lib/busqueda";
+import { admiteReintento, claveAlternativas, type Condiciones, mismasCondiciones } from "@lib/busqueda";
 import { atenderAviso } from "@lib/foco";
 import { type Borrador, BORRADOR_INICIAL, componer, type Errores, erroresDelServidor } from "@lib/formulario";
 import { claveDe } from "@lib/historial";
-import { EXPERIENCIAS } from "@lib/resultados";
 import { rotuloDe, type Ubicacion } from "@lib/ubicacion";
 
 const pedirPuntos = () => actions.puntosReferencia({});
@@ -27,7 +24,7 @@ const pedirPuntos = () => actions.puntosReferencia({});
 export default function Planificador() {
   const { ubicacion, intento, usarGps, elegir } = useUbicacion();
   const { puntos, cargar } = usePuntos(pedirPuntos);
-  const { estado, buscar, generarMas, reintentar, descartar } = useBusqueda(actions);
+  const { estado, buscar, generarMas, reintentar, descartar, consultar } = useBusqueda(actions);
   const { vista, editar, verResultados, abrirDetalle } = useVista(estado);
   const [borrador, setBorrador] = useState(BORRADOR_INICIAL);
   /** La última pulsación de la acción principal y los campos que quedaron avisados: se corrigen al escribir. */
@@ -154,26 +151,18 @@ export default function Planificador() {
         </Formulario>
       );
     }
+    const origen = origenes.get(activa.condiciones);
     if (vista.vista === "detalle") {
-      const plan = activa.experiencias[vista.indice];
+      const { indice } = vista;
       return (
-        // shortcut: solo para comprobar la navegación; el detalle es F6.5.
-        <>
-          <section className="mx-auto flex w-full max-w-md flex-col gap-3 py-8">
-            <h1 tabIndex={-1} className="text-pantalla focus-visible:outline-hidden">
-              {EXPERIENCIAS[plan?.plantilla ?? ""]?.titulo ?? "Plan"}
-            </h1>
-            <p className="text-secundario">El detalle del plan todavía está en construcción.</p>
-          </section>
-          <Isla barra className="px-0!">
-            <Boton variante="isla" onClick={() => window.history.back()}>
-              <Icono nombre="volver" /> Volver
-            </Boton>
-          </Isla>
-        </>
+        <Detalle
+          key={clave} plan={activa.experiencias[indice]!} condiciones={activa.condiciones} origen={origen}
+          consultas={(ranura) => estado.alternativas[claveAlternativas(indice, ranura)]}
+          consultar={(ranura) => consultar(indice, ranura)}
+          volver={() => window.history.back()} editar={editar} elegirOtro={() => acciones.cambiar("punto")}
+        />
       );
     }
-    const origen = origenes.get(activa.condiciones);
     return <Resultados key={estado.epoca} estado={{ ...estado, activa }} otroOrigen={origen === ubicacion ? undefined : origen} acciones={acciones} />;
   };
 

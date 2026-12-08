@@ -21,7 +21,10 @@ export const EXPERIENCIAS: Record<string, { titulo: string; icono: NombreIcono; 
   recorrido_ciudad: { titulo: "Recorrido por la ciudad", icono: "ruta", fondo: "bg-menta text-carbon" },
 };
 
-export const tipoDe = ({ subcategoria }: { subcategoria: string | null }) => SUBCATEGORIAS[subcategoria ?? ""] ?? "Lugar";
+export const experienciaDe = (plantilla: string) =>
+  EXPERIENCIAS[plantilla] ?? { titulo: "Plan", icono: "asterisco" as const, fondo: "bg-menta text-carbon" };
+
+export const tipoDe =({ subcategoria }: { subcategoria: string | null }) => SUBCATEGORIAS[subcategoria ?? ""] ?? "Lugar";
 export const nombreDe = (lugar: { nombre: string | null; subcategoria: string | null }) => lugar.nombre ?? tipoDe(lugar);
 
 export const limiteDe = ({ presupuesto: { pesos: n, modalidad }, personas }: Condiciones) =>
@@ -113,7 +116,7 @@ export function encabezado(
   return { titulo: "¡Ya hay plan!", texto: `${planes.length} ideas${resto}` };
 }
 
-/** Atribución breve de cada fuente (LICENCIAS); los textos completos y las fechas son de «Acerca de los datos» (F6.5). */
+/** Atribución breve de cada fuente (LICENCIAS); los textos completos están en «Acerca de los datos». */
 export const FUENTES: Record<string, string> = {
   denue: "INEGI (DENUE)",
   overture: "Overture Maps Foundation",

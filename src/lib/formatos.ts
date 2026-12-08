@@ -12,6 +12,21 @@ export function dia(fecha: string) {
   return `${partes.weekday} ${partes.day} ${partes.month}`;
 }
 
+const fechaEn = (formato: Intl.DateTimeFormatOptions) => {
+  const f = new Intl.DateTimeFormat("es-MX", { ...formato, timeZone: "UTC" });
+  return (fecha: string) => f.format(new Date(`${fecha}T00:00Z`));
+};
+
+/** «miércoles, 9 de diciembre», para separar los días de un itinerario. */
+export const diaLargo = fechaEn({ weekday: "long", day: "numeric", month: "long" });
+
+const FECHA = fechaEn({ day: "numeric", month: "short", year: "numeric" });
+/** «5 dic 2026». */
+export const fechaCorta = (fecha: string) => FECHA(fecha).replace(".", "");
+
+/** La fecha `dias` después de AAAA-MM-DD. */
+export const diaDespues = (fecha: string, dias: number) => new Date(Date.parse(fecha) + dias * 864e5).toISOString().slice(0, 10);
+
 /** Hora de reloj de un minuto del día; los de más de 1440 son del día siguiente. */
 export const hora = (minuto: number) =>
   `${String(Math.floor(minuto / 60) % 24).padStart(2, "0")}:${String(minuto % 60).padStart(2, "0")}`;

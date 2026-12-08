@@ -1,6 +1,7 @@
 // Resultados y sus estados (PRODUCTO §2.5, DESIGN §6–8). Solo presenta: el estado llega del reducer y lo que se puede
 // hacer, en `acciones`. Quien la use le pone `key={estado.epoca}`: cada búsqueda empieza de cero.
 import { useEffect, useRef } from "react";
+import Atribuciones from "@components/Atribuciones";
 import Boton from "@components/Boton";
 import Cargando from "@components/Cargando";
 import EstadoEnvio from "@components/EstadoEnvio";
@@ -10,7 +11,7 @@ import Isla from "@components/Isla";
 import { LIMITES } from "@config/entrada";
 import { PARAMETROS } from "@config/parametros";
 import { admiteReintento, type Estado } from "@lib/busqueda";
-import { encabezado, FUENTES, fuentesDe, notasGenerales, resumenDeCondiciones } from "@lib/resultados";
+import { encabezado, notasGenerales, resumenDeCondiciones } from "@lib/resultados";
 import type { Ubicacion } from "@lib/ubicacion";
 
 export type AccionesDeResultados = {
@@ -93,7 +94,6 @@ export default function Resultados({ estado, otroOrigen, acciones }: Props) {
 
   const inicios = [0, ...cortes.filter((corte) => corte > 0)];
   const agregadas = cortes.length ? total - cortes.at(-1)! : 0;
-  const fuentes = fuentesDe(experiencias);
 
   return (
     <>
@@ -188,24 +188,7 @@ export default function Resultados({ estado, otroOrigen, acciones }: Props) {
             : motivo === "limite_de_busqueda" && <Nota titulo="Puede haber más." texto="Esta vez revisamos una parte." />
         )}
 
-        {fuentes.length > 0 && (
-          <footer className="border-t border-linea pt-3 text-xs text-secundario">
-            Datos:{" "}
-            {fuentes.map((id, i) => (
-              <span key={id}>
-                {i > 0 && " · "}
-                {id === "osm" ? (
-                  // En pestaña aparte: salir de la página perdería los resultados, que solo viven en memoria.
-                  <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer" className="text-enlace underline">
-                    {FUENTES[id]}
-                  </a>
-                ) : (
-                  FUENTES[id]
-                )}
-              </span>
-            ))}
-          </footer>
-        )}
+        <Atribuciones planes={experiencias} />
       </div>
 
       {total > 0 && (

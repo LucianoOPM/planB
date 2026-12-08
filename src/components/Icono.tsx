@@ -29,6 +29,8 @@ const TRAZOS = {
   etiqueta: "M4 4h8l8 8-8 8-8-8V4ZM8.500 8.500v.010",
   aprox: "M4 10c2.500-3 5-3 8 0s5.500 3 8 0M4 16c2.500-3 5-3 8 0s5.500 3 8 0",
   info: "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18ZM12 11v5M12 8v.010",
+  cambiar: "M4 8h15m-3-3 3 3-3 3M20 16H5m3-3-3 3 3 3",
+  telefono: "M5 4h4l2 5-2.500 1.500a11 11 0 0 0 5 5L15 13l5 2v4a1 1 0 0 1-1 1A15 15 0 0 1 4 5a1 1 0 0 1 1-1Z",
 } as const;
 
 export type NombreIcono = keyof typeof TRAZOS;

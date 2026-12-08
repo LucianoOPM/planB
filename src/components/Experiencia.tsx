@@ -1,17 +1,15 @@
 import Icono from "@components/Icono";
+import NumeroParada from "@components/NumeroParada";
 import Sello from "@components/Sello";
 import type { Condiciones, Plan } from "@lib/busqueda";
 import { costoDelPlan } from "@lib/costos";
-import { avisosDelPlan, EXPERIENCIAS, limiteDe, metaDePlan, nombreDe, tipoDe } from "@lib/resultados";
-
-/** Un color por posición, el mismo en resultados y detalle (DESIGN §13). */
-const PARADAS = ["bg-coral", "bg-amarillo", "bg-menta"];
+import { avisosDelPlan, experienciaDe, limiteDe, metaDePlan, nombreDe, tipoDe } from "@lib/resultados";
 
 type Props = { plan: Plan; condiciones: Condiciones; indice: number; abrir: () => void };
 
 /** Un plan en la lista. Toda su superficie abre el detalle: el botón del título se estira sobre ella. */
 export default function Experiencia({ plan, condiciones, indice, abrir }: Props) {
-  const { titulo, icono, fondo } = EXPERIENCIAS[plan.plantilla] ?? { titulo: "Plan", icono: "asterisco", fondo: "bg-menta text-carbon" };
+  const { titulo, icono, fondo } = experienciaDe(plan.plantilla);
   const costo = costoDelPlan(plan, condiciones.personas, limiteDe(condiciones));
   const nombres = plan.actividades.map((a) => nombreDe(a.lugar));
   return (
@@ -41,9 +39,7 @@ export default function Experiencia({ plan, condiciones, indice, abrir }: Props)
       <ol className="flex flex-col gap-2">
         {plan.actividades.map((a, i) => (
           <li key={a.ranura} className="flex gap-3">
-            <span aria-hidden="true" className={`mt-0.5 grid size-6 shrink-0 place-items-center rounded-full text-xs font-bold text-carbon ${PARADAS[i % PARADAS.length]}`}>
-              {i + 1}
-            </span>
+            <NumeroParada i={i} className="mt-0.5 size-6" />
             <p className="min-w-0 wrap-anywhere">
               <span className="block text-[0.9375rem] font-bold">{nombres[i]}</span>
               {a.lugar.nombre && <span className="block text-[0.8125rem] text-secundario">{tipoDe(a.lugar)}</span>}
