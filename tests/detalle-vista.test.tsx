@@ -28,6 +28,15 @@ describe("detalle", () => {
     expect(html.indexOf("Fonda uno")).toBeLessThan(html.indexOf("Bar dos"));
     expect(html).toContain("Volver");
   });
+  test("el resumen dice para cuántos es el costo y no lo repite", () => {
+    const plan = planFicticio("salir_a_comer", [lugarFicticio("cafeteria_neveria", "Café")]);
+    const html = detalle({ plan });
+    expect(html).toContain("Costo para 2 personas");
+    expect(html).toMatch(/<dd[^>]*>Por confirmar<\/dd>/);
+    // La parada sigue diciendo que su costo está por confirmar, una sola vez.
+    expect(html.match(/Costo por confirmar/g)).toHaveLength(1);
+    expect(html).not.toContain("Sin precio conocido");
+  });
   test("los desplegables empiezan cerrados y no hay funciones que no existen", () => {
     const html = detalle();
     expect(html.match(/aria-expanded="false"/g)).toHaveLength(4);

@@ -1,5 +1,5 @@
 // Muestra temporal de los componentes compartidos. Solo existe con `bun run dev` (astro.config.mjs);
-// se borra cuando las pantallas de F6 los usen. Textos y datos de ejemplo, sin funcionalidad.
+// se conserva hasta F6.7. Textos y datos de ejemplo, sin funcionalidad.
 import { useState } from "react";
 import Boton from "@components/Boton";
 import Cabecera from "@components/Cabecera";
@@ -53,7 +53,7 @@ export default function Muestra() {
               <Icono nombre="mira" /> Usar mi ubicación
             </Boton>
             <Campo etiqueta="Buscar un punto" icono="pin" placeholder="Plaza, parque, museo…" />
-            <p className="text-sm text-secundario">Base visual: la búsqueda y los resultados llegan en F6.3.</p>
+            <p className="text-sm text-secundario">Selector de ejemplo: aquí no busca nada.</p>
           </div>
         </SelectorUbicacion>
       </Cabecera>

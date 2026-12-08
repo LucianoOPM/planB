@@ -1,6 +1,6 @@
 // Lo que se afirma del dinero (PRODUCTO §3.5, DESIGN §8), sobre planes ficticios evaluados por el motor real.
 import { describe, expect, test } from "bun:test";
-import { costoDeParada, costoDelPlan } from "@lib/costos";
+import { costoDeParada, costoDelPlan, resumenDeCosto } from "@lib/costos";
 import { EJEMPLOS, lugarFicticio, planFicticio } from "@muestra/resultados";
 
 const plan = (nombre: keyof typeof EJEMPLOS, personas = 2, limite = 80_000) => costoDelPlan(EJEMPLOS[nombre], personas, limite);
@@ -67,6 +67,22 @@ describe("costo de un plan", () => {
   });
 });
 
+describe("resumen del detalle: el encabezado ya dice que es el costo y para cuántos", () => {
+  const resumen = (nombre: keyof typeof EJEMPLOS, personas = 2) => resumenDeCosto(EJEMPLOS[nombre], personas, 80_000);
+
+  test("la cifra no repite ni «costo» ni las personas", () => {
+    expect(resumen("desconocido")).toMatchObject({ rotulo: "Costo para 2 personas", titulo: "Por confirmar", detalle: "No sabemos si cabe en tus $800" });
+    expect(resumen("estimado").titulo).toBe("$300 – $420");
+    expect(resumen("parcial").titulo).toBe("Al menos $140");
+    expect(resumen("gratis").titulo).toBe("Gratis");
+    expect(resumen("sinCosto").titulo).toBe("Sin costo previsto");
+  });
+
+  test("una persona", () => {
+    expect(resumen("desconocido", 1).rotulo).toBe("Costo para 1 persona");
+  });
+});
+
 describe("costo de una parada (para el detalle y las alternativas)", () => {
   const parada = (nombre: keyof typeof EJEMPLOS, i = 0) => costoDeParada(EJEMPLOS[nombre].actividades[i]!.costo, 2);
 
@@ -75,7 +91,8 @@ describe("costo de una parada (para el detalle y las alternativas)", () => {
     expect(parada("estimado")).toEqual({ sello: "estimado", titulo: "$300 – $420 para 2", detalle: "Estimado: comida y bebida por persona" });
     expect(parada("gratis")).toEqual({ sello: "gratis", titulo: "Gratis", detalle: "Gratuidad publicada" });
     expect(parada("sinCosto")).toEqual({ sello: "sin_costo", titulo: "Sin costo previsto", detalle: "No está confirmado" });
-    expect(parada("desconocido")).toEqual({ sello: "desconocido", titulo: "Costo por confirmar", detalle: "Sin precio conocido" });
+    // El título ya dice que no se sabe: no se repite debajo.
+    expect(parada("desconocido")).toEqual({ sello: "desconocido", titulo: "Costo por confirmar", detalle: "" });
   });
 
   test("una tarifa que no se puede convertir no se disfraza de total", () => {

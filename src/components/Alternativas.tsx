@@ -26,7 +26,7 @@ const Costo = ({ sello, titulo, detalle }: { sello: TipoSello; titulo: string; d
     <Sello tipo={sello} />
     <span className="min-w-0">
       <span className="block font-bold">{titulo}</span>
-      <span className="block text-secundario">{detalle}</span>
+      {detalle && <span className="block text-secundario">{detalle}</span>}
     </span>
   </p>
 );

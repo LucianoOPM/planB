@@ -13,10 +13,14 @@ export type Cabe = "si" | "segun_estimaciones" | "alcanzaria" | "puede_pasar" | 
 const monto = (centavos: number) => pesos(centavos / 100);
 
 /** `null` si no se conoce ni un mínimo: un desconocido nunca es $0. */
-function importe({ minCentavos: min, maxCentavos: max }: Pick<Costo, "minCentavos" | "maxCentavos">, personas: number) {
-  const para = personas === 1 ? "por persona" : `para ${personas}`;
-  if (max === null) return min ? `Al menos ${monto(min)} ${para}` : null;
-  return `${min === max ? monto(max) : `${monto(min)} – ${monto(max)}`} ${para}`;
+function cifra({ minCentavos: min, maxCentavos: max }: Pick<Costo, "minCentavos" | "maxCentavos">) {
+  if (max === null) return min ? `Al menos ${monto(min)}` : null;
+  return min === max ? monto(max) : `${monto(min)} – ${monto(max)}`;
+}
+
+function importe(costo: Pick<Costo, "minCentavos" | "maxCentavos">, personas: number) {
+  const valor = cifra(costo);
+  return valor && `${valor} ${personas === 1 ? "por persona" : `para ${personas}`}`;
 }
 
 /** «Estimado», con lo que cubre cuando todas las referencias usadas son la misma. */
@@ -35,16 +39,29 @@ export function costoDeParada(costo: Costo, personas: number): { sello: Sello; t
       return { sello: "gratis", titulo: "Gratis", detalle: "Gratuidad publicada" };
     case "sin_costo_previsto":
       return { sello: "sin_costo", titulo: "Sin costo previsto", detalle: "No está confirmado" };
-    case "desconocido":
+    case "desconocido": {
+      const minimo = importe(costo, personas);
       return {
         sello: "desconocido",
-        titulo: importe(costo, personas) ?? "Costo por confirmar",
-        detalle: costo.tarifas.length ? "Hay tarifas publicadas que no dan el total del grupo" : "Sin precio conocido",
+        titulo: minimo ?? "Costo por confirmar",
+        // «Costo por confirmar» ya dice que no se conoce: debajo no se repite.
+        detalle: costo.tarifas.length ? "Hay tarifas publicadas que no dan el total del grupo" : minimo ? "Sin precio conocido" : "",
       };
+    }
   }
 }
 
 const paradas = (n: number) => `${n} ${n === 1 ? "parada" : "paradas"}`;
+
+/** El costo del plan bajo un encabezado que ya dice que es el costo y para cuántos: la cifra no lo repite. */
+export function resumenDeCosto(plan: Parameters<typeof costoDelPlan>[0], personas: number, limiteCentavos: number) {
+  const costo = costoDelPlan(plan, personas, limiteCentavos);
+  return {
+    ...costo,
+    rotulo: `Costo para ${personas} ${personas === 1 ? "persona" : "personas"}`,
+    titulo: plan.total.maxCentavos === 0 ? costo.titulo : cifra(plan.total) ?? "Por confirmar",
+  };
+}
 
 export function costoDelPlan(
   { actividades, total, hallazgos }: Pick<Plan, "actividades" | "total" | "hallazgos">,

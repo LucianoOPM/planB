@@ -106,7 +106,7 @@ export default function Parada({ plan, i, condiciones, origen, sugerida, consult
             <Sello tipo={costo.sello} />
             <span className="min-w-0">
               <span className="block text-[0.9375rem] font-bold">{costo.titulo}</span>
-              <span className="block text-sm text-secundario">{costo.detalle}</span>
+              {costo.detalle && <span className="block text-sm text-secundario">{costo.detalle}</span>}
               <span className="block text-sm text-secundario">{horarioDeParada(plan, i)}</span>
             </span>
           </p>

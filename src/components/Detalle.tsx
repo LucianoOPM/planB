@@ -7,7 +7,7 @@ import Isla from "@components/Isla";
 import Parada, { FILA, HORA } from "@components/Parada";
 import Sello from "@components/Sello";
 import type { Condiciones, Consulta, Plan } from "@lib/busqueda";
-import { costoDelPlan } from "@lib/costos";
+import { resumenDeCosto } from "@lib/costos";
 import { horasDelPlan, notasDelDetalle, origenDelPlan } from "@lib/detalle";
 import { dia, duracion, hora } from "@lib/formatos";
 import { experienciaDe, limiteDe } from "@lib/resultados";
@@ -27,7 +27,7 @@ type Props = {
 
 export default function Detalle({ plan, condiciones, origen, consultas, consultar, volver, editar, elegirOtro }: Props) {
   const { titulo, icono, fondo } = experienciaDe(plan.plantilla);
-  const costo = costoDelPlan(plan, condiciones.personas, limiteDe(condiciones));
+  const costo = resumenDeCosto(plan, condiciones.personas, limiteDe(condiciones));
   const modo = condiciones.cuando?.modo ?? "hoy_ahora";
   const horas = horasDelPlan(plan);
   const salida = origenDelPlan(condiciones, origen);
@@ -52,7 +52,7 @@ export default function Detalle({ plan, condiciones, origen, consultas, consulta
               {horas && <dd className="text-sm text-secundario tabular-nums">{[modo !== "hoy_ahora" && dia(plan.inicio.fecha), horas].filter(Boolean).join(" · ")}</dd>}
             </div>
             <div className="min-w-32 flex-1">
-              <dt className="text-xs font-bold text-secundario">Costo</dt>
+              <dt className="text-xs font-bold text-secundario">{costo.rotulo}</dt>
               <dd className="text-xl font-extrabold wrap-anywhere">{costo.titulo}</dd>
             </div>
           </dl>
