@@ -10,6 +10,7 @@ import Icono from "@components/Icono";
 import Isla from "@components/Isla";
 import Segmentado from "@components/Segmentado";
 import SelectorUbicacion from "@components/SelectorUbicacion";
+import Escenario, { ESCENARIOS } from "./Escenarios";
 
 const ISLAS = [
   { valor: "formulario", texto: "Formulario" },
@@ -21,6 +22,28 @@ const ISLAS = [
 export default function Muestra() {
   const [unidad, setUnidad] = useState<"total" | "persona">("total");
   const [isla, setIsla] = useState<(typeof ISLAS)[number]["valor"]>("formulario");
+  const [escenario, setEscenario] = useState<keyof typeof ESCENARIOS | "">("");
+  const selector = (
+    <Selector etiqueta="Resultados con datos ficticios" value={escenario} onChange={(e) => setEscenario(e.target.value as keyof typeof ESCENARIOS | "")}>
+      <option value="">Componentes compartidos</option>
+      {Object.keys(ESCENARIOS).map((nombre) => (
+        <option key={nombre}>{nombre}</option>
+      ))}
+    </Selector>
+  );
+  if (escenario) {
+    return (
+      <>
+        <Cabecera>
+          <SelectorUbicacion nombre="Tampico">{null}</SelectorUbicacion>
+        </Cabecera>
+        <main className="contenedor flex flex-1 flex-col pb-4">
+          <div className="max-w-sm py-2">{selector}</div>
+          <Escenario nombre={escenario} />
+        </main>
+      </>
+    );
+  }
   return (
     <>
       <Cabecera>
@@ -39,6 +62,7 @@ export default function Muestra() {
         <p className="rounded-xl border-2 border-borde p-3 text-sm md:col-span-2">
           <strong>Muestra temporal de componentes.</strong> Solo en desarrollo; no es una pantalla de Plan B.
         </p>
+        <div className="md:col-span-2">{selector}</div>
 
         <section className="grid grid-cols-1 content-start gap-3">
           <h1 className="text-titular">¿Qué hacemos hoy?</h1>
