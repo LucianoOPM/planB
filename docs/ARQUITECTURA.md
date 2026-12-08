@@ -38,7 +38,8 @@ src/actions/                  controlador: Astro Actions, validan con Zod y llam
 src/pages/                    páginas (formulario y planificador, vista compartida, avisos)
 src/layouts/                  estructura HTML común de las páginas (.astro, sin lógica de negocio)
 src/styles/global.css         tokens de DESIGN y las pocas reglas globales
-src/assets/fonts/             fuente local con su licencia
+src/assets/fonts/             fuente local y su origen
+public/licencias/             textos de licencia que se publican tal cual
 src/muestra/                  temporal: muestra de componentes, ruta solo en desarrollo
 src/components/               solo componentes React: islas y presentacionales
 src/hooks/                    hooks de React (useXxx)

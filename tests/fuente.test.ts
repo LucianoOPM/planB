@@ -73,7 +73,11 @@ describe("Plus Jakarta Sans local", () => {
     expect([fvar.toString("latin1", eje, eje + 4), fvar.readInt32BE(eje + 4) / 65536, fvar.readInt32BE(eje + 12) / 65536]).toEqual(["wght", 200, 800]);
   });
 
-  test("conserva su licencia", async () => {
-    expect(await Bun.file("src/assets/fonts/OFL.txt").text()).toContain("SIL OPEN FONT LICENSE Version 1.1");
+  test("publica su licencia completa, también en la imagen", async () => {
+    const licencia = await Bun.file("public/licencias/plus-jakarta-sans-OFL.txt").text();
+    expect(licencia).toContain("Copyright 2020 The Plus Jakarta Sans Project Authors");
+    expect(licencia).toContain("SIL OPEN FONT LICENSE Version 1.1");
+    // .dockerignore es una lista de permitidos: sin esta línea, public/ no llega a la compilación de la imagen.
+    expect(await Bun.file(".dockerignore").text()).toMatch(/^!public\r?$/m);
   });
 });
