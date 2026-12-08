@@ -19,6 +19,7 @@
       "@components/*": ["./src/components/*"],
       "@hooks/*": ["./src/hooks/*"],
       "@lib/*": ["./src/lib/*"],
+      "@muestra/*": ["./src/muestra/*"],
       "@styles/*": ["./src/styles/*"],
       "@config/*": ["./src/config/*"],
       "@db/*": ["./src/db/*"],

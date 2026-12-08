@@ -93,6 +93,10 @@ export const SUBCATEGORIAS: Record<string, string> = {
   monumento: "Monumento", sitio_historico: "Sitio histórico", zona_arqueologica: "Zona arqueológica", templo: "Templo",
   museo: "Museo", galeria: "Galería", centro_cultural: "Centro cultural", teatro: "Teatro", auditorio: "Auditorio",
   biblioteca: "Biblioteca", centro_comercial: "Centro comercial", mercado: "Mercado",
+  // Las que no sirven de punto de referencia, pero sí aparecen en un plan.
+  restaurante: "Restaurante", mariscos: "Mariscos", tacos_antojitos: "Tacos y antojitos", comida_rapida: "Comida rápida",
+  cafeteria_neveria: "Cafetería o nevería", heladeria: "Heladería", bar: "Bar", antro: "Antro", cine: "Cine", billar: "Billar",
+  boliche: "Boliche", parque_diversiones: "Parque de diversiones", zoologico: "Zoológico", arcade: "Juegos de arcade",
 };
 
 /** Palabras sin acentos, mayúsculas ni signos, separadas por un espacio. */

@@ -3,6 +3,7 @@
 import { INTERESES, LIMITES } from "@config/entrada";
 import { PARAMETROS } from "@config/parametros";
 import type { Condiciones } from "./busqueda";
+import { dia, duracion, pesos } from "./formatos";
 import type { Ubicacion } from "./ubicacion";
 
 export type Interes = (typeof INTERESES)[number];
@@ -39,8 +40,6 @@ export const BORRADOR_INICIAL: Borrador = {
 };
 
 export type Errores = Partial<Record<"presupuesto" | "menores" | "fecha" | "hora" | "tiempo" | "general", string>>;
-
-const pesos = (n: number) => `$${n.toLocaleString("es-MX", { minimumFractionDigits: Number.isInteger(n) ? 0 : 2, maximumFractionDigits: 2 })}`;
 
 /** Pesos enteros, con o sin separadores de miles; `null` si no lo es. */
 export function leerPesos(texto: string): number | null {
@@ -115,14 +114,6 @@ export function equivalencia(presupuesto: string, modalidad: Borrador["modalidad
   return `${Number.isInteger((n * 100) / personas) ? "" : "≈ "}${pesos(n / personas)} c/u`;
 }
 
-const DIA = new Intl.DateTimeFormat("es-MX", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" });
-
-/** «mar 8 dic» a partir de AAAA-MM-DD. */
-function dia(fecha: string) {
-  const partes = Object.fromEntries(DIA.formatToParts(new Date(`${fecha}T00:00Z`)).map((p) => [p.type, p.value.replace(".", "")]));
-  return `${partes.weekday} ${partes.day} ${partes.month}`;
-}
-
 /** La línea bajo «Más opciones»: lo que está puesto aunque no se vea. */
 export function resumenOpciones(b: Borrador, ubicacion: Ubicacion | null): string {
   const momento = b.cuando === "hoy_ahora" || !b.fecha
@@ -132,7 +123,7 @@ export function resumenOpciones(b: Borrador, ubicacion: Ubicacion | null): strin
   const maximo = "valor" in tiempo ? tiempo.valor : null;
   const texto = [
     momento,
-    maximo && `máx. ${[maximo >= 60 && `${Math.floor(maximo / 60)} h`, maximo % 60 && `${maximo % 60} min`].filter(Boolean).join(" ")}`,
+    maximo && `máx. ${duracion(maximo)}`,
     b.menores === "si" && `${b.cuantosMenores} ${b.cuantosMenores === 1 ? "menor" : "menores"}`,
     ubicacion && ubicacion.tipo !== "municipio" && `hasta ${b.radioKm} km`,
     b.caminando && "caminando",
