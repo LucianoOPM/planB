@@ -158,7 +158,7 @@ export default function Planificador() {
             </h1>
             <p className="text-secundario">El detalle del plan todavía está en construcción.</p>
           </section>
-          <Isla barra>
+          <Isla barra className="px-0!">
             <Boton variante="isla" onClick={() => window.history.back()}>
               <Icono nombre="volver" /> Volver
             </Boton>

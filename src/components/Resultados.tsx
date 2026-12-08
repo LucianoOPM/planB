@@ -71,6 +71,7 @@ export default function Resultados({ estado, otroOrigen, acciones }: Props) {
       salirAhora={acciones.salirAhora}
       cambiarHora={() => acciones.cambiar("hora")}
       elegirOtro={() => acciones.cambiar("punto")}
+      pie={pendiente ? "Sigues viendo la búsqueda anterior." : total ? "Tus ideas anteriores siguen aquí." : undefined}
     />
   );
   const contorno = (texto: string, accion: () => void) => (
@@ -120,7 +121,6 @@ export default function Resultados({ estado, otroOrigen, acciones }: Props) {
         {pendiente && fallo && (
           <div className="flex flex-col items-start gap-3">
             {aviso}
-            <p className="text-sm text-secundario">Sigues viendo la búsqueda anterior.</p>
             <div className="flex flex-wrap gap-2">
               {admiteReintento(estado) && contorno("Intentar de nuevo", acciones.reintentar)}
               {tanda.estado === "invalida" && contorno("Editar búsqueda", acciones.editar)}
@@ -150,7 +150,8 @@ export default function Resultados({ estado, otroOrigen, acciones }: Props) {
         {inicios.map((desde, i) => total > 0 && (
           <div key={desde}>
             {desde > 0 && (
-              <p className="flex items-center gap-3 py-2 text-sm font-bold text-secundario before:h-px before:flex-1 before:bg-linea after:h-px after:flex-1 after:bg-linea">Más ideas</p>
+              // La línea de debajo la pone la primera fila de la tanda.
+              <p className="border-t border-linea py-3 text-center text-sm font-bold text-secundario">Más ideas</p>
             )}
             <ul className={REJILLA}>
               {experiencias.slice(desde, inicios[i + 1] ?? total).map((plan, j) => (
@@ -184,11 +185,7 @@ export default function Resultados({ estado, otroOrigen, acciones }: Props) {
         {!pendiente && fallo && (
           <div className="flex flex-col items-start gap-3 border-t border-linea pt-4">
             {aviso}
-            {total > 0 ? (
-              <p className="text-sm text-secundario">Tus ideas anteriores siguen aquí.</p>
-            ) : (
-              reintento && contorno("Intentar de nuevo", acciones.reintentar)
-            )}
+            {!total && reintento && contorno("Intentar de nuevo", acciones.reintentar)}
           </div>
         )}
         {total > 0 && !pendiente && tanda.estado === "inactiva" && (
@@ -218,7 +215,7 @@ export default function Resultados({ estado, otroOrigen, acciones }: Props) {
       </div>
 
       {total > 0 && (
-        <Isla barra>
+        <Isla barra className="px-0!">
           <Boton variante="isla" onClick={acciones.editar}>
             <Icono nombre="lapiz" /> Editar
           </Boton>

@@ -14,6 +14,8 @@ type Props = {
   salirAhora: () => void;
   cambiarHora: () => void;
   elegirOtro: () => void;
+  /** Qué queda a salvo; va dentro del aviso para leerse y verse con él. */
+  pie?: string;
 };
 
 const FALLOS = {
@@ -23,7 +25,7 @@ const FALLOS = {
   saturada: ["Hay muchas búsquedas en este momento.", "Espera un poco e inténtalo otra vez."],
 } as const;
 
-export default function EstadoEnvio({ tanda, modo, salirAhora, cambiarHora, elegirOtro }: Props) {
+export default function EstadoEnvio({ tanda, modo, salirAhora, cambiarHora, elegirOtro, pie }: Props) {
   if (tanda.estado === "inactiva") return null;
   if (tanda.estado === "cargando") return <Cargando>Armando tu plan…</Cargando>;
 
@@ -36,6 +38,7 @@ export default function EstadoEnvio({ tanda, modo, salirAhora, cambiarHora, eleg
     <Aviso rol="alert" icono={icono} titulo={titulo}>
       {texto && <p className="text-sm text-secundario">{texto}</p>}
       {acciones && <div className="flex flex-wrap gap-2">{acciones}</div>}
+      {pie && <p className="text-sm text-secundario">{pie}</p>}
     </Aviso>
   );
 
