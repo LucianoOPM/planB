@@ -15,13 +15,12 @@ export default defineConfig({
   adapter: node({ mode: "standalone", bodySizeLimit: LIMITE_CUERPO }),
   integrations: [
     react(),
-    // Páginas temporales (componentes y comprobación técnica): solo en desarrollo, no se compilan ni se despliegan.
+    // Muestra temporal de componentes y estados: solo en desarrollo, no se compila ni se despliega.
     {
       name: "muestra",
       hooks: {
         "astro:config:setup": ({ command, injectRoute }) => {
-          if (command !== "dev") return;
-          for (const pagina of ["muestra", "comprobacion"]) injectRoute({ pattern: `/${pagina}`, entrypoint: `./src/muestra/${pagina}.astro` });
+          if (command === "dev") injectRoute({ pattern: "/muestra", entrypoint: "./src/muestra/muestra.astro" });
         },
       },
     },
