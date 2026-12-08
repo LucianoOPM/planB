@@ -22,9 +22,9 @@ const ISLAS = [
 export default function Muestra() {
   const [unidad, setUnidad] = useState<"total" | "persona">("total");
   const [isla, setIsla] = useState<(typeof ISLAS)[number]["valor"]>("formulario");
-  const [escenario, setEscenario] = useState<keyof typeof ESCENARIOS | "">("");
+  const [escenario, setEscenario] = useState("");
   const selector = (
-    <Selector etiqueta="Resultados con datos ficticios" value={escenario} onChange={(e) => setEscenario(e.target.value as keyof typeof ESCENARIOS | "")}>
+    <Selector etiqueta="Pantallas con datos ficticios" value={escenario} onChange={(e) => setEscenario(e.target.value)}>
       <option value="">Componentes compartidos</option>
       {Object.keys(ESCENARIOS).map((nombre) => (
         <option key={nombre}>{nombre}</option>
