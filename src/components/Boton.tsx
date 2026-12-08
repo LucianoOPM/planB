@@ -10,5 +10,5 @@ const VARIANTES = {
 };
 
 export default function Boton({ variante = "principal", className = "", ...props }: ComponentProps<"button"> & { variante?: keyof typeof VARIANTES }) {
-  return <button type="button" {...props} className={`inline-flex items-center justify-center gap-2 text-center font-semibold disabled:opacity-50 motion-safe:transition-opacity motion-safe:active:opacity-80 ${VARIANTES[variante]} ${className}`} />;
+  return <button type="button" {...props} className={`inline-flex items-center justify-center gap-2 text-center font-semibold disabled:opacity-50 aria-disabled:opacity-50 motion-safe:transition-opacity motion-safe:active:opacity-80 ${VARIANTES[variante]} ${className}`} />;
 }

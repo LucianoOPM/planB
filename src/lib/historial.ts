@@ -7,6 +7,10 @@ export type Vista =
 
 const FORMULARIO: Vista = { vista: "formulario" };
 
+/** Una por pantalla distinta: para recordar su desplazamiento y saber cuándo cambió. */
+export const claveDe = (v: Vista) =>
+  v.vista === "formulario" ? v.vista : `${v.vista}:${v.epoca}${v.vista === "detalle" ? `:${v.indice}` : ""}`;
+
 /** Lo que se puede mostrar de una entrada. `total` es el número de experiencias, o `null` si no hay búsqueda. */
 export function resolverVista(marca: unknown, epoca: number, total: number | null): Vista {
   const m = (marca ?? {}) as { vista?: unknown; epoca?: unknown; indice?: unknown };

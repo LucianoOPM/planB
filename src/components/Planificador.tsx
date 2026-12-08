@@ -6,30 +6,38 @@ import ElegirUbicacion from "@components/ElegirUbicacion";
 import EstadoEnvio from "@components/EstadoEnvio";
 import Formulario from "@components/Formulario";
 import Icono from "@components/Icono";
+import Isla from "@components/Isla";
 import PantallaUbicacion from "@components/PantallaUbicacion";
+import Resultados, { type AccionesDeResultados } from "@components/Resultados";
 import SelectorUbicacion, { type ControlSelector } from "@components/SelectorUbicacion";
 import { useBusqueda } from "@hooks/useBusqueda";
 import { usePuntos } from "@hooks/usePuntos";
 import { useUbicacion } from "@hooks/useUbicacion";
 import { useVista } from "@hooks/useVista";
-import { admiteReintento, mismasCondiciones } from "@lib/busqueda";
+import { admiteReintento, type Condiciones, mismasCondiciones } from "@lib/busqueda";
 import { atenderAviso } from "@lib/foco";
 import { type Borrador, BORRADOR_INICIAL, componer, type Errores, erroresDelServidor } from "@lib/formulario";
+import { claveDe } from "@lib/historial";
+import { EXPERIENCIAS } from "@lib/resultados";
 import { rotuloDe, type Ubicacion } from "@lib/ubicacion";
 
 const pedirPuntos = () => actions.puntosReferencia({});
 
-/** La isla principal (ARQUITECTURA §5.2): ubicación, formulario y, desde F6.4, resultados. Nada sale de la memoria. */
+/** La isla principal (ARQUITECTURA §5.2): ubicación, formulario y resultados. Nada sale de la memoria. */
 export default function Planificador() {
   const { ubicacion, intento, usarGps, elegir } = useUbicacion();
   const { puntos, cargar } = usePuntos(pedirPuntos);
-  const { estado, buscar } = useBusqueda(actions);
-  const { vista, editar, verResultados } = useVista(estado);
+  const { estado, buscar, generarMas, reintentar, descartar } = useBusqueda(actions);
+  const { vista, editar, verResultados, abrirDetalle } = useVista(estado);
   const [borrador, setBorrador] = useState(BORRADOR_INICIAL);
   /** La última pulsación de la acción principal y los campos que quedaron avisados: se corrigen al escribir. */
   const [pulsacion, setPulsacion] = useState<{ n: number; campos: string[] }>({ n: 0, campos: [] });
+  /** Con qué ubicación se pidió cada búsqueda: la cabecera puede mostrar ya otra. */
+  const [origenes] = useState(() => new WeakMap<Condiciones, Ubicacion>());
   const selector = useRef<ControlSelector>(null);
   const principal = useRef<HTMLElement>(null);
+  /** Lo que se pidió cambiar desde los resultados: al llegar al formulario, el foco va ahí. */
+  const destino = useRef<Parameters<AccionesDeResultados["cambiar"]>[0]>(null);
 
   const actual = ubicacion ? componer(borrador, ubicacion) : null;
   // El fallo de una búsqueda se muestra mientras el formulario siga pidiendo lo mismo.
@@ -44,20 +52,39 @@ export default function Planificador() {
     if (!ubicacion) return;
     const { condiciones, errores: avisos } = componer(que, ubicacion);
     setPulsacion(({ n }) => ({ n: n + 1, campos: Object.keys(avisos) }));
+    if (!condiciones) return;
+    origenes.set(condiciones, ubicacion);
     // Sin cambios efectivos no se pide nada: se vuelve a lo que ya hay.
-    if (condiciones && buscar(condiciones) === "vigente") verResultados();
+    if (buscar(condiciones) === "vigente") verResultados();
   };
 
   // Al enviar con avisos, propios o del servidor, se atiende el primero; un fallo se ve aunque se envíe con Enter desde arriba.
   useEffect(() => atenderAviso(principal.current), [pulsacion, estado.tanda.estado]);
 
-  // Al cambiar de vista, el foco va a su título; no al cargar la página.
-  const vistaAnterior = useRef(vista.vista);
+  const cambiarHora = () => {
+    const opciones = principal.current?.querySelector("details");
+    opciones?.setAttribute("open", "");
+    (opciones?.querySelector<HTMLElement>('input[type="time"]') ?? opciones?.querySelector<HTMLElement>('input[type="date"]'))?.focus();
+  };
+
+  // Al cambiar de vista el foco va a su título (no al cargar la página); al volver del detalle, al plan que se abrió.
+  const vistaAnterior = useRef(vista);
+  const clave = claveDe(vista);
   useEffect(() => {
-    if (vistaAnterior.current === vista.vista) return;
-    vistaAnterior.current = vista.vista;
-    principal.current?.querySelector<HTMLElement>("h1")?.focus();
-  }, [vista.vista]);
+    const anterior = vistaAnterior.current;
+    vistaAnterior.current = vista;
+    if (claveDe(anterior) === clave) return;
+    const que = vista.vista === "formulario" ? destino.current : null;
+    destino.current = null;
+    if (que === "presupuesto") principal.current?.querySelector<HTMLElement>("#presupuesto")?.focus();
+    else if (que === "hora") cambiarHora();
+    else if (que === "punto") selector.current?.abrir();
+    else {
+      const abierto = anterior.vista === "detalle" && vista.vista === "resultados" ? `[data-plan="${anterior.indice}"]` : "h1";
+      principal.current?.querySelector<HTMLElement>(abierto)?.focus({ preventScroll: true });
+    }
+    // Solo al cambiar de pantalla; `clave` resume la vista.
+  }, [clave]);
 
   const elegirLugar = (u: Ubicacion) => {
     elegir(u);
@@ -66,13 +93,82 @@ export default function Planificador() {
   const gpsDesdeElPanel = async () => {
     if (await usarGps()) selector.current?.cerrar();
   };
-  const cambiarHora = () => {
-    const opciones = principal.current?.querySelector("details");
-    opciones?.setAttribute("open", "");
-    (opciones?.querySelector<HTMLElement>('input[type="time"]') ?? opciones?.querySelector<HTMLElement>('input[type="date"]'))?.focus();
+
+  const activa = estado.activa;
+  /** Desde los resultados se cambia sobre la búsqueda que se ve, y el formulario queda diciendo lo mismo. */
+  const buscarCon = (cambio: Partial<Condiciones>, enElFormulario: Partial<Borrador>) => {
+    if (!activa) return;
+    const condiciones = { ...activa.condiciones, ...cambio };
+    const origen = origenes.get(activa.condiciones);
+    if (origen) origenes.set(condiciones, origen);
+    setBorrador((b) => ({ ...b, ...enElFormulario }));
+    buscar(condiciones);
+  };
+  const acciones: AccionesDeResultados = {
+    abrir: abrirDetalle,
+    editar,
+    cambiar: (que) => {
+      destino.current = que;
+      editar();
+    },
+    generarMas,
+    reintentar,
+    descartar,
+    nueva: () => activa && buscar(activa.condiciones, { nueva: true }),
+    ampliar: (radioKm) => {
+      const origen = activa?.condiciones.origen;
+      if (!origen || origen.tipo === "municipio") return;
+      const km = radioKm as Borrador["radioKm"];
+      buscarCon({ origen: { ...origen, radioKm: km } }, { radioKm: km });
+    },
+    salirAhora: () => buscarCon({ cuando: { modo: "hoy_ahora" } }, { cuando: "hoy_ahora" }),
   };
 
-  const experiencias = estado.activa?.experiencias.length ?? 0;
+  const pintar = () => {
+    if (!ubicacion) {
+      return <PantallaUbicacion intento={intento} usarGps={usarGps} puntos={puntos} cargar={cargar} elegir={elegir} abrirSelector={() => selector.current?.abrir()} />;
+    }
+    if (vista.vista === "formulario" || !activa) {
+      return (
+        <Formulario borrador={borrador} cambiar={(cambio) => setBorrador((b) => ({ ...b, ...cambio }))} errores={errores} ubicacion={ubicacion} onEnviar={() => enviar()} reintento={loPedido && admiteReintento(estado)}>
+          {(loPedido || (estado.pendiente && estado.tanda.estado === "cargando")) && (
+            <EstadoEnvio
+              tanda={estado.tanda}
+              modo={estado.pendiente?.cuando?.modo ?? "hoy_ahora"}
+              salirAhora={() => {
+                const ahora: Borrador = { ...borrador, cuando: "hoy_ahora" };
+                setBorrador(ahora);
+                enviar(ahora);
+              }}
+              cambiarHora={cambiarHora}
+              elegirOtro={() => selector.current?.abrir()}
+            />
+          )}
+        </Formulario>
+      );
+    }
+    if (vista.vista === "detalle") {
+      const plan = activa.experiencias[vista.indice];
+      return (
+        // shortcut: solo para comprobar la navegación; el detalle es F6.5.
+        <>
+          <section className="mx-auto flex w-full max-w-md flex-col gap-3 py-8">
+            <h1 tabIndex={-1} className="text-pantalla focus-visible:outline-hidden">
+              {EXPERIENCIAS[plan?.plantilla ?? ""]?.titulo ?? "Plan"}
+            </h1>
+            <p className="text-secundario">El detalle del plan todavía está en construcción.</p>
+          </section>
+          <Isla barra>
+            <Boton variante="isla" onClick={() => window.history.back()}>
+              <Icono nombre="volver" /> Volver
+            </Boton>
+          </Isla>
+        </>
+      );
+    }
+    const origen = origenes.get(activa.condiciones);
+    return <Resultados key={estado.epoca} estado={{ ...estado, activa }} otroOrigen={origen === ubicacion ? undefined : origen} acciones={acciones} />;
+  };
 
   return (
     <>
@@ -82,40 +178,7 @@ export default function Planificador() {
         </SelectorUbicacion>
       </Cabecera>
       <main ref={principal} className="contenedor flex flex-1 flex-col pb-4">
-        {!ubicacion ? (
-          <PantallaUbicacion intento={intento} usarGps={usarGps} puntos={puntos} cargar={cargar} elegir={elegir} abrirSelector={() => selector.current?.abrir()} />
-        ) : vista.vista === "formulario" ? (
-          <Formulario borrador={borrador} cambiar={(cambio) => setBorrador((b) => ({ ...b, ...cambio }))} errores={errores} ubicacion={ubicacion} onEnviar={() => enviar()} reintento={loPedido && admiteReintento(estado)}>
-            {(loPedido || estado.tanda.estado === "cargando") && (
-              <EstadoEnvio
-                tanda={estado.tanda}
-                modo={estado.pendiente?.cuando?.modo ?? "hoy_ahora"}
-                salirAhora={() => {
-                  const ahora: Borrador = { ...borrador, cuando: "hoy_ahora" };
-                  setBorrador(ahora);
-                  enviar(ahora);
-                }}
-                cambiarHora={cambiarHora}
-                elegirOtro={() => selector.current?.abrir()}
-              />
-            )}
-          </Formulario>
-        ) : (
-          // shortcut: pantalla provisional; la presentación de los resultados y del detalle es F6.4 y F6.5.
-          <section className="mx-auto flex w-full max-w-md flex-col items-start gap-4 py-8">
-            {/* Recibe el foco al llegar, pero no es un control: sin anillo. */}
-            <h1 tabIndex={-1} className="text-pantalla focus-visible:outline-hidden">
-              {experiencias ? `Encontramos ${experiencias === 1 ? "un plan" : `${experiencias} planes`}.` : "No encontramos un plan con estas opciones."}
-            </h1>
-            <p className="text-secundario">
-              {experiencias ? "La pantalla de resultados todavía está en construcción." : "Probemos con algo diferente."}
-            </p>
-            <Boton variante="contorno" onClick={editar}>
-              <Icono nombre="lapiz" />
-              Editar
-            </Boton>
-          </section>
-        )}
+        {pintar()}
       </main>
     </>
   );
