@@ -1,16 +1,7 @@
 ---
-import Cabecera from "@components/Cabecera";
-import Comprobacion from "@components/Comprobacion";
+import Planificador from "@components/Planificador";
 import Base from "@layouts/Base.astro";
 ---
-<!-- noindex pide a los buscadores no indexarla; no restringe el acceso. -->
-<Base titulo="Plan B · comprobación técnica" noindex>
-  <Cabecera client:load />
-  <main class="contenedor pb-8">
-    <h1 class="text-pantalla">Plan B</h1>
-    <p class="mt-2 rounded-xl border-2 border-borde p-3">
-      <strong>Página temporal de comprobación técnica.</strong> No es el planificador ni está pensada para publicarse; se retira al construirlo.
-    </p>
-    <Comprobacion client:load />
-  </main>
+<Base titulo="Plan B">
+  <Planificador client:load />
 </Base>

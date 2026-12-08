@@ -259,13 +259,16 @@ describe.skipIf(!url)("Actions sobre el servidor compilado", () => {
   });
 
   // La isla se renderiza en el servidor: si un hook tocara `window` al renderizar, la página no saldría.
-  test("`/` es la página temporal de comprobación, con aviso y noindex, renderizada en el servidor", async () => {
+  test("`/` es el planificador, renderizado en el servidor; la comprobación técnica no se compila", async () => {
     const r = await fetch(sinBase.base);
     const html = await r.text();
     expect(r.status).toBe(200);
-    expect(html).toContain('<meta name="robots" content="noindex"');
-    expect(html).toContain("Página temporal de comprobación técnica");
-    expect(html).toContain("Condiciones de la búsqueda (JSON)");
+    expect(html).toContain("<title>Plan B</title>");
+    // Sin saber aún la ubicación: la cabecera la ofrece y no hay formulario.
+    expect(html).toContain("Sin ubicación");
+    expect(html).toContain("¿Desde dónde?");
+    expect(html).not.toContain("Condiciones de la búsqueda (JSON)");
+    expect((await fetch(`${sinBase.base}/comprobacion`)).status).toBe(404);
   });
 
   test("la página aplica el tema antes de los estilos y precarga la fuente local; la muestra de componentes no existe", async () => {
