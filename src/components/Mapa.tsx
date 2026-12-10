@@ -25,10 +25,11 @@ const TONOS = ["bg-coral", "bg-amarillo", "bg-menta"];
 /** Pasado este tiempo sin mapa se avisa de que tarda, sin reintentar solo. */
 const LENTO_MS = 8000;
 
+// Sin `scale` ni `translate` en el elemento: se componen con el `transform` con que MapLibre lo coloca y lo desplazan.
 function marcador(grupo: PuntoMapa[], elegir: () => void) {
   const el = document.createElement("button");
   el.type = "button";
-  el.className = `grid min-h-9 min-w-9 place-items-center rounded-full border-2 border-carbon px-1 text-xs font-bold text-carbon shadow-md aria-pressed:scale-125 aria-pressed:ring-4 aria-pressed:ring-carbon ${TONOS[grupo[0]!.tono % TONOS.length]}`;
+  el.className = `grid min-h-9 min-w-9 place-items-center rounded-full border-2 border-carbon px-1 text-xs font-bold text-carbon shadow-md aria-pressed:ring-4 aria-pressed:ring-carbon aria-pressed:ring-offset-2 aria-pressed:ring-offset-crema ${TONOS[grupo[0]!.tono % TONOS.length]}`;
   el.textContent = grupo.map((p) => p.rotulo).join("·");
   el.setAttribute("aria-label", grupo.map((p) => p.descripcion).join("; "));
   el.setAttribute("aria-pressed", "false");

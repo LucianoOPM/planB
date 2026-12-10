@@ -36,7 +36,7 @@ export default function MapaDelPlan({ plan, seleccion, elegir, verEnElItinerario
   })();
 
   return (
-    <Mapa nombre="Mapa de las paradas del plan" puntos={puntos} seleccion={seleccion} elegir={elegir} className="h-[min(26rem,60dvh)] lg:h-[min(34rem,calc(100dvh-17rem))]">
+    <Mapa nombre="Mapa de las paradas del plan" puntos={puntos} seleccion={seleccion} elegir={elegir} className="h-[min(26rem,60dvh)] lg:h-[min(34rem,calc(100dvh-21rem))]">
       {paradas.length < plan.actividades.length && <p className="text-sm text-secundario">Algunas paradas no tienen ubicación conocida y no aparecen en el mapa.</p>}
       <ul aria-live="polite" className="flex flex-col gap-2">
         {elegidas.length === 0 && <li className="text-sm text-secundario">Toca un marcador para ver la parada.</li>}

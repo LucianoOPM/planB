@@ -1,16 +1,14 @@
-import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import Boton from "@components/Boton";
 import Aviso from "@components/Aviso";
 import { Campo } from "@components/Campo";
 import Cargando from "@components/Cargando";
 import Icono from "@components/Icono";
+import MapaDiferido from "@components/MapaDiferido";
 import NumeroParada from "@components/NumeroParada";
 import type { Puntos } from "@hooks/usePuntos";
 import { enlaceMapa } from "@lib/mapas";
 import { filtrarPuntos, nombreMunicipio, type Punto, SUBCATEGORIAS, type Ubicacion } from "@lib/ubicacion";
-
-// El mapa se descarga al pedirlo, no con el selector (PRODUCTO §2.7).
-const MapaDePuntos = lazy(() => import("@components/MapaDePuntos"));
 
 /** Más de esto no ayuda a elegir; se pide afinar la búsqueda. */
 const VISIBLES = 30;
@@ -128,9 +126,8 @@ export default function BuscadorPuntos({ puntos, cargar, onElegir }: { puntos: P
       )}
       {hayMapa && conMapa && (
         <div id="mapa-de-puntos">
-          <Suspense fallback={<Cargando>Cargando el mapa…</Cargando>}>
-            <MapaDePuntos puntos={visibles} seleccion={seleccion} seleccionar={setSeleccion} onElegir={onElegir} />
-          </Suspense>
+          {/* El mapa se descarga al pedirlo, no con el selector (PRODUCTO §2.7). */}
+          <MapaDiferido cargar={() => import("@components/MapaDePuntos")} puntos={visibles} seleccion={seleccion} seleccionar={setSeleccion} onElegir={onElegir} />
         </div>
       )}
       {coincidencias && (

@@ -4,6 +4,7 @@ import { readFileSync } from "node:fs";
 import { renderToStaticMarkup } from "react-dom/server";
 import { ResultadosPuntos } from "@components/BuscadorPuntos";
 import Mapa from "@components/Mapa";
+import MapaDiferido from "@components/MapaDiferido";
 import { ESTILO_DEL_MAPA, TEXTOS_DEL_MAPA } from "@config/mapa";
 import { agruparCoincidentes, FALLOS, gravedad, motivoDeFallo, solicitud } from "@lib/mapa";
 import type { Punto } from "@lib/ubicacion";
@@ -64,6 +65,13 @@ describe("mapa en el servidor y en el selector", () => {
     const marcado = html(<Mapa nombre="Mapa de prueba" puntos={[]} seleccion={null} elegir={nada} />);
     expect(marcado).toContain("Cargando el mapa…");
     expect(marcado).not.toContain("maplibre");
+  });
+
+  test("el mapa diferido no pide su módulo al renderizar en el servidor", () => {
+    let pedido = false;
+    const marcado = html(<MapaDiferido cargar={(): Promise<{ default: () => null }> => ((pedido = true), Promise.reject(new Error("no debe pedirse")))} />);
+    expect(pedido).toBe(false);
+    expect(marcado).toContain("Cargando el mapa…");
   });
 
   test("con el mapa abierto cada resultado lleva su número y un botón para ubicarlo; sin él, nada cambia", () => {
