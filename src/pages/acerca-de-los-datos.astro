@@ -69,6 +69,20 @@ const OVERTURE = [
       </section>
 
       <section class={APARTADO}>
+        <h2 class="text-subtitulo">El mapa</h2>
+        <p>
+          El mapa es opcional y solo se descarga cuando lo abres. Sus teselas vienen de <a href="https://openfreemap.org/" class={ENLACE}>OpenFreeMap</a>,
+          que recibe tu dirección IP y la zona del mapa que ves, como cualquier servicio que reparte mapas. No le enviamos tu ubicación,
+          tu presupuesto ni tus intereses, y las solicitudes no llevan el sitio de origen. Es un servicio gratuito, sin garantía de
+          continuidad: si no está disponible, el plan se ve igual, sin mapa. Necesita un navegador con WebGL 2.
+        </p>
+        <p class="text-sm">
+          © <a href="https://www.openstreetmap.org/copyright" class={ENLACE}>OpenStreetMap contributors</a> (<a href="https://opendatacommons.org/licenses/odbl/1-0/" class={ENLACE}>ODbL</a>),
+          esquema OpenMapTiles y estilo de OpenFreeMap; mapa con <a href="https://maplibre.org/" class={ENLACE}>MapLibre GL JS</a> (BSD-3-Clause).
+        </p>
+      </section>
+
+      <section class={APARTADO}>
         <h2 class="text-subtitulo">Fuentes y licencias</h2>
         <p>Los datos se muestran transformados: se normalizan, se unen los repetidos y se clasifican.</p>
         {fuentes ? (
@@ -112,6 +126,7 @@ const OVERTURE = [
           <li>Cómo debe publicarse OpenStreetMap junto con las demás fuentes.</li>
           <li>Qué textos y avisos de licencia deben acompañar los datos de Overture.</li>
           <li>La atribución de cada proveedor dentro de Overture.</li>
+          <li>Los términos y la atribución de OpenFreeMap, un servicio sin garantía de continuidad.</li>
         </ul>
       </section>
     </article>
