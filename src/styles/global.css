@@ -138,3 +138,18 @@
     outline-offset: 0;
   }
 }
+
+/* Atribución del mapa. El mapa base es siempre el estilo claro (Liberty), también con el tema oscuro: el texto hereda el
+   color de la página y quedaba ilegible, así que se fija aquí. Sin capa, y con doble clase, para ganar a la hoja de
+   MapLibre, que se añade después y sin capa (solo se descarga al abrir un mapa). */
+.maplibregl-ctrl-attrib.maplibregl-ctrl-attrib {
+  background-color: rgb(255 255 255 / 0.9);
+  color: #212121;
+  font-size: 0.75rem;
+  line-height: 1.5;
+  padding: 0.125rem 0.5rem;
+}
+.maplibregl-ctrl-attrib.maplibregl-ctrl-attrib a {
+  color: #2456c4;
+  text-decoration: underline;
+}
