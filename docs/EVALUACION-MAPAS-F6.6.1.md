@@ -1,6 +1,6 @@
 # Evaluación de MapLibre GL JS y OpenFreeMap (F6.6.1)
 
-**Estado: propuesta pendiente de aprobación [P].** Realizada el 2026-12-09. No sustituye todavía la decisión vigente de Leaflet 1.9.4 ([ARQUITECTURA §5.4](ARQUITECTURA.md#54-mapa-leaflet-194)); esa sigue en pie hasta que el usuario apruebe esta propuesta. Los mapas definitivos del detalle y del selector (F6.6.2) no están implementados.
+**Estado: aprobada por el usuario el 2026-12-09 [C] e implementada en F6.6.2.** Sustituye la decisión de Leaflet 1.9.4; lo vigente está en [ARQUITECTURA §5.4](ARQUITECTURA.md#54-mapa-maplibre-gl-js-6210-y-openfreemap-c). El texto de abajo es el informe original de la evaluación (la prueba de concepto y sus capturas se retiraron del árbol en F6.6.2; siguen en el historial de Git, commit `6888f3c`).
 
 **Qué se comprobó y qué no.** Todo lo de navegador se ejecutó **solo** en el navegador integrado de la herramienta de desarrollo: Chromium 156 (`Chrome/156.0.8078.129`), Windows 11, GPU NVIDIA GTX 1660 SUPER (ANGLE/Direct3D 11), 12 núcleos, 16 GB, red de escritorio. **No se probó** Safari, Firefox, las versiones mínimas del stack (Chrome 111, Safari 16.4, Firefox 128), móviles reales, redes lentas ni la pérdida real de conexión. Las simulaciones se marcan como tales.
 
@@ -84,17 +84,17 @@ El servidor de Node de Astro **no comprime**: en producción, `encodedBodySize =
 
 ## 6. Cobertura cartográfica y capturas
 
-Capturas reales (Chromium 156), en [docs/evaluacion-mapas/](evaluacion-mapas/). Los puntos son del catálogo; el mapa del proveedor no los contiene.
+Capturas reales (Chromium 156), retiradas del árbol en F6.6.2 (siguen en el historial de Git: commit `6888f3c`, carpeta `docs/evaluacion-mapas/`). Los puntos son del catálogo; el mapa del proveedor no los contiene.
 
 | Zona | Claro (Liberty) | Oscuro (Dark) |
 |---|---|---|
-| Tampico y Madero (vista amplia) | [captura](evaluacion-mapas/claro-tampico-madero.png) | [Madero](evaluacion-mapas/oscuro-ciudad-madero.png) |
-| Centro histórico de Tampico (Plaza de Armas) | [captura](evaluacion-mapas/claro-centro-tampico.png) | [captura](evaluacion-mapas/oscuro-centro-tampico.png) |
-| Laguna del Carpintero | [captura](evaluacion-mapas/claro-laguna-del-carpintero.png) | [captura](evaluacion-mapas/oscuro-laguna-del-carpintero.png) |
-| Playa Miramar | [captura](evaluacion-mapas/claro-playa-miramar.png) | no capturada |
-| Altamira (municipio y zona urbana) | [municipio](evaluacion-mapas/claro-altamira-municipio.png), [urbana](evaluacion-mapas/claro-altamira-urbano.png) | no capturada |
-| Coordenadas coincidentes | [captura](evaluacion-mapas/claro-coordenadas-coincidentes.png) | — |
-| Pantalla de 320 px, 37 homónimos | [captura](evaluacion-mapas/movil-320px-homonimos.jpg) | — |
+| Tampico y Madero (vista amplia) | captura | Madero |
+| Centro histórico de Tampico (Plaza de Armas) | captura | captura |
+| Laguna del Carpintero | captura | captura |
+| Playa Miramar | captura | no capturada |
+| Altamira (municipio y zona urbana) | municipio, urbana | no capturada |
+| Coordenadas coincidentes | captura | — |
+| Pantalla de 320 px, 37 homónimos | captura | — |
 
 **Lectura (juicio visual, sin auditoría de OSM):**
 
@@ -155,7 +155,7 @@ No se añadieron polyfills ni otra biblioteca cartográfica de recuperación.
 - Dependencia: `maplibre-gl` 6.21.0 (`package.json`, `bun.lock`).
 - Solo en desarrollo (la ruta `/muestra` ya no se compila): `src/muestra/mapa.ts` (cargador bajo demanda y dos funciones puras), `src/muestra/PruebaMapa.tsx`, `src/muestra/datos-mapa.ts` (consultas de solo lectura con el repositorio existente), cambios mínimos en `src/muestra/Muestra.tsx` y `muestra.astro`.
 - Prueba: `tests/muestra-mapa.test.ts` (2 pruebas de las funciones puras).
-- Documentación: este informe, sus capturas (`docs/evaluacion-mapas/`, 1.5 MB) y una nota de estado en el ROADMAP.
+- Documentación: este informe, sus capturas (`docs/evaluacion-mapas/`, 1.5 MB; retiradas en F6.6.2) y una nota de estado en el ROADMAP.
 - **No se tocó**: motor, evaluador, generador, contratos, PostgreSQL ni datos, `astro.config.mjs` (se modificó temporalmente para compilar con `/muestra` y se revirtió), Penpot, referencias económicas ni F6.7.
 - `.claude/launch.json` (servidor de desarrollo para el navegador integrado) se creó solo localmente y está excluido en `.git/info/exclude`.
 
@@ -194,7 +194,7 @@ Sin cambios de contratos, de PostgreSQL ni del motor. Los datos ya viajan: `lat`
 
 ## 14. Cambios documentales necesarios para sustituir la decisión de Leaflet
 
-Solo se aplican tras la aprobación; hoy solo se añadió la nota de estado en el [ROADMAP](ROADMAP.md#f6-primera-versión-funcional).
+Aplicados en F6.6.2, tras la aprobación.
 
 - **AGENTS.md** («Restricciones técnicas», Stack): «Leaflet» → «MapLibre GL JS».
 - **PROYECTO.md**: la fila de la tabla de tecnologías (Leaflet 1.9.4, proveedor «pendiente») y la mención de «Tailwind, Leaflet, peso del cliente» en las pruebas de interfaz.

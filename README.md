@@ -14,7 +14,7 @@ La definición oficial del producto está en [PROYECTO.md §2](PROYECTO.md#2-def
 
 ## Stack
 
-Monolito modular: Astro (modo servidor, Astro Actions) + islas React, TypeScript estricto, Bun (runtime, paquetes, scripts y pruebas con `bun:test`), Tailwind CSS, PostgreSQL + Drizzle ORM, Zod, Leaflet y Docker Compose. La aplicación se construye por fases; Leaflet se incorpora con el mapa. Versiones, detalle y justificación en [docs/ARQUITECTURA.md §2](docs/ARQUITECTURA.md#2-módulos-y-fundaciones).
+Monolito modular: Astro (modo servidor, Astro Actions) + islas React, TypeScript estricto, Bun (runtime, paquetes, scripts y pruebas con `bun:test`), Tailwind CSS, PostgreSQL + Drizzle ORM, Zod, MapLibre GL JS (mapas bajo demanda, con teselas de OpenFreeMap; solo ellos necesitan WebGL 2) y Docker Compose. La aplicación se construye por fases. Versiones, detalle y justificación en [docs/ARQUITECTURA.md §2](docs/ARQUITECTURA.md#2-módulos-y-fundaciones).
 
 ## Documentación
 

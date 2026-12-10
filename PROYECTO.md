@@ -249,7 +249,7 @@ flowchart TD
 | PostgreSQL | Catálogo y enriquecimiento (acceso de solo lectura desde la aplicación) |
 | Drizzle ORM | Esquema, consultas, migraciones |
 | Zod | Validación de entradas, contratos cliente-servidor y datos externos |
-| Leaflet (1.9.4) | Mapa complementario cargado bajo demanda; proveedor de teselas con términos compatibles (pendiente) |
+| MapLibre GL JS (6.21.0) | Mapa complementario cargado bajo demanda, con teselas vectoriales de OpenFreeMap (estilo Liberty; sin claves, gratuito y sin SLA); [ARQUITECTURA §5.4](docs/ARQUITECTURA.md#54-mapa-maplibre-gl-js-6210-y-openfreemap-c) |
 | Rutas e IA | Fuera del MVP inicial |
 | Docker / Compose | PostgreSQL en desarrollo y aplicación/DB para despliegue cuando corresponda |
 | `bun:test` | Pruebas unitarias del dominio (API compatible con Vitest; Vitest solo con necesidad concreta) |
@@ -377,7 +377,7 @@ La planificación funcional, técnica y visual del MVP está aprobada ([docs/PRO
 - Proveedor definitivo de teselas, hosting y límites operativos.
 - Estabilidad de `record_id` entre ediciones de los proveedores.
 - Parámetros pendientes de calibración y límites funcionales y técnicos aún sin aprobar (candidatos, reintentos, enlaces, franjas, duraciones); duraciones de actividad como estimaciones del planificador, a revisar con pruebas manuales antes del lanzamiento regional.
-- Comprobaciones de producción en Docker, protección mínima contra abuso, compatibilidad y pruebas de interfaz (Tailwind, Leaflet, peso del cliente) y la limitación de tipos en archivos `.astro`.
+- Comprobaciones de producción en Docker, protección mínima contra abuso, compatibilidad y pruebas de interfaz (Tailwind, MapLibre en los navegadores mínimos, peso del cliente) y la limitación de tipos en archivos `.astro`.
 - Nombre comercial y logotipo definitivos (hoy: wordmark «Plan B» en texto).
 
 Ningún pendiente justifica añadir un marketplace, autenticación, reservaciones, pagos, monitoreo en tiempo real o infraestructura compleja al MVP. Si una decisión bloquea el desarrollo, documentar alternativas y solicitar aprobación únicamente cuando sea necesaria.
