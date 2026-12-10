@@ -132,6 +132,8 @@ Fecha de consulta de todas las fichas: **2026-12-03**. Los precios están en USD
 
 ### 3.4 Mapas base (Leaflet)
 
+> Registro histórico de la investigación inicial. Decisión vigente (2026-12-09): MapLibre GL JS con OpenFreeMap, en [ARQUITECTURA §5.4](ARQUITECTURA.md#54-mapa-maplibre-gl-js-6210-y-openfreemap-c) y en la [evaluación de F6.6.1](EVALUACION-MAPAS-F6.6.1.md).
+
 | Proveedor | Gratis | Uso comercial | Notas | Fuente |
 |---|---|---|---|---|
 | tile.openstreetmap.org | — | **No apto para producción** | Sin SLA; acceso revocable | [Política](https://operations.osmfoundation.org/policies/tiles/) |

@@ -14,6 +14,7 @@ Verificado el 2026-12-05 en las páginas oficiales enlazadas. Las mismas condici
 | · Foursquare (41 registros del catálogo; 43 en los datos normalizados, de los que 2 se excluyen por ser hospedaje) | [Apache-2.0](https://www.apache.org/licenses/LICENSE-2.0) | Permitido | Incluir copia de la licencia, indicar los cambios y conservar el [NOTICE de Foursquare](https://opensource.foursquare.com/places-notice-txt/) (en archivos planos, el NOTICE.txt; en APIs, en la documentación). |
 | · AllThePlaces (11 registros) | [CC0-1.0](https://creativecommons.org/publicdomain/zero/1.0/) | Permitido | Ninguna obligatoria. |
 | OpenStreetMap | [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/) | Permitido (el uso interno no es uso público) | Mostrar «© OpenStreetMap contributors» con enlace a <https://www.openstreetmap.org/copyright> e indicar ODbL. Alcanza al horario OSM importado (1 en `opening_hours`, asociado a `osm_places`). El uso público de una base derivada exige ODbL y ofrecer la base o sus cambios; las obras producidas requieren aviso. |
+| OpenFreeMap (teselas y estilo del mapa), con MapLibre GL JS | Servicio gratuito sin SLA ([términos](https://openfreemap.org/tos/), revisados el 2026-12-09); código y estilos MIT; MapLibre GL JS BSD-3-Clause; esquema OpenMapTiles (código BSD-3-Clause, diseño CC BY 4.0); datos © OpenStreetMap contributors (ODbL 1.0) | Permitido desde el navegador; no se descarga nada del servicio de forma automatizada | Mostrar «OpenFreeMap © OpenMapTiles Data from OpenStreetMap», que añade la biblioteca; solo se cambió su contraste. Revisión legal en F9. |
 
 ## Datos de terceros en este repositorio
 
@@ -40,11 +41,15 @@ El enriquecimiento normalizado (`data/enrichment/`) y las cachés de la investig
 - Overture Maps Foundation, Places, versión 2026-11-18.0; datos de Meta y Microsoft bajo la [Community Data License Agreement – Permissive 2.0](https://cdla.dev/permissive-2-0/). El texto completo de la licencia se incluye en [licencias/CDLA-Permissive-2.0.txt](licencias/CDLA-Permissive-2.0.txt), como exige su §2.1 al compartir datos.
 - All The Places (CC0-1.0): sin obligaciones; se menciona como fuente de la investigación.
 
+- Mapa: OpenFreeMap © OpenMapTiles, datos de © OpenStreetMap contributors ([ODbL](https://opendatacommons.org/licenses/odbl/1-0/)), con MapLibre GL JS (BSD-3-Clause). El texto va dentro del mapa y «Acerca de los datos» lo repite.
+
 ## Separación de OSM
 
 OSM está en sus propias tablas (`osm_places` y `osm_place_activities`; su atribución oficial y la aclaración de capa separada, en `data_sources`), sin claves hacia el catálogo principal y sin fusión con otras fuentes ([ROADMAP R7](ROADMAP.md)). La ODbL no menciona tablas: que esta separación cuente como base independiente (y no derivada) depende de cómo se usen y combinen los datos al publicar. **Revisión legal pendiente antes de publicar [?].**
 
 ## Pendientes antes de publicar [?]
+
+- Mapa (F6.6): no se leyeron `openstreetmap.org/copyright` ni los textos completos de las licencias de los estilos de OpenFreeMap (solo los encabezados), y sus términos pueden cambiar o el servicio retirarse sin aviso. Confirmarlos antes de publicar ([evaluación F6.6.1](EVALUACION-MAPAS-F6.6.1.md#3-condiciones-de-uso-licencias-y-atribuciones)).
 
 - Al distribuir el catálogo o datos derivados: incluir el texto de CDLA-Permissive-2.0 (ya en [licencias/](licencias/CDLA-Permissive-2.0.txt)) y, si hay registros de Foursquare, el de Apache-2.0 y el NOTICE de Foursquare (el repositorio no contiene ninguno).
 - Revisar las atribuciones que muestra la interfaz (F6.5): una línea al pie de resultados y detalle con las fuentes de lo mostrado, y la página «Acerca de los datos», que lee `data_sources` y cubre todas las fuentes del catálogo. El prefijo de `ref` no basta para atribuir cada campo (hay lugares con ancla en DENUE cuyo nombre viene de Overture o del SIC, `place_field_sources`). La página declara como pendiente de confirmar la publicación de OSM junto a las demás fuentes, los textos y avisos de Overture y la atribución de cada uno de sus proveedores.
