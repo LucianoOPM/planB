@@ -27,10 +27,12 @@ type Props = {
   consultar: () => void;
   editar: () => void;
   elegirOtro: () => void;
+  /** Con el mapa abierto: la parada se puede ubicar en él y se destaca si es la seleccionada. */
+  mapa?: { seleccionada: boolean; ubicar: () => void };
 };
 
 /** Una parada del itinerario, con un solo desplegable abierto: su información o sus alternativas. */
-export default function Parada({ plan, i, condiciones, origen, sugerida, consulta, consultar, editar, elegirOtro }: Props) {
+export default function Parada({ plan, i, condiciones, origen, sugerida, consulta, consultar, editar, elegirOtro, mapa }: Props) {
   const [abierto, setAbierto] = useState<null | "opciones" | "info">(null);
   const id = useId();
   const botones = { opciones: useRef<HTMLButtonElement>(null), info: useRef<HTMLButtonElement>(null) };
@@ -67,7 +69,8 @@ export default function Parada({ plan, i, condiciones, origen, sugerida, consult
 
   return (
     <li
-      className="flex flex-col gap-3"
+      id={`parada-${actividad.ranura}`}
+      className={`flex flex-col gap-3 ${mapa?.seleccionada ? "-mx-2 rounded-2xl bg-seleccion px-2 py-2" : ""}`}
       onKeyDown={(e) => {
         if (e.key !== "Escape" || !abierto) return;
         botones[abierto].current?.focus();
@@ -99,7 +102,7 @@ export default function Parada({ plan, i, condiciones, origen, sugerida, consult
         <NumeroParada i={i} className="size-7" />
         <div className="flex min-w-0 flex-1 flex-col gap-2 wrap-anywhere">
           <div>
-            <h2 className="text-subtitulo">{nombre}</h2>
+            <h2 tabIndex={-1} className="text-subtitulo">{nombre}</h2>
             <p className="text-sm text-secundario">{meta}</p>
           </div>
           <p className="flex gap-2">
@@ -119,6 +122,13 @@ export default function Parada({ plan, i, condiciones, origen, sugerida, consult
           <div className="flex flex-wrap gap-x-3">
             {interruptor("opciones", "cambiar", "Otras opciones", "Ocultar opciones")}
             {interruptor("info", "info", "Ver info", "Cerrar info")}
+            {mapa && (
+              <Boton variante="enlace" aria-pressed={mapa.seleccionada} onClick={mapa.ubicar}>
+                <Icono nombre="mapa" className="size-4" />
+                Ver en el mapa
+                <span className="sr-only"> de {nombre}</span>
+              </Boton>
+            )}
           </div>
           <div id={`${id}-info`} hidden={abierto !== "info"} className="@max-xs:-ml-9">
             {abierto === "info" && <InfoDeLugar actividad={actividad} />}
