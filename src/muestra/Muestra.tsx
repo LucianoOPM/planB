@@ -11,6 +11,10 @@ import Isla from "@components/Isla";
 import Segmentado from "@components/Segmentado";
 import SelectorUbicacion from "@components/SelectorUbicacion";
 import Escenario, { ESCENARIOS } from "./Escenarios";
+import type { DatosMapa } from "./mapa";
+import PruebaMapa from "./PruebaMapa";
+
+const MAPA = "Mapa: evaluación F6.6.1 (MapLibre + OpenFreeMap)";
 
 const ISLAS = [
   { valor: "formulario", texto: "Formulario" },
@@ -19,14 +23,14 @@ const ISLAS = [
   { valor: "cargando", texto: "Cargando" },
 ] as const;
 
-export default function Muestra() {
+export default function Muestra({ datosMapa }: { datosMapa: DatosMapa | null }) {
   const [unidad, setUnidad] = useState<"total" | "persona">("total");
   const [isla, setIsla] = useState<(typeof ISLAS)[number]["valor"]>("formulario");
   const [escenario, setEscenario] = useState("");
   const selector = (
     <Selector etiqueta="Pantallas con datos ficticios" value={escenario} onChange={(e) => setEscenario(e.target.value)}>
       <option value="">Componentes compartidos</option>
-      {Object.keys(ESCENARIOS).map((nombre) => (
+      {[...Object.keys(ESCENARIOS), MAPA].map((nombre) => (
         <option key={nombre}>{nombre}</option>
       ))}
     </Selector>
@@ -39,7 +43,11 @@ export default function Muestra() {
         </Cabecera>
         <main className="contenedor flex flex-1 flex-col pb-4">
           <div className="max-w-sm py-2">{selector}</div>
-          <Escenario nombre={escenario} />
+          {escenario === MAPA ? (
+            datosMapa ? <PruebaMapa datos={datosMapa} /> : <p role="status">No hay catálogo: levanta PostgreSQL (`bun run db:up`) y recarga.</p>
+          ) : (
+            <Escenario nombre={escenario} />
+          )}
         </main>
       </>
     );
