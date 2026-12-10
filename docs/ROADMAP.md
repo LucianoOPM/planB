@@ -296,7 +296,7 @@ Principios que aplican a todas las fases:
   | F6.3 Ubicación y formulario | Permiso, selector de puntos con «Ver en otro mapa», formulario y su integración con F5 | **Aprobada** (2026-12-07), con sus ajustes |
   | F6.4 Resultados y estados generales | Resultados, «Dame más ideas», estados, navegación y presentación económica compartida con F6.5 | **Aprobada** (2026-12-07), con sus ajustes |
   | F6.5 Detalle y alternativas | Detalle, información del lugar, alternativas de consulta, «Acerca de los datos» y retirada de `/comprobacion` | **Aprobada** (2026-12-07) |
-  | F6.6 Mapas y desambiguación | Leaflet 1.9.4; el mini mapa del selector se añade aquí, sobre F6.3 | Sin empezar |
+  | F6.6 Mapas y desambiguación | Leaflet 1.9.4 (vigente); el mini mapa del selector se añade aquí, sobre F6.3. **F6.6.1** evaluó MapLibre GL JS + OpenFreeMap como alternativa: [propuesta pendiente de aprobación](EVALUACION-MAPAS-F6.6.1.md); F6.6.2 no ha comenzado | En evaluación |
   | F6.7 Validación integral y cierre | Accesibilidad, móvil real, peso del paquete cliente; página 404 en español | Sin empezar |
 
 - **Pendientes que deja F6.2:** la muestra `/muestra` (`src/muestra/`, solo en desarrollo, con los estados de resultados, detalle y alternativas) se conserva hasta F6.7; en F6.7, teclado virtual, áreas seguras, movimiento reducido y texto ampliado en dispositivos reales.
