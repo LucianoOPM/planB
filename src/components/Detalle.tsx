@@ -1,11 +1,11 @@
 // El detalle de un plan, organizado alrededor de su itinerario (PRODUCTO §2.5, DESIGN §13). Solo presenta: el plan llega
 // evaluado y las consultas, del reducer. Quien lo use le pone una `key` por plan: los desplegables no pasan a otro.
-import { useEffect, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import Atribuciones from "@components/Atribuciones";
 import Boton from "@components/Boton";
+import Cargando from "@components/Cargando";
 import Icono from "@components/Icono";
 import Isla from "@components/Isla";
-import MapaDelPlan from "@components/MapaDelPlan";
 import Parada, { FILA, HORA } from "@components/Parada";
 import Sello from "@components/Sello";
 import type { Condiciones, Consulta, Plan } from "@lib/busqueda";
@@ -14,6 +14,9 @@ import { horasDelPlan, notasDelDetalle, origenDelPlan } from "@lib/detalle";
 import { dia, duracion, hora } from "@lib/formatos";
 import { experienciaDe, limiteDe } from "@lib/resultados";
 import type { Ubicacion } from "@lib/ubicacion";
+
+// El mapa se descarga al pedirlo, no con el planificador (PRODUCTO §2.7).
+const MapaDelPlan = lazy(() => import("@components/MapaDelPlan"));
 
 type Props = {
   plan: Plan;
@@ -124,7 +127,9 @@ export default function Detalle({ plan, condiciones, origen, consultas, consulta
             <h2 id="titulo-mapa" ref={tituloMapa} tabIndex={-1} className="text-plan focus-visible:outline-hidden">
               Mapa del plan
             </h2>
+            <Suspense fallback={<Cargando>Cargando el mapa…</Cargando>}>
             <MapaDelPlan plan={plan} seleccion={seleccion} elegir={setSeleccion} verEnElItinerario={verEnElItinerario} />
+          </Suspense>
           </section>
         )}
       </div>
