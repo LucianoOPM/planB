@@ -39,8 +39,17 @@ describe("detalle", () => {
   });
   test("los desplegables empiezan cerrados y no hay funciones que no existen", () => {
     const html = detalle();
-    expect(html.match(/aria-expanded="false"/g)).toHaveLength(4);
-    for (const texto of ["Ver mapa", "Aplicar", "Sustituir"]) expect(html).not.toContain(texto);
+    // Dos por parada y «Ver mapa» en la isla.
+    expect(html.match(/aria-expanded="false"/g)).toHaveLength(5);
+    for (const texto of ["Aplicar", "Sustituir"]) expect(html).not.toContain(texto);
+  });
+  test("el mapa es opcional: cerrado no hay mapa ni botones para ubicar paradas, y el itinerario no depende de él", () => {
+    const html = detalle();
+    expect(html).toContain("Ver mapa");
+    expect(html).not.toContain("Ocultar mapa");
+    expect(html).not.toContain("mapa-del-plan");
+    expect(html).not.toContain("Ver en el mapa");
+    expect(html).not.toContain("Cargando el mapa");
   });
   test("con municipio no representa un origen", () => {
     const html = detalle({ condiciones: condiciones() });
