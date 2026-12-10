@@ -4,4 +4,5 @@
 !bun.lock
 !astro.config.mjs
 !tsconfig.json
+!public
 !src

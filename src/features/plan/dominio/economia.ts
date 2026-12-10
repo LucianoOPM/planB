@@ -86,8 +86,9 @@ export function costoDe(lugar: Lugar, contexto: Contexto, p: Parametros = PARAME
   }));
   const discrepante = new Set(publicadas.map((t) => `${t.unidad}|${t.condicion ?? "general"}|${t.minCentavos}|${t.maxCentavos}`)).size
     > new Set(publicadas.map((t) => `${t.unidad}|${t.condicion ?? "general"}`)).size;
+  let usada: Costo["referencia"] = null; // solo si llega a sumarse
   const resultado = (estado: Costo["estado"], r: Rango) =>
-    ({ estado, minCentavos: r.min, maxCentavos: r.max, tarifas: lugar.precios, discrepante });
+    ({ estado, minCentavos: r.min, maxCentavos: r.max, tarifas: lugar.precios, referencia: usada, discrepante });
 
   if (porGrupo.some((g) => g.nivel?.some((t) => !convertible(t)))) return resultado("desconocido", SIN_DATO);
 
@@ -108,7 +109,9 @@ export function costoDe(lugar: Lugar, contexto: Contexto, p: Parametros = PARAME
       else todosPorPersona = false;
     } else if (referencia) {
       estimado = true;
-      r = { min: referencia.minCents, max: referencia.maxCents };
+      const { concepto, unidad, minCents, maxCents } = referencia;
+      usada = { concepto, canal: "presencial", unidad, minCentavos: minCents, maxCentavos: maxCents };
+      r = { min: minCents, max: maxCents };
     }
     return { min: r.min * n, max: r.max === null ? null : r.max * n };
   }).reduce<Rango>((a, b) => ({ min: a.min + b.min, max: a.max === null || b.max === null ? null : a.max + b.max }), { min: 0, max: 0 });

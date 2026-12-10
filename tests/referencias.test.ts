@@ -4,7 +4,7 @@ import { ESTADOS_USO } from "@db/vocabularios";
 import { ESTADOS_DE_REFERENCIA, esPuntoDeReferencia, unificarPuntos, type PuntoReferencia } from "@plan/dominio/referencias";
 
 const punto = (ref: string, o: Partial<PuntoReferencia> = {}): PuntoReferencia => ({
-  ref, catalogo: "osm", nombre: "Parque Sintético", subcategoria: "parque", municipio: "038", lat: 22.25, lon: -97.86, ...o,
+  ref, catalogo: "osm", nombre: "Parque Sintético", subcategoria: "parque", municipio: "038", lat: 22.25, lon: -97.86, direccion: null, ...o,
 });
 const refs = (...puntos: PuntoReferencia[]) => unificarPuntos(puntos).map((p) => p.ref);
 

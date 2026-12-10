@@ -1,18 +1,140 @@
 /* Solo src/: sin source(), Tailwind revisa todo el proyecto y el CSS cambia según dónde se compile. */
 @import "tailwindcss" source("../");
 
-/* Tokens semánticos de docs/DESIGN.md §2: valores iniciales, por comprobar en el producto. */
+/* Tokens aprobados en docs/DESIGN.md §13, en OKLCH. Aquí van los claros; los oscuros, en :root. */
 @theme {
-  --color-fondo: #faf8f5;
-  --color-superficie: #ffffff;
-  --color-texto: #1f2328;
-  --color-texto-suave: #4a4f57;
-  --color-acento: #0b5c66;
-  --color-borde-campo: #8c867c;
-  --color-aviso: #6b4200;
-  --color-aviso-fondo: #fff3d6;
-  --color-error: #9b1c1c;
-  --color-error-fondo: #fdecec;
-  --color-confirmado: #1b5e35;
-  --color-confirmado-fondo: #e6f3ea;
+  --color-*: initial;
+
+  --color-coral: oklch(70.38% 0.1898 33.96);
+  --color-amarillo: oklch(88.34% 0.1583 91.38);
+  --color-azul: oklch(59.09% 0.1946 262.42); /* solo decorativo */
+  --color-menta: oklch(75.07% 0.1334 171.12);
+  --color-crema: oklch(98.18% 0.0152 77.07);
+  --color-carbon: oklch(24.78% 0 0);
+
+  --color-fondo: oklch(98.18% 0.0152 77.07);
+  --color-texto: oklch(24.78% 0 0);
+  --color-secundario: oklch(45.93% 0.0129 76.5);
+  --color-enlace: oklch(48.81% 0.1805 263.02); /* también el foco */
+  --color-borde: oklch(61.29% 0.0183 79.3);
+  --color-linea: oklch(90.37% 0.0224 80.68);
+  --color-seleccion: oklch(95.98% 0.0224 175.96);
+  --color-error: oklch(50.13% 0.1783 28.7);
+  --color-isla: oklch(24.78% 0 0);
+  --color-isla-borde: oklch(24.78% 0 0);
+  --color-isla-texto: oklch(98.18% 0.0152 77.07);
+
+  /* Jerarquía de DESIGN §4. Cuerpo y botón son text-base; la información secundaria, text-sm. */
+  --text-titular: 2.5rem;
+  --text-titular--line-height: 1.05;
+  --text-titular--letter-spacing: -0.025em;
+  --text-titular--font-weight: 800;
+  --text-pantalla: 1.75rem;
+  --text-pantalla--line-height: 1.15;
+  --text-pantalla--font-weight: 700;
+  --text-plan: 1.375rem;
+  --text-plan--line-height: 1.25;
+  --text-plan--font-weight: 700;
+  --text-subtitulo: 1.125rem;
+  --text-subtitulo--line-height: 1.35;
+  --text-subtitulo--font-weight: 600;
+  --text-precio: 1.75rem;
+  --text-precio--line-height: 1.15;
+  --text-precio--font-weight: 800;
+}
+
+/* La variable la define <Font> de Astro (astro.config.mjs). */
+@theme inline {
+  --font-sans: var(--font-plus-jakarta);
+}
+
+/* Oscuro: elegido a mano, o por el sistema mientras no haya elección (data-tema lo pone @lib/tema). */
+@custom-variant oscuro {
+  &:where([data-tema="oscuro"]) {
+    @slot;
+  }
+  @media (prefers-color-scheme: dark) {
+    &:where(:not([data-tema])) {
+      @slot;
+    }
+  }
+}
+
+@layer base {
+  :root {
+    color-scheme: light;
+
+    /* Sin light-dark(): exige navegadores más nuevos que los del resto del stack. */
+    @variant oscuro {
+      color-scheme: dark;
+      --color-fondo: oklch(21.38% 0.0042 84.59);
+      --color-texto: oklch(95.38% 0.016 82.79);
+      --color-secundario: oklch(77.61% 0.0203 80.1);
+      --color-enlace: oklch(77.23% 0.1154 263.77);
+      --color-borde: oklch(57.2% 0.0199 81.28);
+      --color-linea: oklch(33% 0.0111 84.59);
+      --color-seleccion: oklch(31.94% 0.044 174.24);
+      --color-error: oklch(75.94% 0.1435 26.08);
+      --color-isla: oklch(31.42% 0.0113 84.59);
+      --color-isla-borde: oklch(44.08% 0.0144 79.71);
+      --color-isla-texto: oklch(95.38% 0.016 82.79);
+    }
+  }
+  :focus-visible {
+    outline: 3px solid var(--color-enlace);
+    outline-offset: 2px;
+  }
+  button:not(:disabled),
+  select:not(:disabled) {
+    cursor: pointer;
+  }
+  /* Con texto ampliado, una palabra de un título puede no caber en la columna: se parte en vez de desbordar. */
+  h1,
+  h2,
+  h3 {
+    overflow-wrap: anywhere;
+    hyphens: auto;
+  }
+}
+
+@utility contenedor {
+  width: 100%;
+  max-width: 73rem; /* 70rem de contenido más los márgenes */
+  margin-inline: auto;
+  /* El vw evita que el margen crezca con el texto en pantallas estrechas. */
+  padding-inline: max(min(1.5rem, 7.5vw), env(safe-area-inset-left)) max(min(1.5rem, 7.5vw), env(safe-area-inset-right));
+}
+
+@layer components {
+  /* Al ser sticky, la isla reserva su propio alto y nunca tapa el final del contenido. */
+  .isla {
+    position: sticky;
+    bottom: 0;
+  }
+  /* Vuelve al flujo en pantallas bajas (apaisado, texto ampliado) y mientras se escribe en táctil. */
+  @media (max-height: 30rem) {
+    .isla {
+      position: static;
+    }
+  }
+  /* Estrecha y baja: las dos acciones se apilan y flotando taparían un cuarto de la lectura. En rem: sigue al texto. */
+  @media (max-width: 21.5rem) and (max-height: 40rem) {
+    .isla:has(> .isla-barra) {
+      position: static;
+    }
+  }
+  @media (pointer: coarse) {
+    body:has(textarea:focus, input:not([type="radio"], [type="checkbox"]):focus) .isla {
+      position: static;
+    }
+  }
+  /* El foco no queda escondido detrás de la isla. */
+  html:has(.isla) {
+    scroll-padding-bottom: 8rem;
+  }
+  /* El azul del foco no contrasta sobre la isla carbón. */
+  .isla-barra :focus-visible {
+    outline-color: var(--color-amarillo);
+    outline-offset: 0;
+  }
 }

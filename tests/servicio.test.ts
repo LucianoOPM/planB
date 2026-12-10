@@ -5,14 +5,25 @@ import { SUBCATEGORIAS_DE_REFERENCIA, type PuntoReferencia } from "@plan/dominio
 import { CatalogoServicio } from "@plan/servicio";
 
 const punto = (ref: string, o: Partial<PuntoReferencia> = {}): PuntoReferencia => ({
-  ref, catalogo: "osm", nombre: "Parque Sintético", subcategoria: "parque", municipio: "038", lat: 22.25, lon: -97.86, ...o,
+  ref, catalogo: "osm", nombre: "Parque Sintético", subcategoria: "parque", municipio: "038", lat: 22.25, lon: -97.86, direccion: null, ...o,
 });
+const cargarProveedores = async () => [];
 const listar = async (...puntos: PuntoReferencia[]) =>
-  (await new CatalogoServicio({ cargarPuntos: async () => puntos }).puntosReferencia()).map((p) => p.ref);
+  (await new CatalogoServicio({ cargarProveedores, cargarPuntos: async () => puntos }).puntosReferencia()).map((p) => p.ref);
+
+test("la atribución de los proveedores sale sin nombres internos de la base", async () => {
+  const proveedor = { id: "overture", nombre: "Overture", edicion: null, consultado: null, licencia: "L", enlace: "https://ejemplo.invalid" };
+  const servicio = new CatalogoServicio({
+    cargarPuntos: async () => [],
+    cargarProveedores: async () => [{ ...proveedor, atribucion: "Datos de los proveedores de cada registro (place_source_datasets)." }],
+  });
+  expect(await servicio.proveedores()).toEqual([{ ...proveedor, atribucion: "Datos de los proveedores de cada registro." }]);
+});
 
 test("pide al repositorio las subcategorías de referencia y une los puntos repetidos", async () => {
   let pedidas: string[] = [];
   const servicio = new CatalogoServicio({
+    cargarProveedores,
     cargarPuntos: async (subcategorias) => {
       pedidas = subcategorias;
       return [punto("b"), punto("a")];
@@ -34,6 +45,11 @@ test("orden por nombre en español, luego municipio y referencia, llegue como ll
   const esperado = ["d", "c", "e", "f", "b", "a"];
   expect(await listar(...puntos)).toEqual(esperado);
   expect(await listar(...[...puntos].reverse())).toEqual(esperado);
+});
+
+test("la dirección sale sin marcadores inútiles", async () => {
+  const servicio = new CatalogoServicio({ cargarProveedores, cargarPuntos: async () => [punto("a", { direccion: "CALLE NINGUNO SN, ZONA CENTRO" })] });
+  expect((await servicio.puntosReferencia()).map((p) => p.direccion)).toEqual(["ZONA CENTRO"]);
 });
 
 test("los puntos fuera de cobertura no se listan", async () => {

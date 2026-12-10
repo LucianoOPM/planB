@@ -1,11 +1,11 @@
 // Repositorio del catálogo (src/features/plan/repositorio.ts) y su cliente de solo lectura, sobre la base de pruebas con
 // filas sintéticas. Se omite sin TEST_DATABASE_URL.
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
-import { sql } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/bun-sql";
 import { migrate } from "drizzle-orm/bun-sql/migrator";
 import { PLANTILLAS } from "@config/plantillas";
-import { categories, categoryActivities, openingHourDays, openingHours, openingHourSlots, osmPlaces, places, placeSources, prices } from "@db/schema";
+import { categories, categoryActivities, dataSources, openingHourDays, openingHours, openingHourSlots, osmPlaces, places, placeSources, prices } from "@db/schema";
 import { crearDbLectura } from "@db/lectura";
 import { semanaAFilas, type Semana } from "@db/semana";
 import { ESTADOS_USO } from "@db/vocabularios";
@@ -48,9 +48,9 @@ describe.skipIf(!url)("PostgreSQL: lectura del catálogo (base de pruebas)", () 
     await migrate(escritura, { migrationsFolder: "drizzle" });
     await vaciar(escritura);
     await escritura.insert(places).values([
-      lugar("t-cafe"),
+      lugar("t-cafe", { addressText: "CALLE NINGUNO SN, ZONA CENTRO", contacts: { phone: [{ value: "8330000001", source_records: ["denue:t1"] }] } }),
       lugar("t-lejos", { lat: 22.4, lon: -97.94, municipalityCode: "003" }),
-      lugar("t-museo", { category: "cultura", subcategory: "museo" }),
+      lugar("t-museo", { category: "cultura", subcategory: "museo", addressText: "…." }),
       lugar("t-arcade", { category: "entretenimiento", subcategory: "arcade", status: "contextual" }),
       lugar("t-pend", { status: "pendiente" }),
       lugar("t-sin-coords", { lat: null, lon: null }),
@@ -60,7 +60,8 @@ describe.skipIf(!url)("PostgreSQL: lectura del catálogo (base de pruebas)", () 
       { ...registro("overture:t1b", "t-cafe", false), activityEvidence: "de otro registro" }, registro("denue:t2", "t-lejos"),
       registro("sic:t3", "t-museo"), registro("denue:t4", "t-arcade"), registro("denue:t5", "t-pend"), registro("denue:t6", "t-sin-coords"),
     ]);
-    await escritura.insert(osmPlaces).values({ ...lugar("osm-t1", { category: "aire_libre", subcategory: "parque" }), recordId: "osm:node/1", activityEvidence: "OSM leisure=park" });
+    await escritura.insert(osmPlaces).values({ ...lugar("osm-t1", { category: "aire_libre", subcategory: "parque", addressText: "Av. del Parque 1" }), recordId: "osm:node/1", activityEvidence: "OSM leisure=park" });
+    await escritura.update(dataSources).set({ retrievedOn: "2026-12-01" }).where(eq(dataSources.id, "denue"));
     // El horario cuelga del registro que NO es ancla; el precio, del ancla.
     await horario("h-cafe", { placeRecordId: "overture:t1b" });
     await horario("h-parque", { osmRecordId: "osm:node/1" });
@@ -115,9 +116,36 @@ describe.skipIf(!url)("PostgreSQL: lectura del catálogo (base de pruebas)", () 
     await repositorio.cargarCandidatos(filtro);
     await repositorio.cargarPorRef(["denue:t1", "osm:node/1"]);
     await repositorio.cargarPuntos(SUBCATEGORIAS_DE_REFERENCIA);
+    await repositorio.cargarFichas([{ ref: "denue:t1", catalogo: "principal" }, { ref: "osm:node/1", catalogo: "osm" }]);
     // En SQL, las tablas van entre comillas; osm_record_id es una columna de las tablas de enriquecimiento.
     expect(ejecutadas.filter((q) => /"osm_places"/.test(q) && /"places"|"place_sources"/.test(q))).toEqual([]);
     expect(ejecutadas.length).toBeGreaterThan(0);
+  });
+  const principal = (ref: string) => ({ ref, catalogo: "principal" as const });
+  const parque = { ref: "osm:node/1", catalogo: "osm" as const };
+  test("la ficha reúne dirección, contactos y las fuentes distintas del lugar, con la fecha de consulta de cada fuente", async () => {
+    const fichas = await repositorio.cargarFichas([principal("denue:t1"), principal("denue:t2"), parque]);
+    expect(Object.fromEntries(fichas)).toEqual({
+      "denue:t1": {
+        direccion: "CALLE NINGUNO SN, ZONA CENTRO", contactos: { phone: [{ value: "8330000001", source_records: ["denue:t1"] }] },
+        fuentes: [{ id: "denue", consultado: "2026-12-01" }, { id: "overture", consultado: null }],
+      },
+      "denue:t2": { direccion: null, contactos: {}, fuentes: [{ id: "denue", consultado: "2026-12-01" }] },
+      "osm:node/1": { direccion: "Av. del Parque 1", contactos: {}, fuentes: [{ id: "osm", consultado: null }] },
+    });
+  });
+  test("las fichas se piden con una consulta por catálogo, y ninguna sin lugares", async () => {
+    expect(await contar(() => repositorio.cargarFichas([]))).toBe(0);
+    expect(await contar(() => repositorio.cargarFichas([principal("denue:t1")]))).toBe(1);
+    expect(await contar(() => repositorio.cargarFichas([...["denue:t1", "denue:t2", "sic:t3"].map(principal), parque]))).toBe(2);
+  });
+  test("los proveedores salen de data_sources, con su licencia, atribución y fecha de consulta", async () => {
+    const proveedores = await repositorio.cargarProveedores();
+    expect(proveedores.map((p) => p.id).sort()).toEqual(["alltheplaces", "denue", "osm", "overture", "sic"]);
+    expect(proveedores.find((p) => p.id === "denue")).toMatchObject({
+      consultado: "2026-12-01", licencia: "Términos de Libre Uso de la Información del INEGI", enlace: "https://www.inegi.org.mx/inegi/terminos.html",
+    });
+    expect(proveedores.find((p) => p.id === "osm")!.atribucion).toContain("OpenStreetMap contributors");
   });
   test("la lista de puntos de referencia usa subcategorías que existen en el vocabulario", async () => {
     const vocabulario = new Set((await escritura.select().from(categories)).map((c) => c.subcategory));
@@ -142,6 +170,9 @@ describe.skipIf(!url)("PostgreSQL: lectura del catálogo (base de pruebas)", () 
     const puntos = (repo: CatalogoRepositorio) => new CatalogoServicio(repo).puntosReferencia();
     expect((await puntos(repositorio)).map((p) => [p.ref, p.catalogo])).toEqual([["osm:node/1", "osm"], ["sic:t7", "principal"], ["sic:t3", "principal"]]);
     expect(await refs({ subcategorias: ["biblioteca"] })).toEqual([]);
+    expect((await puntos(repositorio)).map((p) => [p.lat, p.lon, p.direccion])).toEqual([
+      [22.25, -97.86, "Av. del Parque 1"], [22.25, -97.86, null], [22.25, -97.86, null],
+    ]);
     expect((await puntos(soloOsm)).map((p) => p.ref)).toEqual(["osm:node/1"]);
   });
   test("el servicio arma una tanda con el repositorio real", async () => {
@@ -153,6 +184,9 @@ describe.skipIf(!url)("PostgreSQL: lectura del catálogo (base de pruebas)", () 
     }, new Date("2026-12-06T15:00:00Z"));
     if (respuesta.tipo !== "tanda") throw new Error(respuesta.tipo);
     expect(respuesta.planes).toHaveLength(3);
+    const devueltos = new Set(respuesta.planes.flatMap((p) => p.actividades.map((a) => a.lugar.ref)));
+    expect([...respuesta.fichas.keys()].sort()).toEqual([...devueltos].sort());
+    expect(respuesta.fichas.get("denue:t1")).toMatchObject({ direccion: "ZONA CENTRO", contactos: [{ tipo: "phone", valor: "8330000001" }] });
     const [primero] = respuesta.planes;
     expect(primero!.actividades.map((a) => [a.ranura, a.lugar.ref])).toEqual([["exposicion", "sic:t3"], ["cafe", "denue:t1"]]);
     // El museo no tiene precio: el plan es válido, pero no se afirma que quepa.

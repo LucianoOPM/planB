@@ -94,6 +94,7 @@ describe("carga de un plan con plazo", () => {
       cargarPorRef: paso("referencias", new Map(lugares.map((l) => [l.ref, l]))),
       cargarIntereses: paso("intereses", new Map([["cafeteria_neveria", ["comer"]]])),
       cargarActividades: paso("actividades", new Map<string, string[]>()),
+      cargarFichas: paso("fichas", new Map()),
     };
     const comprobar = conLimite ? crearPlazo(10_000, control.signal, () => ahora) : () => {};
     const servicio = new PlanServicio(conPlazo(falso, comprobar), undefined, () => {
@@ -107,10 +108,10 @@ describe("carga de un plan con plazo", () => {
     const conLimite = preparar(), sinLimite = preparar({ conLimite: false });
     const respuesta = await conLimite.servicio.generar(peticion, AHORA);
     expect(respuesta).toEqual(await sinLimite.servicio.generar(peticion, AHORA));
-    expect(conLimite.pasos).toEqual(["candidatos", "intereses", "referencias", "motor"]);
+    expect(conLimite.pasos).toEqual(["candidatos", "intereses", "referencias", "motor", "fichas"]);
     const otra = preparar();
     expect((await otra.servicio.alternativas(consulta, AHORA)).tipo).toBe("alternativas");
-    expect(otra.pasos).toEqual(["referencias", "candidatos", "actividades", "intereses", "motor"]);
+    expect(otra.pasos).toEqual(["referencias", "candidatos", "actividades", "intereses", "motor", "fichas"]);
   });
 
   test("vencido antes de empezar: no inicia ninguna carga", async () => {
@@ -141,7 +142,7 @@ describe("carga de un plan con plazo", () => {
     const comprobar = crearPlazo(10_000, new AbortController().signal, () => ahora);
     const lento = async <T>(valor: T) => ((ahora = 10_000), valor);
     const repositorio = conPlazo(
-      { cargarCandidatos: () => lento(lugares), cargarPorRef: () => lento(new Map()), cargarIntereses: () => lento(new Map()), cargarActividades: () => lento(new Map()) },
+      { cargarCandidatos: () => lento(lugares), cargarPorRef: () => lento(new Map()), cargarIntereses: () => lento(new Map()), cargarActividades: () => lento(new Map()), cargarFichas: () => lento(new Map()) },
       comprobar,
     );
     await expect(repositorio.cargarCandidatos({ subcategorias: ["museo"] })).rejects.toMatchObject({ motivo: "plazo_agotado" });
@@ -151,7 +152,7 @@ describe("carga de un plan con plazo", () => {
     let cargas = 0;
     const cargar = async <T>(valor: T) => (cargas++, valor);
     const sinMotor = new PlanServicio(
-      { cargarCandidatos: () => cargar(lugares), cargarPorRef: () => cargar(new Map(lugares.map((l) => [l.ref, l]))), cargarIntereses: () => cargar(new Map()), cargarActividades: () => cargar(new Map()) },
+      { cargarCandidatos: () => cargar(lugares), cargarPorRef: () => cargar(new Map(lugares.map((l) => [l.ref, l]))), cargarIntereses: () => cargar(new Map()), cargarActividades: () => cargar(new Map()), cargarFichas: () => cargar(new Map()) },
       undefined,
       () => { throw new Interrumpida("plazo_agotado"); },
     );

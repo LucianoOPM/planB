@@ -17,7 +17,7 @@ Este documento es la fuente de verdad del **estado**, las **fases de implementac
 | Implementación del enriquecimiento, fase 2: protección de identificadores y asociaciones | **Cerrada y aprobada** (2026-12-05). Catálogo corregido de la fase 1 importado en la base de desarrollo |
 | Implementación del enriquecimiento, fases 3 a 5 y 7: almacenamiento, normalización e importación manual de horarios y precios | **Cerradas técnicamente** (2026-12-05); sin cobertura ampliada, sin eventos, sin referencias económicas validadas y sin tarea programada. Resultados en [VIABILIDAD.md §14](VIABILIDAD.md#14-fases-3-a-5-almacenamiento-normalización-e-importación-del-enriquecimiento-2026-12-05); pendientes en [§0.3](#03-pendientes-del-enriquecimiento) |
 | Planificación funcional, técnica y visual del MVP | **Aprobada y consolidada en la documentación** (2026-12-06): [PROYECTO.md](../PROYECTO.md), [PRODUCTO.md](PRODUCTO.md), [ARQUITECTURA.md](ARQUITECTURA.md) y [DESIGN.md](DESIGN.md). La parte de la prueba técnica de compatibilidad (desechable, ya eliminada) está registrada en [ARQUITECTURA §2.2](ARQUITECTURA.md#22-runtime-dependencias-y-despliegue-c) |
-| Implementación del MVP | **En curso.** [F1](#f1-fundaciones-de-la-aplicación), [F2](#f2-cobertura-geográfica-y-acceso-a-datos) y [F3](#f3-motor-evaluación) implementadas y verificadas (2026-12-06). [F4](#f4-motor-generación) implementada: genera tandas, «Generar más» con memoria y alternativas por parada, con la [calibración](CALIBRACION-F4.md) medida y los topes aprobados. [F5](#f5-integración-cliente-servidor) implementada y comprobada (2026-12-07), pendiente de las comprobaciones manuales y de la aprobación de su cierre. No existe la interfaz del planificador |
+| Implementación del MVP | **En curso.** [F1](#f1-fundaciones-de-la-aplicación), [F2](#f2-cobertura-geográfica-y-acceso-a-datos) y [F3](#f3-motor-evaluación) implementadas y verificadas (2026-12-06). [F4](#f4-motor-generación) implementada: genera tandas, «Generar más» con memoria y alternativas por parada, con la [calibración](CALIBRACION-F4.md) medida y los topes aprobados. [F5](#f5-integración-cliente-servidor) implementada y comprobada (2026-12-07), pendiente de las comprobaciones manuales y de la aprobación de su cierre. [F6](#f6-primera-versión-funcional): diseño visual y F6.1 (contratos) aprobados; F6.2 (fundamentos visuales), F6.3 (ubicación y formulario), F6.4 (resultados y estados generales) y F6.5 (detalle, alternativas y «Acerca de los datos») aprobadas (2026-12-07). **F6 no está cerrada:** faltan F6.6 (mapas) y F6.7 (validación integral). Del planificador no existe todavía el mapa |
 
 Las fases del enriquecimiento ([§0.2](#02-plan-de-implementación-del-enriquecimiento)) están aprobadas como planificación y se ejecutan una a una, con aprobación entre fases; **no se retoman** mientras no exista una necesidad concreta del MVP. La base de datos queda lista para comenzar el desarrollo funcional (los pendientes de [§0.3](#03-pendientes-del-enriquecimiento) no lo bloquean). Criterios: [PROYECTO.md §6.2, §6.3, §6.5 y §7](../PROYECTO.md#62-precios); frecuencias: [PROYECTO.md §7.2](../PROYECTO.md#72-actualización).
 
@@ -51,13 +51,16 @@ Aprobadas por el usuario el 2026-12-05 (registro en [ARQUITECTURA.md §8](ARQUIT
 Ninguno bloquea el desarrollo funcional de Plan B, y **no se retoman salvo necesidad concreta del MVP** (decisión del usuario del 2026-12-06). El estado de cada uno, con su fase del [§0.2](#02-plan-de-implementación-del-enriquecimiento):
 
 - **Eventos** (fases 3 y 4): incorporar una fuente autorizada y su importador (la tabla `events` existe vacía; el importador solo acepta la ausencia declarada). Cartelera independiente: pospuesta.
-- **Referencias económicas** (fase 5): reunir evidencia suficiente para validar las de gastronomía (hoy sin entradas).
+- **Referencias económicas** (fase 5): sin entradas. La [exploración del 2026-12-07](PROPUESTA-ECONOMIA.md) no halló evidencia suficiente y **está cerrada** [C]: no se activa ninguna, no se retoma el scraping ni se amplía la adquisición. Se revisa en [F9](#f9-preparación-del-lanzamiento-público).
 - **Cobertura de horarios y precios** (fase 4): hoy 22 recomendables con horario y 4 con precio ([VIABILIDAD.md §14.5](VIABILIDAD.md#145-cobertura-real-postgresql-bun-run-enriquecercobertura)); ampliarla requiere nuevas fuentes autorizadas o muestras.
 - **Tarea programada** (fase 6): sigue **pendiente**; la actualización es manual (`enriquecer:obtenido`, `enriquecer:normalizar`, `enriquecer:importar`).
 - **Calidad del catálogo**: los hallazgos identificados y no corregidos (p. ej. «mi casa», `osm:node/13821613714`, vivienda particular en el catálogo OSM; duplicados sin fusionar que dejan sucursales ambiguas) siguen pendientes de revisión. **Clasificaciones por verificar**, vistas en planes de F4 (Tampico; evidencia de DENUE 11/2026 y Overture; nada comprobado en el lugar y sin cambios en el catálogo):
   - «BIOMAU SSAN» (`denue:10020480`): recomendable como `cafeteria_neveria`. Solo DENUE (registro de 2024-11), SCIAN 722515 «Cafeterías, fuentes de sodas, neverías, refresquerías y similares», razón social «NANONATURALIA», en Plaza Laguna. El nombre no sugiere una cafetería.
   - «JUEGA MONEY» (`denue:8877624`): `arcade` contextual. Solo DENUE (registro de 2019-11), SCIAN 713120 «Casas de juegos electrónicos». El nombre podría indicar apuestas, excluidas del catálogo; la clase de la fuente no lo dice.
   - «Restaurante de Mariscos La Marinera» (`denue:4102099`): recomendable como `antro`. Las fuentes se contradicen: DENUE (registro de 2010-07) dice SCIAN 722411 «Centros nocturnos, discotecas y similares»; Overture (`overture:965f421a-512c-457a-8d92-4841cfa8b652`, actualizado en 2026-11), `seafood_restaurant`.
+- **Hallazgos del diseño de F6 (2026-12-07)**, consultados en la base de desarrollo; sin fusiones ni cambios:
+  - Posibles duplicados: «Parque Metropolitano» (Tampico) en cuatro registros (`overture:17d35a66-8255-4876-b685-2aadfd6bad50`, `overture:8cc61eb5-346f-418e-a1a2-9ecfbe61fe8c`, `overture:053c6ced-0059-4e63-9469-4ac6c59c471c`, `osm:way/377742398`); «Parroquia del Sagrario Catedral de Tampico» en varios registros del catálogo principal (Emilio Carranza 101 y 105); «Plaza de Armas» como parque (`osm:way/184317239`) y como monumento (`overture:adc9c991-3704-4f99-9f66-970f3e50b79e`).
+  - Direcciones con marcadores inútiles («NINGUNO», «EDIFICIO SIN NOMBRE», «Sin nombre», valores como «.»): se ocultan al responder, sin tocar los datos ([PROPUESTA-CONTRATOS-F6 §3](PROPUESTA-CONTRATOS-F6.md#3-direcciones-con-marcadores-inútiles)).
 - **Pospuestos antes de esta fase** (solo ante una necesidad concreta del MVP): script de revisión de coincidencias, registro de cambios por importador y sincronización incremental.
 
 ### 0.4 Fases anteriores del roadmap (históricas)
@@ -110,7 +113,7 @@ Principios que aplican a todas las fases:
 
 - **Objetivo:** una aplicación Astro mínima, sin funcionalidad de producto, con la estructura, la configuración y el despliegue aprobados, comprobada de verdad (no solo en desarrollo).
 - **Depende de:** nada (la base de datos ya existe).
-- **Alcance:** confirmar las versiones y registrar las exactas; instalar Astro, `@astrojs/node`, React, Zod y Tailwind (Leaflet se instala en la fase del mapa); configuración de Astro (`output: 'server'`, adaptador standalone, `session: false`, límite bajo de cuerpo provisional); scripts `dev`, `build` y `start` bajo Bun; estructura de [ARQUITECTURA §2.1](ARQUITECTURA.md#21-estructura-y-reglas-firmes-c); módulo de entorno exclusivo de servidor que falla con claridad **en ejecución** (no en compilación); `.env.example`; archivo global de estilos con los tokens de [DESIGN §2](DESIGN.md#2-dirección-visual-c); página inicial provisional; `Dockerfile` multietapa y servicio de aplicación en `compose.yaml`.
+- **Alcance:** confirmar las versiones y registrar las exactas; instalar Astro, `@astrojs/node`, React, Zod y Tailwind (Leaflet se instala en la fase del mapa); configuración de Astro (`output: 'server'`, adaptador standalone, `session: false`, límite bajo de cuerpo provisional); scripts `dev`, `build` y `start` bajo Bun; estructura de [ARQUITECTURA §2.1](ARQUITECTURA.md#21-estructura-y-reglas-firmes-c); módulo de entorno exclusivo de servidor que falla con claridad **en ejecución** (no en compilación); `.env.example`; archivo global de estilos con los tokens de la dirección visual de entonces (sustituida el 2026-12-07, [DESIGN.md](DESIGN.md)); página inicial provisional; `Dockerfile` multietapa y servicio de aplicación en `compose.yaml`.
 - **Entregables:** aplicación mínima; `Dockerfile` y `compose.yaml` actualizados; README y AGENTS con los comandos realmente probados (incluida la regla de independencia del dominio).
 - **Pruebas:** `bun run test` y `bun run typecheck` siguen pasando; construcción y arranque del artefacto de producción; arranque **real dentro de una imagen Docker** (Linux) con servicio de aplicación y PostgreSQL separados, sin instalación automática de dependencias en el arranque; con una variable necesaria ausente el proceso falla con un mensaje claro y la compilación no la exige; el paquete cliente no contiene módulos ni valores de servidor; se comprueba que `session: false` no crea almacenamiento de sesiones.
 - **Criterios de aceptación:**
@@ -268,7 +271,7 @@ Principios que aplican a todas las fases:
 
 - **Objetivo:** que una persona abra Plan B en su teléfono, indique ubicación, presupuesto y personas, y obtenga planes con alternativas, detalle y mapa.
 - **Depende de:** F5.
-- **Alcance:** [DESIGN.md](DESIGN.md) completo para la primera versión: cabecera de ubicación, pantalla inicial de permiso, búsqueda manual y puntos de referencia, formulario, resultados con «Generar más», detalle con itinerario y consulta de alternativas, mapa bajo demanda (instalar y comprobar Leaflet 1.9.4 y Tailwind con la combinación real, teselas provisionales), enlaces a mapas externos, avisos y atribuciones, estados de carga, error, vacío y fuera de cobertura, Atrás y Adelante; **se fijan** la redacción de las etiquetas de confianza y el formato del enlace a mapas externos.
+- **Alcance:** [DESIGN.md](DESIGN.md) completo para la primera versión: cabecera de ubicación, pantalla inicial de permiso, búsqueda manual y puntos de referencia, formulario, resultados con «Generar más», detalle con itinerario y consulta de alternativas, mapa bajo demanda (instalar y comprobar Leaflet 1.9.4 y Tailwind con la combinación real, teselas provisionales), enlaces a mapas externos, avisos y atribuciones, tema claro, oscuro y sistema, estados de carga, error, vacío y fuera de cobertura, Atrás y Adelante; **se fijan** la redacción de las etiquetas de confianza y el formato del enlace a mapas externos (fijado en F6.3, [PRODUCTO §2.7](PRODUCTO.md#27-mapa-complementario-c)).
 - **Entregables:** interfaz de la primera versión; medición del peso del paquete cliente.
 - **Pruebas:** pruebas puras de los `.ts` del cliente (formatos es-MX, reducer); **comprobación manual** en un móvil real y en escritorio: AC-13, AC-27, AC-35, AC-36 y AC-37, geolocalización concedida, denegada y con error, red caída, Atrás y Adelante; accesibilidad representativa (teclado, lector de pantalla, zoom a 200 %, reflujo a 320 px, contraste real, objetivos táctiles, movimiento reducido).
 - **Criterios de aceptación:**
@@ -280,10 +283,38 @@ Principios que aplican a todas las fases:
   - [ ] La búsqueda de puntos de referencia no distingue acentos ni mayúsculas, permite filtrar por municipio y conserva la lista en memoria.
   - [ ] Resuelto cómo identificar los puntos de referencia que hoy no se distinguen, sin inventar datos. Limitación temporal de F5, medida sobre 417: 37 comparten nombre, tipo y municipio con otro (ninguno tiene colonia); al menos 6 tienen un nombre que no identifica («Plaza», «Area Verde», «zona de juegos»); 7 empiezan con guion o comillas y encabezan la lista; 5 de OSM repiten uno del catálogo principal a 100 m o menos.
   - [ ] Ningún hallazgo de accesibilidad grave abierto; se informa qué se comprobó y qué no (sin afirmar cumplimiento integral de WCAG 2.2 AA).
-  - [ ] Retirada la página temporal de comprobación de F5 (`src/components/Comprobacion.tsx`, su aviso, su `noindex` y la prueba que la describe en `tests/acciones.test.ts`).
-- **Pendientes heredados de F5:** mensajes de error para el usuario, `scrollRestoration` manual y foco ([ARQUITECTURA §5.2](ARQUITECTURA.md#52-cliente)); decidir si pedir de nuevo alternativas ya cargadas debe volver a consultar el servidor (hoy lo hace); calibración del margen de traslado con radios amplios ([F5](#f5-integración-cliente-servidor)) **[?]**.
+  - [x] Retirada la página temporal de comprobación de F5 (`/comprobacion`), en F6.5.
+- **Pendientes heredados de F5:** calibración del margen de traslado con radios amplios ([F5](#f5-integración-cliente-servidor)) **[?]**. Los mensajes de error, `scrollRestoration` y el foco se resolvieron en F6.4; en F6.5, las alternativas ya cargadas quedan en memoria y abrir de nuevo no vuelve a consultar.
 - **Pendiente detectado en F1:** la página 404 es la de Astro por omisión, en inglés.
-- **No implementar todavía:** bloquear, reemplazar, retirar, regenerar, compartir, PWA, modo oscuro, eventos, agenda, IA, rutas, fotografías.
+- **Aprobado (2026-12-07):** las pantallas de Penpot ([DESIGN §13](DESIGN.md#13-decisiones-consolidadas-de-las-exploraciones-2026-12-07)), la [estructura de contratos](PROPUESTA-CONTRATOS-F6.md), el mapa de desambiguación como excepción a [PRODUCTO §2.7](PRODUCTO.md#27-mapa-complementario-c) y «+18» como pendiente.
+- **Subfases [C]** (una a la vez, con revisión entre ellas; división y ajustes aprobados el 2026-12-07):
+
+  | Subfase | Contenido | Estado |
+  |---|---|---|
+  | F6.1 Contratos y preparación | Campos de salida, fichas de los lugares devueltos, referencia económica usada | **Aprobada** (2026-12-07) |
+  | F6.2 Fundamentos visuales | Tokens, tema, tipografía local, layout, cabecera compartida y componentes mínimos | **Aprobada** (2026-12-07), con los ajustes de colores, iconos y paneles |
+  | F6.3 Ubicación y formulario | Permiso, selector de puntos con «Ver en otro mapa», formulario y su integración con F5 | **Aprobada** (2026-12-07), con sus ajustes |
+  | F6.4 Resultados y estados generales | Resultados, «Dame más ideas», estados, navegación y presentación económica compartida con F6.5 | **Aprobada** (2026-12-07), con sus ajustes |
+  | F6.5 Detalle y alternativas | Detalle, información del lugar, alternativas de consulta, «Acerca de los datos» y retirada de `/comprobacion` | **Aprobada** (2026-12-07) |
+  | F6.6 Mapas y desambiguación | Leaflet 1.9.4; el mini mapa del selector se añade aquí, sobre F6.3 | Sin empezar |
+  | F6.7 Validación integral y cierre | Accesibilidad, móvil real, peso del paquete cliente; página 404 en español | Sin empezar |
+
+- **Pendientes que deja F6.2:** la muestra `/muestra` (`src/muestra/`, solo en desarrollo, con los estados de resultados, detalle y alternativas) se conserva hasta F6.7; en F6.7, teclado virtual, áreas seguras, movimiento reducido y texto ampliado en dispositivos reales.
+- **Pendientes que deja F6.4**, todos para F6.7 (registrados el 2026-12-07; no se pide caducidad ni regeneración automática):
+  - Comunicar la vigencia temporal de las distintas tandas: hoy los resultados de «Hoy, desde ahora» no indican cuándo se calcularon ([PRODUCTO §2.5](PRODUCTO.md#25-resultados-y-detalle-c)) **[?]**.
+  - Que la carga de más ideas se vea desde cualquier posición de desplazamiento.
+  - Comprobaciones de accesibilidad, navegadores y dispositivos reales: Safari, Firefox, lector de pantalla, móvil, y desplazamiento y foco con el gesto «atrás».
+- **Pendientes que deja F6.5:**
+  - F6.6: «Ver mapa» en el detalle; hasta entonces la isla solo tiene «Volver».
+  - F6.7: el detalle y «Acerca de los datos» en Safari, Firefox, lector de pantalla y móvil real; los enlaces `tel:` y de mapas en Android e iOS; el texto ampliado desde el ajuste del navegador (solo se simuló cambiando el tamaño de la raíz).
+  - F9: los puntos «Pendiente de confirmar» de «Acerca de los datos» forman parte de la revisión legal ([LICENCIAS](LICENCIAS.md#pendientes-antes-de-publicar-)).
+  - F6.7, ajustes registrados al aprobar F6.5 (2026-12-07): accesibilidad; la indentación del itinerario y sus desplegables, que en pantallas estrechas o con texto ampliado resta ancho; y la isla contextual, que con texto ampliado ocupa buena parte de la pantalla y tapa contenido al desplazarse.
+  - Sin fase **[?]**: el punto de partida puede coincidir con una actividad (visto con el catálogo real: «Sales de Plaza de Armas» y Plaza de Armas como segunda parada). El generador no se modificó; falta decidir si debe excluirlo.
+- **Pendientes que deja F6.3:**
+  - F6.6: mapa de desambiguación; hasta entonces, dos puntos con el mismo nombre, tipo y dirección solo se distinguen con «Ver en otro mapa».
+  - F6.7: el permiso de ubicación (pedirlo, concederlo y la carga con él ya concedido) y el gesto «atrás» en un teléfono real; Safari, Firefox y lector de pantalla; el enlace a mapas en Android e iOS.
+  - Sin fase: nombres del catálogo con comillas o guiones sobrantes, que se muestran tal cual.
+- **No implementar todavía:** bloquear, reemplazar, retirar, regenerar, compartir, PWA, eventos, agenda, IA, rutas, fotografías.
 
 ### F7. Personalización
 
@@ -316,12 +347,14 @@ Principios que aplican a todas las fases:
 
 - **Objetivo:** cerrar las [condiciones de lanzamiento](#3-condiciones-de-lanzamiento-y-pendientes); no añade funcionalidades.
 - **Depende de:** F6 como mínimo; para el MVP público completo, F7 y F8.
-- **Alcance:** revisión legal de los catálogos, de la privacidad, de los términos y de las atribuciones; proveedor definitivo de teselas y política de referencia; protección mínima contra abuso; rol de PostgreSQL de solo lectura con credenciales separadas; comprobaciones de producción (hosting, TLS, Linux, registros del servidor y del proxy, respaldos con una restauración probada, endpoint de salud si hace falta); pruebas de interfaz en dispositivos y navegadores reales; calibración suficiente de los parámetros esenciales y definición y validación de los límites funcionales y técnicos necesarios (no se exige una calibración perfecta ni una optimización exhaustiva); pruebas con usuarios reales de la zona; decisión sobre la cobertura económica.
+- **Alcance:** revisión legal de los catálogos, de la privacidad, de los términos y de las atribuciones; proveedor definitivo de teselas y política de referencia; protección mínima contra abuso; rol de PostgreSQL de solo lectura con credenciales separadas; comprobaciones de producción (hosting, TLS, Linux, registros del servidor y del proxy, respaldos con una restauración probada, endpoint de salud si hace falta); pruebas de interfaz en dispositivos y navegadores reales; calibración suficiente de los parámetros esenciales y definición y validación de los límites funcionales y técnicos necesarios (no se exige una calibración perfecta ni una optimización exhaustiva); pruebas con usuarios reales de la zona; revisión económica previa al lanzamiento y decisión sobre la cobertura económica.
+- **Revisión económica previa al lanzamiento [C]** (2026-12-07): evaluar cómo afecta la cobertura económica real a la propuesta de valor y a la comunicación del presupuesto. No reabre el scraping ni fija objetivos de cobertura. Punto de partida: [PROPUESTA-ECONOMIA](PROPUESTA-ECONOMIA.md).
 - **Entregables:** informe de cada condición con su evidencia; ajustes de configuración derivados.
 - **Pruebas:** las de cada condición de [§3](#3-condiciones-de-lanzamiento-y-pendientes), incluida la revisión de AC-34 sobre registros reales.
-- **Pendientes heredados de F5:** volumen de registros bajo saturación (una línea por solicitud rechazada); el servidor no comprime las respuestas (`puntosReferencia`, 50 KB); revisar cupos y plazos con el hardware y el uso reales.
+- **Pendientes heredados de F5:** volumen de registros bajo saturación (una línea por solicitud rechazada); el servidor no comprime las respuestas (`puntosReferencia`, 82 KB desde F6.1; 50 KB en F5); revisar cupos y plazos con el hardware y el uso reales.
 - **Criterios de aceptación:**
   - [ ] Cada condición obligatoria de [§3.1](#31-condiciones-de-lanzamiento-público-y-pendientes-conservados) está cumplida con evidencia; la cobertura económica requiere una **decisión expresa** del usuario (lanzar con la cobertura real, con la limitación comunicada, o ampliarla), y de ella depende la necesidad de referencias económicas respaldadas.
+  - [ ] Hecha la revisión económica previa al lanzamiento, con su efecto sobre la propuesta de valor y la comunicación del presupuesto.
   - [ ] Aviso de privacidad, términos y atribuciones visibles y revisados legalmente.
   - [ ] Costo mensual de hosting dentro del presupuesto aprobado por el usuario.
 - **Pendientes detectados en F1:** la aplicación no define cabeceras de seguridad, política de reinicio ni healthcheck; `/_image` queda activo sin usarse; en Compose se conecta con el usuario administrador de PostgreSQL (lo resuelve el rol de solo lectura); el adaptador no atiende `SIGTERM` (fuera de Compose hace falta `docker run --init`); y detrás de un proxy hay que revisar `security.allowedDomains`.
@@ -362,8 +395,8 @@ Clasificación de lo que no es una decisión cerrada. Las **decisiones aprobadas
 | Pendiente | Situación | Bloquea | Fase |
 |---|---|---|---|
 | Revisión legal de la utilización de los catálogos (principal y OSM/ODbL), del aviso de privacidad, los términos y las atribuciones | Sin realizar; mientras tanto los catálogos permanecen separados y no se cruzan | Lanzamiento | F9 (usuario) |
-| Cobertura económica insuficiente (7 precios en 4 museos, 0 referencias gastronómicas) | Casi todo costo es *Desconocido* y se presenta como tal | Lanzamiento: requiere una **decisión expresa** del usuario antes de abrir al público | F9; el enriquecimiento no se retoma sin una necesidad concreta |
-| Evaluación de referencias económicas respaldadas (gastronomía) | Estructura sin entradas; requiere evidencia | Depende de la decisión sobre la cobertura económica: solo se reúne evidencia si esa decisión lo exige | F9 (decisión); posterior, solo con necesidad concreta |
+| Cobertura económica insuficiente (7 precios en 4 museos, 0 referencias gastronómicas) | Casi todo costo es *Desconocido* y se presenta como tal | Lanzamiento: requiere la revisión económica de F9 y una **decisión expresa** del usuario antes de abrir al público | F9; el enriquecimiento no se retoma sin una necesidad concreta |
+| Evaluación de referencias económicas respaldadas (gastronomía) | Estructura sin entradas; la [exploración del 2026-12-07](PROPUESTA-ECONOMIA.md#6-resultados-por-subcategoría) no halló evidencia suficiente | Depende de la decisión sobre la cobertura económica: solo se reúne evidencia si esa decisión lo exige | F9 (decisión); posterior, solo con necesidad concreta |
 | Proveedor definitivo de teselas (condiciones, uso comercial, atribución, límites, privacidad y referencia) | Teselas de OSM estándar solo provisionales para pruebas moderadas; política de referencia sin aprobar | Lanzamiento | F6 (provisional) y F9 |
 | Estabilidad de `record_id` entre ediciones de los proveedores (Overture y DENUE sin medir) | Sin garantía; afecta a enlaces y memoria antiguos. Se exige evaluar el riesgo y que el usuario lo acepte de forma explícita, no garantizar identificadores permanentes ni nueva persistencia | **Publicar compartir** (F8) | F8 (evaluar y documentar), aceptación del usuario antes de publicar |
 | Parámetros de calibración ([PRODUCTO §5](PRODUCTO.md#5-parámetros-provisionales-y-pendientes)) | Topes de generación medidos y aprobados en F4; el resto, hipótesis. Se exige una calibración suficiente de los parámetros esenciales, no perfecta ni una optimización exhaustiva | Lanzamiento | Se calibran en F4; confirmación en F9 |
@@ -393,7 +426,7 @@ No bloquean el inicio; se proponen en la fase indicada y requieren aprobación d
 | ~~Cuándo incluir una opcional~~ Resuelta en F4: interés nuevo, o cercanía y sorteo ([PRODUCTO §3.7](PRODUCTO.md#37-combinación-diversidad-memoria-y-alternativas), [CALIBRACION-F4 §4](CALIBRACION-F4.md#4-opcionales-c)) | F4 |
 | Si una tanda puede mostrar planes de ambos catálogos, sin mezclarlos dentro de un plan ([PRODUCTO §3.4](PRODUCTO.md#34-selección-y-orden-de-candidatos)); la revisión legal sigue pendiente. **Provisional:** puede. Ejemplo real (Tampico, 12:00; ocurre con 14 de 20 semillas): «Ancla → Plaza Hijas de Tampico» (OSM), compras en Plaza San Pedro (principal) y Cinépolis Altama (principal) | F4 |
 | Redondeo de coordenadas (**no aprobado**) y umbral de «pocas actividades cerca» | F5 y F9 |
-| Formato del enlace a mapas externos (Android, iOS y escritorio) y redacción de las etiquetas de confianza | F6 |
+| Redacción de las etiquetas de confianza | F6 |
 | Tratamiento visual de experiencias que pierden vigencia y de la restauración | F6 y F7 |
 | Zona metropolitana completa (más allá de los tres municipios) | Posterior |
 
@@ -414,7 +447,7 @@ Resueltas en la planificación del 2026-12-06 y retiradas de la lista anterior: 
 
 ### 3.4 Funcionalidades pospuestas o fuera del alcance inicial [X]
 
-Eventos y cartelera independiente; IA; proveedores externos de rutas; autenticación y cuentas; PWA (opcional); agenda; modo oscuro; tabla `shared_plans` y cualquier persistencia de planes; ampliación de cobertura y correcciones de calidad ([§0.3](#03-pendientes-del-enriquecimiento)); script de revisión de coincidencias, registro de cambios por importador y sincronización incremental. No se retoman solo para completar el roadmap.
+Eventos y cartelera independiente; IA; proveedores externos de rutas; autenticación y cuentas; PWA (opcional); agenda; tabla `shared_plans` y cualquier persistencia de planes; ampliación de cobertura y correcciones de calidad ([§0.3](#03-pendientes-del-enriquecimiento)); script de revisión de coincidencias, registro de cambios por importador y sincronización incremental. No se retoman solo para completar el roadmap.
 
 ## 4. Inconsistencias detectadas en PROYECTO.md
 

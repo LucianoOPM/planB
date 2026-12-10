@@ -1,0 +1,27 @@
+---
+import { Font } from "astro:assets";
+import temaInicial from "@lib/tema-inicial.js?raw";
+import "@styles/global.css";
+
+interface Props {
+  titulo: string;
+  noindex?: boolean;
+}
+const { titulo, noindex = false } = Astro.props;
+---
+<!doctype html>
+<html lang="es-MX">
+  <head>
+    <meta charset="utf-8" />
+    <!-- viewport-fit=cover habilita env(safe-area-inset-*). -->
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <script is:inline set:html={temaInicial} />
+    {noindex && <meta name="robots" content="noindex" />}
+    <title>{titulo}</title>
+    <Font cssVariable="--font-plus-jakarta" preload />
+  </head>
+  <body class="flex min-h-dvh flex-col bg-fondo text-base text-texto">
+    <slot />
+  </body>
+</html>

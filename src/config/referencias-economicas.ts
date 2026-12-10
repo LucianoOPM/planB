@@ -27,13 +27,19 @@ export const REFERENCIAS_ECONOMICAS: { version: string; revisadaEl: string; entr
   entradas: [],
 };
 
+const esFecha = (d: string) => /^\d{4}-\d{2}-\d{2}$/.test(d) && !Number.isNaN(Date.parse(d)) && new Date(d).toISOString().startsWith(d);
+
 /** Rechaza entradas mal formadas o repetidas; se llama al cargar la configuración y en las pruebas. */
-export function validarReferencias(entradas: ReferenciaEconomica[]): ReferenciaEconomica[] {
+export function validarReferencias(entradas: ReferenciaEconomica[], revisadaEl = REFERENCIAS_ECONOMICAS.revisadaEl): ReferenciaEconomica[] {
+  if (!esFecha(revisadaEl)) throw new Error(`fecha de revisión inválida: «${revisadaEl}» (AAAA-MM-DD)`);
   const vistas = new Set<string>();
   for (const e of entradas) {
     const id = `${e.categoria}/${e.subcategoria}/${e.canal}`;
     if (vistas.has(id)) throw new Error(`${id}: referencia repetida`);
     vistas.add(id);
+    if (!e.categoria.trim() || !e.subcategoria.trim() || !["presencial", "delivery"].includes(e.canal)
+      || e.moneda !== "MXN" || e.unidad !== "persona" || !["validada", "provisional"].includes(e.estado))
+      throw new Error(`${id}: estructura inválida`);
     if (![e.minCents, e.maxCents, e.muestras].every(Number.isInteger) || e.minCents <= 0 || e.minCents > e.maxCents)
       throw new Error(`${id}: rango inválido (centavos enteros, 0 < mínimo ≤ máximo)`);
     if (e.muestras <= 0 || !e.evidencia.trim() || !e.concepto.trim()) throw new Error(`${id}: sin muestras, evidencia o concepto de consumo`);

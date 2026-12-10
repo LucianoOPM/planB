@@ -5,14 +5,9 @@ import { CARGA } from "@config/carga";
 import { peticionAlternativas, respuestaAlternativas } from "@contratos/alternativas";
 import { peticionGenerar, respuestaGenerar } from "@contratos/generar";
 import { peticionPuntosReferencia, respuestaPuntosReferencia } from "@contratos/puntos-referencia";
-import { crearDbLectura } from "@db/lectura";
 import { conPlazo, crearCupo, crearPlazo, Interrumpida } from "@plan/carga";
-import { CatalogoRepositorio } from "@plan/repositorio";
+import { catalogo } from "@plan/instancia";
 import { CatalogoServicio, PlanServicio } from "@plan/servicio";
-
-// Se crea con la primera solicitud válida (compilar no exige la conexión); todas las Actions comparten sus conexiones.
-let repositorio: CatalogoRepositorio | undefined;
-const catalogo = () => (repositorio ??= new CatalogoRepositorio(crearDbLectura()));
 
 const cupos = { generar: crearCupo(CARGA.simultaneas.generar), alternativas: crearCupo(CARGA.simultaneas.alternativas) };
 

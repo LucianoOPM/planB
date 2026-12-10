@@ -29,6 +29,8 @@ export type Estado = {
     condiciones: Condiciones;
     memoria: Tanda["memoria"];
     experiencias: Plan[];
+    /** Índice donde empieza cada tanda añadida con «Generar más»; solo para separarlas a la vista. */
+    cortes: number[];
     motivo: Tanda["motivo"];
     pocaVariedad: boolean;
   };
@@ -60,6 +62,9 @@ export const claveAlternativas = (indice: number, ranura: string) => `${indice}:
 export const admiteGenerarMas = ({ activa, tanda }: Estado) =>
   activa !== null && tanda.estado !== "cargando" && activa.motivo !== "limite_de_memoria";
 
+/** Fallos que se arreglan repitiendo la misma solicitud; los demás piden cambiar algo. */
+export const admiteReintento = ({ tanda }: Estado) => tanda.estado === "saturada" || tanda.estado === "fallida";
+
 const esperada = (peticion: Estado["tanda"] | Consulta | undefined, id: number) => peticion?.estado === "cargando" && peticion.id === id;
 
 export function reducir(estado: Estado, accion: Accion): Estado {
@@ -80,10 +85,17 @@ export function reducir(estado: Estado, accion: Accion): Estado {
       if (pendiente) {
         return {
           epoca: estado.epoca + 1, pendiente: null, tanda, alternativas: {},
-          activa: { condiciones: pendiente, memoria, experiencias: planes, motivo, pocaVariedad },
+          activa: { condiciones: pendiente, memoria, experiencias: planes, cortes: [], motivo, pocaVariedad },
         };
       }
-      return { ...estado, tanda, activa: { ...activa!, experiencias: [...activa!.experiencias, ...planes], memoria, motivo, pocaVariedad } };
+      const { experiencias, cortes } = activa!;
+      return {
+        ...estado, tanda,
+        activa: {
+          ...activa!, experiencias: [...experiencias, ...planes], cortes: planes.length ? [...cortes, experiencias.length] : cortes,
+          memoria, motivo, pocaVariedad,
+        },
+      };
     }
     case "consultar":
       return { ...estado, alternativas: { ...estado.alternativas, [accion.clave]: { estado: "cargando", id: accion.id } } };

@@ -4,7 +4,9 @@ import { z } from "zod";
 import { INTERESES, LIMITES } from "@config/entrada";
 import { PARAMETROS } from "@config/parametros";
 import { PLANTILLAS } from "@config/plantillas";
+import { REFERENCIAS_ECONOMICAS } from "@config/referencias-economicas";
 import { horaLocal } from "@plan/dominio/experiencia";
+import type { Ficha } from "@plan/dominio/ficha";
 import type { PlanGenerado } from "@plan/dominio/generar";
 import type { Generacion } from "@plan/servicio";
 
@@ -85,15 +87,24 @@ export function revisarMenores({ menores, personas }: { menores: number | null; 
 
 export const peticionGenerar = z.strictObject({ ...condiciones, memoria: memoria.optional() }).superRefine(revisarMenores);
 
+const SIN_FICHA: Ficha = { direccion: null, contactos: [], fuentes: [] };
+
 /** El plan que ve el cliente: sin estado de uso, evidencia de clasificación ni diagnósticos de la búsqueda. */
-export function planPublico({ plantilla, inicio, actividades, evaluacion }: PlanGenerado) {
+export function planPublico({ plantilla, inicio, actividades, evaluacion }: PlanGenerado, fichas: Map<string, Ficha>) {
   return {
     plantilla,
     inicio,
     actividades: actividades.map(({ lugar }, i) => {
       const { ref, nombre, categoria, subcategoria, municipio, lat, lon, horarios } = lugar;
       const { ranura, distanciaM, tiempo, costo } = evaluacion.actividades[i]!;
-      return { ranura, lugar: { ref, nombre, categoria, subcategoria, municipio, lat, lon, horarios }, distanciaM, tiempo, costo };
+      const referencia = costo.referencia && { ...costo.referencia, revisadaEl: REFERENCIAS_ECONOMICAS.revisadaEl };
+      return {
+        ranura,
+        lugar: { ref, nombre, categoria, subcategoria, municipio, lat, lon, horarios, ...(fichas.get(ref) ?? SIN_FICHA) },
+        distanciaM,
+        tiempo,
+        costo: { ...costo, referencia },
+      };
     }),
     total: evaluacion.total,
     hallazgos: evaluacion.hallazgos,
@@ -102,8 +113,8 @@ export function planPublico({ plantilla, inicio, actividades, evaluacion }: Plan
 
 export function respuestaGenerar(generacion: Generacion) {
   if (generacion.tipo !== "tanda") return generacion;
-  const { tipo, planes, motivo, pocaVariedad, memoria } = generacion;
-  return { tipo, planes: planes.map(planPublico), motivo, pocaVariedad, memoria };
+  const { tipo, planes, fichas, motivo, pocaVariedad, memoria } = generacion;
+  return { tipo, planes: planes.map((p) => planPublico(p, fichas)), motivo, pocaVariedad, memoria };
 }
 
 export type RespuestaGenerar = ReturnType<typeof respuestaGenerar>;

@@ -6,20 +6,27 @@ import { buscarAlternativas, type Alternativas } from "./dominio/alternativas";
 import { cobertura, municipioCubierto } from "./dominio/cobertura";
 import { evaluar } from "./dominio/evaluar";
 import { crearContexto, horaLocal, type Contexto, type Origen, type Solicitud } from "./dominio/experiencia";
+import { direccionPublica, fichaPublica, type Ficha } from "./dominio/ficha";
 import { generarTanda, type Tanda } from "./dominio/generar";
 import type { Lugar } from "./dominio/lugar";
 import { esPuntoDeReferencia, SUBCATEGORIAS_DE_REFERENCIA, unificarPuntos, type PuntoReferencia } from "./dominio/referencias";
 import type { CatalogoRepositorio } from "./repositorio";
 
 export class CatalogoServicio {
-  constructor(private readonly repositorio: Pick<CatalogoRepositorio, "cargarPuntos">) {}
+  constructor(private readonly repositorio: Pick<CatalogoRepositorio, "cargarProveedores" | "cargarPuntos">) {}
+
+  /** La atribución de `data_sources`, sin la mención a una tabla interna que trae la de Overture. */
+  async proveedores() {
+    return (await this.repositorio.cargarProveedores()).map((p) => ({ ...p, atribucion: p.atribucion.replace(" (place_source_datasets)", "") }));
+  }
 
   /** Lista acotada de puntos de referencia para elegir como origen, ordenada por nombre, municipio y referencia. */
   async puntosReferencia(): Promise<PuntoReferencia[]> {
     // La cobertura va antes de unir repetidos: uno de fuera no puede llevarse consigo al que está dentro.
     const cubiertos = (await this.repositorio.cargarPuntos(SUBCATEGORIAS_DE_REFERENCIA)).filter((p) => cobertura(p));
-    return unificarPuntos(cubiertos).sort((a, b) =>
-      a.nombre.localeCompare(b.nombre, "es-MX") || a.municipio.localeCompare(b.municipio) || (a.ref < b.ref ? -1 : 1));
+    return unificarPuntos(cubiertos)
+      .map((p) => ({ ...p, direccion: direccionPublica(p.direccion) }))
+      .sort((a, b) => a.nombre.localeCompare(b.nombre, "es-MX") || a.municipio.localeCompare(b.municipio) || (a.ref < b.ref ? -1 : 1));
   }
 }
 
@@ -63,10 +70,13 @@ export type ConsultaAlternativas =
   | { tipo: "plan_no_disponible" }
   /** El plan ya terminó: pasó su final estimado o el tope desde su inicio. */
   | { tipo: "hora_expirada" }
-  | ({ tipo: "alternativas" } & Alternativas);
+  | ({ tipo: "alternativas"; fichas: Fichas } & Alternativas);
+
+/** Dirección, contactos y fuentes de los lugares devueltos, por su referencia. */
+type Fichas = Map<string, Ficha>;
 
 /** `hora_expirada`: la hora indicada ya pasó, o la fecha sin hora ya llegó. No se sustituye: la elige el usuario. */
-export type Generacion = SinOrigen | { tipo: "hora_expirada" } | ({ tipo: "tanda"; semilla: string; memoria: Memoria } & Tanda);
+export type Generacion = SinOrigen | { tipo: "hora_expirada" } | ({ tipo: "tanda"; semilla: string; memoria: Memoria; fichas: Fichas } & Tanda);
 
 /** Minutos entre dos momentos locales: America/Monterrey no tiene cambio de horario. */
 const minutosEntre = (desde: Contexto["inicio"], hasta: Contexto["inicio"]) =>
@@ -86,7 +96,7 @@ const cubierto = (origen: Origen) =>
 
 export class PlanServicio {
   constructor(
-    private readonly repositorio: Pick<CatalogoRepositorio, "cargarActividades" | "cargarCandidatos" | "cargarIntereses" | "cargarPorRef">,
+    private readonly repositorio: Pick<CatalogoRepositorio, "cargarActividades" | "cargarCandidatos" | "cargarFichas" | "cargarIntereses" | "cargarPorRef">,
     private readonly referencias = referenciasUsables("produccion"),
     /** Se llama justo antes del motor; si lanza, no se ejecuta (plazo de carga). */
     private readonly antesDelMotor: () => void = () => {},
@@ -118,7 +128,7 @@ export class PlanServicio {
     if (cupo <= 0) {
       return {
         tipo: "tanda", semilla, memoria, planes: [], motivo: "limite_de_memoria", evaluaciones: 0, descartes: {},
-        plantillasSinCandidatos: [], pocaVariedad: false,
+        plantillasSinCandidatos: [], pocaVariedad: false, fichas: new Map(),
       };
     }
 
@@ -151,6 +161,7 @@ export class PlanServicio {
       tipo: "tanda",
       semilla,
       ...tanda,
+      fichas: await this.fichasDe(tanda.planes),
       motivo: recortada ? "limite_de_memoria" : tanda.motivo,
       memoria: {
         semilla,
@@ -193,10 +204,15 @@ export class PlanServicio {
     const actividadesDe = await this.repositorio.cargarActividades();
     const pedidos = await this.interesesPedidos(intereses);
     this.antesDelMotor();
-    return {
-      tipo: "alternativas",
-      ...buscarAlternativas({ plantilla, ranura, lugares, contexto, semilla, actividades, actividadesDe, intereses: pedidos }),
-    };
+    const encontradas = buscarAlternativas({ plantilla, ranura, lugares, contexto, semilla, actividades, actividadesDe, intereses: pedidos });
+    return { tipo: "alternativas", ...encontradas, fichas: await this.fichasDe(encontradas.alternativas) };
+  }
+
+  /** Solo de los lugares que se van a devolver, ya listas para mostrarse. */
+  private async fichasDe(planes: { actividades: { lugar: Lugar }[] }[]): Promise<Fichas> {
+    const devueltos = new Map(planes.flatMap((p) => p.actividades.map((a) => [a.lugar.ref, a.lugar] as const)));
+    const crudas = await this.repositorio.cargarFichas([...devueltos.values()]);
+    return new Map([...crudas].map(([ref, cruda]) => [ref, fichaPublica(cruda)]));
   }
 
   private async resolverOrigen(origen: PeticionPlanes["origen"]): Promise<Solicitud["origen"] | null> {

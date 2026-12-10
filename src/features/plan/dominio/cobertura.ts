@@ -12,6 +12,9 @@ const ZONA: Geometria = {
   costa: copia.costa,
 };
 
+/** Los municipios que se pueden elegir, en el orden en que se ofrecen. */
+export const MUNICIPIOS = ZONA.zona.map(({ cve, nombre }) => ({ codigo: cve, nombre })).sort((a, b) => b.codigo.localeCompare(a.codigo));
+
 /** Para el origen «solo municipio», que no tiene coordenadas que comprobar. */
 export const municipioCubierto = (codigo: string) => ZONA.zona.some((m) => m.cve === codigo);
 

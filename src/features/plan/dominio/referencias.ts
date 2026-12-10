@@ -22,7 +22,9 @@ export const esPuntoDeReferencia = (l: Pick<Lugar, "estado" | "subcategoria" | "
 /** Por debajo de esta distancia, dos filas con el mismo nombre y tipo son el mismo punto (medido: ≤ 60 m o ≥ 149 m). */
 const METROS_MISMO_PUNTO = 100;
 
-export type PuntoReferencia = { ref: string; catalogo: Catalogo; nombre: string; subcategoria: string; municipio: string; lat: number; lon: number };
+export type PuntoReferencia = {
+  ref: string; catalogo: Catalogo; nombre: string; subcategoria: string; municipio: string; lat: number; lon: number; direccion: string | null;
+};
 
 const normalizar = (nombre: string) => nombre.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().replace(/\s+/g, " ").trim();
 

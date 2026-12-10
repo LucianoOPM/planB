@@ -119,6 +119,21 @@ describe("prioridad: publicado, estimado, referencia, «Sin costo previsto», de
     expect(enParque([], {}, { referencias: [referencia] })).toEqual(["estimado", 2000, 6000]);
     expect(enParque([estimado], {}, { referencias: [referencia] })).toEqual(["estimado", 10000, 10000]);
   });
+  test("el costo expone la referencia solo cuando aportó al monto", () => {
+    const usada = (precios: PrecioObservado[], o = {}, c: Partial<Contexto> = {}) =>
+      costoDe(lugar("parque", { ...parque, precios, ...o }), contexto({ referencias: [referencia], ...c })).referencia;
+    const publica = { concepto: "sintético", canal: "presencial", unidad: "persona", minCentavos: 1000, maxCentavos: 3000 } as const;
+
+    expect(usada([])).toEqual(publica);
+    // Solo cubre a los adultos (el menor tiene tarifa propia), aunque el total quede sin tope.
+    expect(usada([cobro(2000, { condicion: "de 3 a 12 años" })], {}, { menores: 1 })).toEqual(publica);
+    expect(usada([cobro(8000)])).toBeNull();
+    expect(usada([estimado])).toBeNull();
+    expect(usada([cobro(5000, { unidad: "hora" })])).toBeNull();
+    expect(usada([], { subcategoria: "plaza" })).toBeNull();
+    expect(costo([]).referencia).toBeNull();
+    expect(costoDe(lugar("parque", parque), contexto()).referencia).toBeNull(); // «Sin costo previsto»
+  });
   test("«Sin costo previsto»: etiqueta de la lista, sin ningún precio observado", () => {
     expect(enParque([])).toEqual(["sin_costo_previsto", 0, 0]);
   });

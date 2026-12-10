@@ -7,7 +7,7 @@ import { eq, ne } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/bun-sql";
 import { migrate } from "drizzle-orm/bun-sql/migrator";
 import { INTERESES } from "@config/entrada";
-import { interests, osmPlaces, places, placeSources } from "@db/schema";
+import { dataSources, interests, osmPlaces, places, placeSources } from "@db/schema";
 import type { RespuestaAlternativas } from "@contratos/alternativas";
 import type { RespuestaGenerar } from "@contratos/generar";
 import type { RespuestaPuntosReferencia } from "@contratos/puntos-referencia";
@@ -60,6 +60,7 @@ async function tanda(servidor: Servidor, entrada: unknown) {
   return r.datos;
 }
 
+const CAMPOS_LUGAR = ["categoria", "contactos", "direccion", "fuentes", "horarios", "lat", "lon", "municipio", "nombre", "ref", "subcategoria"];
 const diaEnMonterrey = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Monterrey" });
 const HOY = diaEnMonterrey.format(new Date());
 const AYER = diaEnMonterrey.format(new Date(Date.now() - 864e5));
@@ -88,7 +89,8 @@ describe.skipIf(!url)("Actions sobre el servidor compilado", () => {
     await migrate(escritura, { migrationsFolder: "drizzle" });
     await vaciar(escritura);
     const catalogo = [
-      lugar("a-museo1", "cultura", "museo"), lugar("a-museo2", "cultura", "museo"),
+      lugar("a-museo1", "cultura", "museo", { addressText: "CALLE NINGUNO SN, ZONA CENTRO", contacts: { phone: [{ value: "8330000001", source_records: ["denue:a0"] }] } }),
+      lugar("a-museo2", "cultura", "museo"),
       lugar("a-cafe1", "cafe_postres", "cafeteria_neveria"), lugar("a-cafe2", "cafe_postres", "cafeteria_neveria"),
       lugar("a-comida1", "comida", "restaurante"), lugar("a-comida2", "comida", "restaurante"),
       lugar("a-bar1", "vida_nocturna", "bar"), lugar("a-parque1", "aire_libre", "parque"),
@@ -99,6 +101,7 @@ describe.skipIf(!url)("Actions sobre el servidor compilado", () => {
       ...catalogo.map((l, i) => registro(`denue:a${i}`, l.id)),
       registro("overture:a7b", "a-parque1", false),
     ]);
+    await escritura.update(dataSources).set({ retrievedOn: "2026-12-01" }).where(eq(dataSources.id, "denue"));
     await escritura.insert(osmPlaces).values({
       ...lugar("a-osm", "aire_libre", "parque"), recordId: "osm:node/901", activityEvidence: "OSM leisure=park",
     });
@@ -143,8 +146,16 @@ describe.skipIf(!url)("Actions sobre el servidor compilado", () => {
     expect(Object.keys(plan!).sort()).toEqual(["actividades", "hallazgos", "inicio", "plantilla", "total"]);
     const [actividad] = plan!.actividades;
     expect(Object.keys(actividad!).sort()).toEqual(["costo", "distanciaM", "lugar", "ranura", "tiempo"]);
-    expect(Object.keys(actividad!.lugar).sort())
-      .toEqual(["categoria", "horarios", "lat", "lon", "municipio", "nombre", "ref", "subcategoria"]);
+    expect(Object.keys(actividad!.lugar).sort()).toEqual(CAMPOS_LUGAR);
+    // Tal como llega tras serializarse: la ficha sale del catálogo y no hay referencias económicas activas.
+    for (const { lugar: l, costo } of r.planes.flatMap((p) => p.actividades)) {
+      // El parque denue:a7 reúne además un registro de Overture, sin fecha de consulta.
+      const denue = { id: "denue", consultado: "2026-12-01" };
+      expect(l.fuentes).toEqual(l.ref.startsWith("osm:") ? [{ id: "osm", consultado: null }]
+        : l.ref === PARQUE ? [denue, { id: "overture", consultado: null }] : [denue]);
+      expect([l.direccion, l.contactos]).toEqual(l.ref === "denue:a0" ? ["ZONA CENTRO", [{ tipo: "phone", valor: "8330000001" }]] : [null, []]);
+      expect(costo.referencia).toBeNull();
+    }
   });
 
   test("«hoy, desde ahora» empieza hoy según el reloj del servidor", async () => {
@@ -248,13 +259,56 @@ describe.skipIf(!url)("Actions sobre el servidor compilado", () => {
   });
 
   // La isla se renderiza en el servidor: si un hook tocara `window` al renderizar, la página no saldría.
-  test("`/` es la página temporal de comprobación, con aviso y noindex, renderizada en el servidor", async () => {
+  test("`/` es el planificador, renderizado en el servidor; las superficies técnicas no existen en producción", async () => {
     const r = await fetch(sinBase.base);
     const html = await r.text();
     expect(r.status).toBe(200);
-    expect(html).toContain('<meta name="robots" content="noindex"');
-    expect(html).toContain("Página temporal de comprobación técnica");
-    expect(html).toContain("Condiciones de la búsqueda (JSON)");
+    expect(html).toContain("<title>Plan B</title>");
+    // Sin saber aún la ubicación: la cabecera la ofrece y no hay formulario.
+    expect(html).toContain("Sin ubicación");
+    expect(html).toContain("¿Desde dónde?");
+    expect(html).not.toContain("Condiciones de la búsqueda (JSON)");
+    for (const ruta of ["comprobacion", "muestra"]) expect((await fetch(`${sinBase.base}/${ruta}`)).status).toBe(404);
+  });
+
+  test("«Acerca de los datos» se renderiza en el servidor desde data_sources", async () => {
+    const r = await fetch(`${conBase.base}/acerca-de-los-datos`);
+    const html = await r.text();
+    expect(r.status).toBe(200);
+    expect(html).toContain("Fuente: INEGI, Directorio Estadístico Nacional");
+    expect(html).toContain('href="https://www.openstreetmap.org/copyright"');
+    expect(html).toContain('href="https://opendatacommons.org/licenses/odbl/1-0/"');
+    expect(html).toContain("Pendiente de confirmar");
+  });
+
+  test("sin base, «Acerca de los datos» lo dice sin detalles del servidor", async () => {
+    const r = await fetch(`${sinBase.base}/acerca-de-los-datos`);
+    const html = await r.text();
+    expect(r.status).toBe(503);
+    expect(html).toContain("No pudimos cargar las fuentes");
+    expect(html).not.toMatch(/127\.0\.0\.1|sin_base_test|select |node_modules/);
+  });
+
+  test("la página aplica el tema antes de los estilos y precarga la fuente local; la muestra de componentes no existe", async () => {
+    const html = await (await fetch(sinBase.base)).text();
+    const guion = html.indexOf('localStorage.getItem("tema")');
+    expect(guion).toBeGreaterThan(-1);
+    expect(guion).toBeLessThan(html.search(/<style|<link rel="stylesheet"/));
+    expect(html).toContain('aria-label="Apariencia"');
+    const precarga = /<link rel="preload" href="(\/_astro\/fonts\/[^"]+\.woff2)"/.exec(html)?.[1];
+    const fuente = await fetch(sinBase.base + precarga);
+    expect([fuente.status, (await fuente.arrayBuffer()).byteLength]).toEqual([200, 60612]);
+    expect(html).not.toContain("fonts.googleapis.com");
+    expect((await fetch(`${sinBase.base}/muestra`)).status).toBe(404);
+  });
+
+  test("los estilos compilados cambian de tema sin light-dark(), con el sistema y con la elección manual", async () => {
+    const html = await (await fetch(sinBase.base)).text();
+    const css = await (await fetch(sinBase.base + /<link rel="stylesheet" href="([^"]+\.css)"/.exec(html)?.[1])).text();
+    expect(css).not.toContain("light-dark(");
+    // El fondo oscuro de DESIGN §13, bajo la elección manual y bajo el sistema sin elección.
+    expect(css).toMatch(/data-tema=oscuro\]\)\{[^}]*--color-fondo:oklch\(21\.38%/);
+    expect(css).toMatch(/@media \(prefers-color-scheme:dark\)\{[^{]*:not\(\[data-tema\]\)\)\{[^}]*--color-fondo:oklch\(21\.38%/);
   });
 
   const PLAN = { plantilla: "visita_cultural", actividades: [{ ranura: "exposicion", ref: "denue:a0" }, { ranura: "cafe", ref: "denue:a2" }] };
@@ -269,8 +323,8 @@ describe.skipIf(!url)("Actions sobre el servidor compilado", () => {
     expect(conjuntos(r.datos.alternativas)).toEqual(["denue:a0,denue:a3"]);
     const [plan] = r.datos.alternativas;
     expect(Object.keys(plan!).sort()).toEqual(["actividades", "hallazgos", "inicio", "mismaActividad", "plantilla", "total"]);
-    expect(Object.keys(plan!.actividades[0]!.lugar).sort())
-      .toEqual(["categoria", "horarios", "lat", "lon", "municipio", "nombre", "ref", "subcategoria"]);
+    expect(Object.keys(plan!.actividades[0]!.lugar).sort()).toEqual(CAMPOS_LUGAR);
+    expect(plan!.actividades[0]!.lugar).toMatchObject({ ref: "denue:a0", direccion: "ZONA CENTRO", fuentes: [{ id: "denue", consultado: "2026-12-01" }] });
     expect(plan!.mismaActividad).toBe(true);
     expect((await pedirAlternativas(conBase, consulta())).texto).toBe(r.texto);
   });
@@ -332,8 +386,10 @@ describe.skipIf(!url)("Actions sobre el servidor compilado", () => {
     expect(Object.keys(r.datos!)).toEqual(["puntos"]);
     // Sin el parque pendiente ni cafés, restaurantes o bares; ordenados por nombre.
     expect(r.datos!.puntos.map((p) => p.ref)).toEqual(["denue:a0", "denue:a1", "osm:node/901", "denue:a7"]);
-    expect(r.datos!.puntos[0]).toStrictEqual({ ref: "denue:a0", nombre: "a-museo1", subcategoria: "museo", municipio: "038" });
-    for (const p of r.datos!.puntos) expect(Object.keys(p).sort()).toEqual(["municipio", "nombre", "ref", "subcategoria"]);
+    expect(r.datos!.puntos[0]).toStrictEqual({
+      ref: "denue:a0", nombre: "a-museo1", subcategoria: "museo", municipio: "038", lat: 22.25, lon: -97.86, direccion: "ZONA CENTRO",
+    });
+    for (const p of r.datos!.puntos) expect(Object.keys(p).sort()).toEqual(["direccion", "lat", "lon", "municipio", "nombre", "ref", "subcategoria"]);
     expect((await pedirPuntos(conBase)).texto).toBe(r.texto);
   });
 

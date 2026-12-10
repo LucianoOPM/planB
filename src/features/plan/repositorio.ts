@@ -5,8 +5,9 @@ import { and, between, eq, inArray, isNotNull, or } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { CATALOGOS_HABILITADOS } from "@config/catalogos";
 import type { DbLectura } from "@db/lectura";
-import { categoryActivities, categoryInterests, openingHourDays, openingHours, openingHourSlots, osmPlaces, places, placeSources, prices } from "@db/schema";
+import { categoryActivities, categoryInterests, dataSources, openingHourDays, openingHours, openingHourSlots, osmPlaces, places, placeSources, prices } from "@db/schema";
 import { filasASemana, type FilaFranja } from "@db/semana";
+import type { FichaCruda, Fuente } from "./dominio/ficha";
 import type { Catalogo, HorarioObservado, Lugar, PrecioObservado } from "./dominio/lugar";
 import { ESTADOS_DE_REFERENCIA, type PuntoReferencia } from "./dominio/referencias";
 
@@ -101,7 +102,7 @@ async function completar(db: DbLectura, catalogo: Catalogo, filas: Fila[]): Prom
 }
 
 const columnasPunto = (t: typeof places | typeof osmPlaces) => ({
-  nombre: t.name, subcategoria: t.subcategory, municipio: t.municipalityCode, lat: t.lat, lon: t.lon,
+  nombre: t.name, subcategoria: t.subcategory, municipio: t.municipalityCode, lat: t.lat, lon: t.lon, direccion: t.addressText,
 });
 const sirveDePunto = (t: typeof places | typeof osmPlaces, subcategorias: string[]) =>
   and(inArray(t.status, [...ESTADOS_DE_REFERENCIA]), inArray(t.subcategory, subcategorias), isNotNull(t.lat));
@@ -129,6 +130,14 @@ export class CatalogoRepositorio {
     return lugares;
   }
 
+  /** Proveedores de los datos con su licencia y atribución, para «Acerca de los datos». */
+  async cargarProveedores() {
+    return await this.db.select({
+      id: dataSources.id, nombre: dataSources.name, edicion: dataSources.edition, consultado: dataSources.retrievedOn,
+      licencia: dataSources.license, enlace: dataSources.licenseUrl, atribucion: dataSources.attribution,
+    }).from(dataSources).orderBy(dataSources.name);
+  }
+
   /** Intereses que cubre cada subcategoría, según el vocabulario del catálogo. */
   async cargarIntereses(): Promise<Map<string, string[]>> {
     const filas = await this.db.select({ subcategoria: categoryInterests.subcategory, interes: categoryInterests.interest })
@@ -148,7 +157,7 @@ export class CatalogoRepositorio {
     const { db } = this;
     const puntos: PuntoReferencia[] = [];
     // Un lugar habilitado siempre tiene nombre, categoría y municipio (restricciones del esquema); las coordenadas se filtran.
-    const agregar = (catalogo: Catalogo, filas: { ref: string; nombre: string | null; subcategoria: string | null; municipio: string | null; lat: number | null; lon: number | null }[]) =>
+    const agregar = (catalogo: Catalogo, filas: { ref: string; nombre: string | null; subcategoria: string | null; municipio: string | null; lat: number | null; lon: number | null; direccion: string | null }[]) =>
       puntos.push(...filas.map((f) => ({ ...f, catalogo }) as PuntoReferencia));
     if (this.catalogos.includes("principal")) {
       agregar("principal", await db.select({ ref: placeSources.recordId, ...columnasPunto(places) }).from(places)
@@ -160,6 +169,41 @@ export class CatalogoRepositorio {
         .where(sirveDePunto(osmPlaces, subcategorias)));
     }
     return puntos;
+  }
+
+  /**
+   * Dirección, contactos y fuentes de los lugares que se van a devolver (por su ref, la del ancla): una consulta por
+   * catálogo. No forma parte de los candidatos, que son muchos más.
+   */
+  async cargarFichas(lugares: Pick<Lugar, "ref" | "catalogo">[]): Promise<Map<string, FichaCruda>> {
+    const { db } = this;
+    const refsDe = (catalogo: Catalogo) =>
+      this.catalogos.includes(catalogo) ? lugares.filter((l) => l.catalogo === catalogo).map((l) => l.ref) : [];
+    const fichas = new Map<string, FichaCruda>();
+    const agregar = (filas: (Omit<FichaCruda, "fuentes"> & { ref: string; fuente: string; consultado: Fuente["consultado"] })[]) => {
+      for (const { ref, fuente, consultado, ...datos } of filas) {
+        const ficha = fichas.get(ref) ?? { ...datos, fuentes: [] };
+        fichas.set(ref, ficha);
+        if (!ficha.fuentes.some((f) => f.id === fuente)) ficha.fuentes.push({ id: fuente, consultado });
+      }
+    };
+    const principal = refsDe("principal");
+    if (principal.length) {
+      const ancla = alias(placeSources, "ancla");
+      agregar(await db.select({ ref: ancla.recordId, direccion: places.addressText, contactos: places.contacts, fuente: placeSources.sourceId, consultado: dataSources.retrievedOn }).from(ancla)
+        .innerJoin(places, eq(places.id, ancla.placeId))
+        .innerJoin(placeSources, eq(placeSources.placeId, places.id))
+        .innerJoin(dataSources, eq(dataSources.id, placeSources.sourceId))
+        .where(inArray(ancla.recordId, principal))
+        .orderBy(placeSources.sourceId));
+    }
+    const osm = refsDe("osm");
+    if (osm.length) {
+      agregar(await db.select({ ref: osmPlaces.recordId, direccion: osmPlaces.addressText, contactos: osmPlaces.contacts, fuente: dataSources.id, consultado: dataSources.retrievedOn }).from(osmPlaces)
+        .innerJoin(dataSources, eq(dataSources.id, "osm"))
+        .where(inArray(osmPlaces.recordId, osm)));
+    }
+    return fichas;
   }
 
   /**

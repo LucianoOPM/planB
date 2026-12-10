@@ -45,6 +45,7 @@ export function conPlazo(repositorio: Carga, comprobar: () => void): Carga {
   return {
     cargarActividades: paso(repositorio.cargarActividades),
     cargarCandidatos: paso(repositorio.cargarCandidatos),
+    cargarFichas: paso(repositorio.cargarFichas),
     cargarIntereses: paso(repositorio.cargarIntereses),
     cargarPorRef: paso(repositorio.cargarPorRef),
   };

@@ -6,7 +6,7 @@ import { type Acciones, crearPeticiones } from "@lib/peticiones";
 export function useBusqueda(acciones: Acciones) {
   const [inicial] = useState(() => estadoInicial(Date.now()));
   const [estado, despachar] = useReducer(reducir, inicial);
-  const [{ buscar, generarMas, reintentar, consultar, liberar }] = useState(() => crearPeticiones({ acciones, despachar, inicial }));
+  const [{ buscar, generarMas, reintentar, descartar, consultar, liberar }] = useState(() => crearPeticiones({ acciones, despachar, inicial }));
   useEffect(() => liberar, [liberar]);
-  return { estado, buscar, generarMas, reintentar, consultar };
+  return { estado, buscar, generarMas, reintentar, descartar, consultar };
 }
