@@ -1,10 +1,7 @@
 ---
 import Base from "@layouts/Base.astro";
-import { datosParaMapa } from "./datos-mapa";
 import Muestra from "./Muestra";
-
-const datosMapa = await datosParaMapa();
 ---
 <Base titulo="Plan B · muestra de componentes" noindex>
-  <Muestra datosMapa={datosMapa} client:load />
+  <Muestra client:load />
 </Base>
